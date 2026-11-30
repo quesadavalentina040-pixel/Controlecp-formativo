@@ -15,7 +15,7 @@ return new class extends Migration
         if (!Schema::hasTable('cronograma')) {
             Schema::create('cronograma', function (Blueprint $table) {
                 $table->id('id_cronograma');
-                $table->unsignedBigInteger('id_actividad')->comment('FK hacia controlecp_actividades');
+                $table->unsignedBigInteger('id_actividades')->comment('FK hacia actividades');
                 $table->unsignedBigInteger('id_ficha')->comment('FK hacia courses (fichas)');
                 $table->unsignedBigInteger('id_instructor')->comment('FK hacia users (instructor responsable)');
                 $table->unsignedBigInteger('id_usuario_creador')->comment('FK hacia users (quien programó)');
@@ -33,9 +33,9 @@ return new class extends Migration
                 $table->timestamps();
 
                 // Llaves foráneas
-                $table->foreign('id_actividad')
-                    ->references('id')
-                    ->on('controlecp_actividades')
+                $table->foreign('id_actividades')
+                    ->references('id_actividades')
+                    ->on('actividades')
                     ->onDelete('cascade');
 
                 $table->foreign('id_ficha')

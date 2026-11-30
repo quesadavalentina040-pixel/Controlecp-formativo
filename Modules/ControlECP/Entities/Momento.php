@@ -9,7 +9,13 @@ class Momento extends Model
 {
     use SoftDeletes;
 
-    protected $table = 'controlecp_momentos';
+    protected $table = 'momentos';
+    protected $primaryKey = 'id_momentos';
+
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
 
     protected $fillable = [
         'nombre',
@@ -30,7 +36,7 @@ class Momento extends Model
      */
     public function actividades()
     {
-        return $this->hasMany(ActividadEcp::class, 'momento_id')
+        return $this->hasMany(ActividadEcp::class, 'id_momentos')
                     ->orderBy('numero');
     }
 
@@ -39,7 +45,7 @@ class Momento extends Model
      */
     public function actividadesActivas()
     {
-        return $this->hasMany(ActividadEcp::class, 'momento_id')
+        return $this->hasMany(ActividadEcp::class, 'id_momentos')
                     ->where('estado', 'Activo')
                     ->orderBy('numero');
     }

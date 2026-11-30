@@ -342,10 +342,10 @@
     .asesoria-state-badge--programada { background:#e0f2fe !important; border-color:#bae6fd !important; color:#0369a1 !important; }
     .asesoria-state-badge--solicitada,
     .asesoria-state-badge--pendiente,
-    .asesoria-state-badge--pospuesta { background:#fef3c7 !important; border-color:#fde68a !important; color:#b45309 !important; }
+    .asesoria-state-badge--pospuesta { background:#ffedd5 !important; border-color:#fed7aa !important; color:#c2410c !important; }
     .asesoria-state-badge--realizada,
     .asesoria-state-badge--finalizada { background:#dcfce7 !important; border-color:#bbf7d0 !important; color:#15803d !important; }
-    .asesoria-state-badge--cancelada,
+    .asesoria-state-badge--cancelada { background:#efebe9 !important; border-color:#d7ccc8 !important; color:#6d4c41 !important; }
     .asesoria-state-badge--rechazada { background:#fee2e2 !important; border-color:#fecaca !important; color:#c62828 !important; }
     .asesoria-view-modal .asesoria-view-card { border:1px solid #dcebe1; border-radius:16px; background:#fff; box-shadow:0 2px 5px rgba(0,26,41,.07); }
     .asesoria-view-modal .asesoria-view-data { padding:1rem; }
@@ -437,6 +437,9 @@
             <p class="mb-0 small">Gestiona las asesorías que atiendes, tu disponibilidad y los seguimientos.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-outline-light rounded-pill px-3" type="button" data-asesoria-historial-url="{{ route('controlecp.instructor.asesorias.historial') }}">
+                <i class="fas fa-chart-bar me-2"></i>Historial y estadísticas
+            </button>
             <button class="btn btn-outline-light rounded-pill px-3" type="button" data-bs-toggle="modal" data-bs-target="#modalDisponibilidadInstructor">
                 <i class="fas fa-clock me-2"></i>Mi disponibilidad
             </button>
@@ -448,15 +451,15 @@
     @if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 
     <div class="row g-3 mb-4">
-        @foreach([['Programadas',$stats['programadas'],'#0284c7','#d0e8f5','fa-calendar-check'],['Realizadas',$stats['realizadas'],'#15803d','#d8f3dc','fa-circle-check'],['Canceladas',$stats['canceladas'],'#b91c1c','#fee2e2','fa-ban']] as [$label,$value,$color,$background,$icon])
-            <div class="col-6 col-md-4">
+        @foreach([['Solicitadas',$stats['solicitadas'],'#c2410c','#ffedd5','fa-clock','Pendientes por programar'],['Programadas',$stats['programadas'],'#0284c7','#d0e8f5','fa-calendar-check','Con fecha y horario'],['Realizadas',$stats['realizadas'],'#15803d','#d8f3dc','fa-circle-check','Con seguimiento final'],['Rechazadas',$stats['rechazadas'],'#c62828','#fee2e2','fa-xmark','Solo consulta'],['Canceladas',$stats['canceladas'],'#6d4c41','#efebe9','fa-ban','Anuladas con motivo']] as [$label,$value,$color,$background,$icon,$subtitle])
+            <div class="col-6 col-md-4 col-lg">
                 <div class="asesoria-instructor-kpi h-100" style="border-color:{{ $color }}55">
                     <div class="d-flex justify-content-between align-items-center">
                         <span class="asesoria-instructor-kpi-label">{{ $label }}</span>
                         <span class="rounded-circle d-flex align-items-center justify-content-center" style="width:38px;height:38px;background:{{ $background }};color:{{ $color }}"><i class="fas {{ $icon }}"></i></span>
                     </div>
                     <div class="asesoria-instructor-kpi-value" style="color:{{ $color }}">{{ $value }}</div>
-                    <div class="small text-muted mt-1">{{ $label === 'Programadas' ? 'Con fecha y horario' : ($label === 'Realizadas' ? 'Con seguimiento final' : 'Anuladas con motivo') }}</div>
+                    <div class="small text-muted mt-1">{{ $subtitle }}</div>
                 </div>
             </div>
         @endforeach
@@ -831,6 +834,22 @@
                                 <h3 class="asesoria-view-section-title"><i class="fas fa-align-left" aria-hidden="true"></i>Motivo de la Solicitud</h3>
                                 <p class="asesoria-view-reason">{{ $asesoria->motivo ?: 'No se indicó un motivo.' }}</p>
                             </section>
+                            @if($asesoria->fecha_realizacion || $asesoria->evidencia_ruta || $asesoria->evidencia_descripcion)
+                                <section class="asesoria-view-card asesoria-view-section">
+                                    <h3 class="asesoria-view-section-title"><i class="fas fa-file-image" aria-hidden="true"></i>Evidencia de la asesoría</h3>
+                                    <p class="small text-muted mb-2">Realizada: {{ $asesoria->fecha_realizacion?->copy()->timezone('America/Bogota')->format('d/m/Y g:i a') ?? '—' }}</p>
+                                    @if($asesoria->evidencia_descripcion)
+                                        <p class="mb-2">{{ $asesoria->evidencia_descripcion }}</p>
+                                    @endif
+                                    @if($asesoria->evidencia_ruta)
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('controlecp.instructor.asesorias.evidencia', $asesoria->id_asesoria) }}">
+                                            <i class="fas fa-download me-1" aria-hidden="true"></i>Descargar evidencia
+                                        </a>
+                                    @else
+                                        <span class="small text-muted">No se adjuntó archivo.</span>
+                                    @endif
+                                </section>
+                            @endif
                             @if($asesoria->historial->isNotEmpty())
                                 <section class="asesoria-view-card asesoria-view-section">
                                     <h3 class="asesoria-view-section-title"><i class="fas fa-history" aria-hidden="true"></i>Historial ({{ $asesoria->historial->count() }})</h3>
@@ -1158,7 +1177,7 @@
             <div class="modal fade asesoria-action-modal asesoria-action-modal--followup" id="seguimiento{{ $asesoria->id_asesoria }}" tabindex="-1" aria-labelledby="seguimientoTitulo{{ $asesoria->id_asesoria }}" aria-hidden="true">
                 <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
                     <div class="modal-content">
-                        <form method="POST" action="{{ route('controlecp.instructor.asesorias.seguimiento', $asesoria->id_asesoria) }}">
+                        <form method="POST" enctype="multipart/form-data" action="{{ route('controlecp.instructor.asesorias.seguimiento', $asesoria->id_asesoria) }}">
                             @csrf
                             <div class="modal-header">
                                 <span class="asesoria-action-modal-icon"><i class="fas fa-clipboard-check" aria-hidden="true"></i></span>
@@ -1180,6 +1199,15 @@
                                 <div>
                                     <label class="form-label fw-semibold" for="seguimientoObservaciones{{ $asesoria->id_asesoria }}">Observaciones</label>
                                     <textarea class="form-control" id="seguimientoObservaciones{{ $asesoria->id_asesoria }}" name="observaciones" maxlength="5000" placeholder="Observaciones adicionales (opcional)"></textarea>
+                                </div>
+                                <div class="mt-3">
+                                    <label class="form-label fw-semibold" for="seguimientoEvidencia{{ $asesoria->id_asesoria }}">Evidencia (opcional)</label>
+                                    <input class="form-control" type="file" id="seguimientoEvidencia{{ $asesoria->id_asesoria }}" name="evidencia" accept="image/jpeg,image/png,application/pdf">
+                                    <div class="form-text">Imagen JPG/PNG o PDF, máximo 5 MB.</div>
+                                </div>
+                                <div class="mt-3">
+                                    <label class="form-label fw-semibold" for="seguimientoEvidenciaDescripcion{{ $asesoria->id_asesoria }}">Descripción de la evidencia</label>
+                                    <textarea class="form-control" id="seguimientoEvidenciaDescripcion{{ $asesoria->id_asesoria }}" name="evidencia_descripcion" minlength="10" maxlength="1000" placeholder="Describe brevemente la evidencia; obligatoria si adjuntas un archivo."></textarea>
                                 </div>
                             </div>
                             <div class="modal-footer">
@@ -1231,6 +1259,203 @@
         @endif
     @endforeach
 </div>
+</div>
+<style>
+    #modalAsesoriaHistorialInstructor .modal-body form.card {
+        background: #001A29 !important;
+        border-radius: 18px !important;
+        color: #fff;
+    }
+
+    #modalAsesoriaHistorialInstructor .modal-body form.card > .row {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr)) auto;
+        gap: .75rem;
+        margin: 0;
+    }
+
+    #modalAsesoriaHistorialInstructor .modal-body form.card > .row > div {
+        width: auto !important;
+        max-width: none;
+        padding: 0;
+    }
+
+    #modalAsesoriaHistorialInstructor .modal-body form.card > .row > div:last-child {
+        grid-column: 7;
+        align-items: end;
+        justify-content: flex-end;
+        padding-top: 1.65rem;
+    }
+
+    #modalAsesoriaHistorialInstructor .modal-body form.card label {
+        color: #fff !important;
+    }
+
+    #modalAsesoriaHistorialInstructor .modal-body form.card .form-control,
+    #modalAsesoriaHistorialInstructor .modal-body form.card .form-select {
+        min-height: 42px;
+        border: 1px solid #fff !important;
+        border-radius: 10px;
+        background-color: #fff !important;
+        color: #001A29 !important;
+    }
+
+    #modalAsesoriaHistorialInstructor .modal-body form.card .form-control:focus,
+    #modalAsesoriaHistorialInstructor .modal-body form.card .form-select:focus {
+        border-color: #39A900 !important;
+        box-shadow: 0 0 0 .2rem rgba(57, 169, 0, .22);
+    }
+
+    #modalAsesoriaHistorialInstructor [data-modal-clear] {
+        display: inline-flex;
+        width: 42px;
+        height: 42px;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border-color: #fff;
+        border-radius: 10px;
+        background: #fff;
+        color: #001A29;
+        font-weight: 600;
+    }
+
+    #modalAsesoriaHistorialInstructor [data-modal-export] {
+        border-color: #39A900;
+        border-radius: 999px;
+        background: #39A900;
+        color: #fff;
+        font-weight: 700;
+        transition: background-color .2s ease, box-shadow .2s ease;
+    }
+
+    #modalAsesoriaHistorialInstructor [data-modal-export]:hover,
+    #modalAsesoriaHistorialInstructor [data-modal-export]:focus-visible {
+        border-color: #2e8b00;
+        background: #2e8b00;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(57, 169, 0, .3);
+    }
+
+    #modalAsesoriaHistorialInstructor .modal-body form.card button[type="submit"] {
+        border-color: #39A900 !important;
+        border-radius: 10px;
+        background: #39A900 !important;
+        color: #fff !important;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    #modalAsesoriaHistorialInstructor .asesoria-evidence-repository-link {
+        display: inline-flex;
+        width: 38px;
+        height: 38px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #1ec7c4 0%, #3aa9d8 100%);
+        box-shadow: 0 8px 18px rgba(34, 190, 186, .28);
+        color: #fff;
+        text-decoration: none;
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+    #modalAsesoriaHistorialInstructor .asesoria-evidence-repository-link:hover,
+    #modalAsesoriaHistorialInstructor .asesoria-evidence-repository-link:focus-visible {
+        color: #fff;
+        transform: translateY(-1px);
+        box-shadow: 0 12px 20px rgba(34, 190, 186, .35);
+    }
+    #modalAsesoriaHistorialInstructor .asesoria-evidence-repository-link i { font-size: 1.1rem; }
+    #modalAsesoriaHistorialInstructor .asesoria-stats-chart {
+        display: grid;
+        grid-auto-columns: minmax(90px, 1fr);
+        grid-auto-flow: column;
+        align-items: end;
+        gap: 1rem;
+        min-height: 270px;
+        overflow-x: auto;
+        padding: 1.2rem .3rem .4rem;
+        border-bottom: 1px solid #e6edf2;
+    }
+
+    #modalAsesoriaHistorialInstructor .asesoria-stats-column {
+        display: grid;
+        grid-template-rows: 35px 190px auto;
+        justify-items: center;
+        gap: .35rem;
+        min-width: 90px;
+        text-align: center;
+    }
+
+    #modalAsesoriaHistorialInstructor .asesoria-stats-value {
+        display: flex;
+        flex-direction: column;
+        justify-content: end;
+        line-height: 1.1;
+    }
+
+    #modalAsesoriaHistorialInstructor .asesoria-stats-value small {
+        color: #667788;
+        font-size: .7rem;
+    }
+
+    #modalAsesoriaHistorialInstructor .asesoria-stats-track {
+        display: flex;
+        width: 100%;
+        height: 190px;
+        align-items: end;
+        justify-content: center;
+        border-bottom: 1px solid #cbd5df;
+        background: repeating-linear-gradient(to top, transparent 0, transparent 46px, #edf1f4 47px, transparent 48px);
+    }
+
+    #modalAsesoriaHistorialInstructor .asesoria-stats-bar {
+        width: min(58px, 64%);
+        min-height: 8px;
+        border-radius: 8px 8px 0 0;
+        transition: height .25s ease;
+    }
+
+    #modalAsesoriaHistorialInstructor .asesoria-stats-label {
+        max-width: 100%;
+        min-height: 2em;
+        font-size: .76rem;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 1199.98px) {
+        #modalAsesoriaHistorialInstructor .modal-body form.card > .row {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        #modalAsesoriaHistorialInstructor .modal-body form.card > .row > div:last-child {
+            grid-column: 1 / -1;
+            padding-top: 0;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        #modalAsesoriaHistorialInstructor .modal-body form.card > .row {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+</style>
+<div class="modal fade" id="modalAsesoriaHistorialInstructor" tabindex="-1" aria-labelledby="modalAsesoriaHistorialInstructorTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" style="--bs-modal-width:min(98vw, 1700px)">
+        <div class="modal-content border-0 rounded-4 shadow-lg">
+            <div class="modal-header text-white" style="background:linear-gradient(120deg,#001A29,#00324D);border-bottom:3px solid #39A900">
+                <div>
+                    <h2 class="modal-title fs-5 fw-bold mb-1" id="modalAsesoriaHistorialInstructorTitulo"><i class="fas fa-chart-bar me-2" aria-hidden="true"></i>Historial y estadísticas</h2>
+                    <p class="small text-white-50 mb-0">Mis solicitudes, estados y resultados filtrados.</p>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-3 p-lg-4" id="modalAsesoriaHistorialInstructorContenido" aria-live="polite">
+                <div class="text-center py-5"><span class="spinner-border text-success" role="status" aria-label="Cargando"></span></div>
+            </div>
+        </div>
+    </div>
 </div>
 @endsection
 
@@ -1313,5 +1538,373 @@ document.addEventListener('DOMContentLoaded', () => {
     bootstrap.Modal.getOrCreateInstance(availabilityModal).show();
 });
 @endif
+</script>
+@endpush
+
+@push('scripts')
+<script>
+(() => {
+    const modalElement = document.getElementById('modalAsesoriaHistorialInstructor');
+    const content = document.getElementById('modalAsesoriaHistorialInstructorContenido');
+    if (!modalElement || !content) return;
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+    let activeUrl = '';
+    let requestController = null;
+    let activeCalendar = null;
+    let calendarPanel = null;
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'}[char]));
+    const dateString = date => `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+    const parseIsoDate = value => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return null;
+        const [year, month, day] = value.split('-').map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day));
+        return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : null;
+    };
+    const makeUtcDate = (year, month, day) => new Date(Date.UTC(year, month, day));
+    const addDays = (date, amount) => makeUtcDate(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + amount);
+    const easterSunday = year => {
+        const a = year % 19;
+        const b = Math.floor(year / 100);
+        const c = year % 100;
+        const d = Math.floor(b / 4);
+        const e = b % 4;
+        const f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3);
+        const h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4);
+        const k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const month = Math.floor((h + l - 7 * m + 114) / 31);
+        const day = ((h + l - 7 * m + 114) % 31) + 1;
+        return makeUtcDate(year, month - 1, day);
+    };
+    const holidaysForYear = year => {
+        const holidays = new Set([`${year}-01-01`, `${year}-05-01`, `${year}-07-20`, `${year}-08-07`, `${year}-12-08`, `${year}-12-25`]);
+        const moveToMonday = date => {
+            const weekday = date.getUTCDay();
+            return dateString(weekday === 1 ? date : addDays(date, (8 - weekday) % 7 || 7));
+        };
+        [[1, 6], [3, 19], [6, 29], [8, 15], [10, 12], [11, 1], [11, 11]].forEach(([month, day]) => {
+            holidays.add(moveToMonday(makeUtcDate(year, month - 1, day)));
+        });
+        const easter = easterSunday(year);
+        holidays.add(dateString(addDays(easter, -3)));
+        holidays.add(dateString(addDays(easter, -2)));
+        [39, 60, 68].forEach(days => holidays.add(moveToMonday(addDays(easter, days))));
+        return holidays;
+    };
+    const closeCalendar = removePanel => {
+        if (activeCalendar) {
+            activeCalendar.panel.hidden = true;
+            activeCalendar.trigger.setAttribute('aria-expanded', 'false');
+            activeCalendar = null;
+        }
+        if (removePanel && calendarPanel) {
+            calendarPanel.remove();
+            calendarPanel = null;
+        }
+    };
+    const initializeReferenceCalendar = () => {
+        const input = content.querySelector('input[type="date"][name="fecha"]');
+        if (!input) return;
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'admin-working-day-control';
+        const parent = input.parentElement;
+        input.type = 'hidden';
+        parent.replaceChild(wrapper, input);
+
+        const visibleInput = document.createElement('input');
+        visibleInput.type = 'text';
+        visibleInput.readOnly = true;
+        visibleInput.autocomplete = 'off';
+        visibleInput.className = 'form-control asesoria-reference-date-input';
+        visibleInput.placeholder = 'dd/mm/aaaa';
+        visibleInput.setAttribute('aria-label', 'Fecha de referencia');
+        const displayDate = value => {
+            const date = parseIsoDate(value);
+            return date ? `${String(date.getUTCDate()).padStart(2, '0')}/${String(date.getUTCMonth() + 1).padStart(2, '0')}/${date.getUTCFullYear()}` : '';
+        };
+        visibleInput.value = displayDate(input.value);
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'admin-working-day-trigger';
+        trigger.setAttribute('aria-label', 'Abrir calendario');
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.innerHTML = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>';
+        wrapper.append(visibleInput, input, trigger);
+
+        const panel = document.createElement('div');
+        panel.className = 'colombian-date-picker';
+        panel.hidden = true;
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-label', 'Calendario de fecha de referencia');
+        const header = document.createElement('div');
+        header.className = 'colombian-date-picker-header';
+        const previous = document.createElement('button');
+        previous.type = 'button';
+        previous.className = 'colombian-date-picker-nav';
+        previous.setAttribute('aria-label', 'Mes anterior');
+        previous.textContent = '‹';
+        const title = document.createElement('span');
+        const next = document.createElement('button');
+        next.type = 'button';
+        next.className = 'colombian-date-picker-nav';
+        next.setAttribute('aria-label', 'Mes siguiente');
+        next.textContent = '›';
+        const grid = document.createElement('div');
+        grid.className = 'colombian-date-picker-grid';
+        header.append(previous, title, next);
+        panel.append(header, grid);
+        document.body.appendChild(panel);
+        calendarPanel = panel;
+
+        const picker = {input, visibleInput, trigger, wrapper, panel, title, grid, month: new Date()};
+        const renderCalendar = () => {
+            const year = picker.month.getUTCFullYear();
+            const month = picker.month.getUTCMonth();
+            const firstDay = new Date(Date.UTC(year, month, 1));
+            const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+            title.textContent = new Intl.DateTimeFormat('es-CO', {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(firstDay);
+            grid.replaceChildren();
+            ['L', 'M', 'X', 'J', 'V', 'S', 'D'].forEach(day => {
+                const weekday = document.createElement('span');
+                weekday.className = 'colombian-date-picker-weekday';
+                weekday.textContent = day;
+                grid.appendChild(weekday);
+            });
+            const emptyCells = (firstDay.getUTCDay() + 6) % 7;
+            for (let index = 0; index < emptyCells; index += 1) {
+                const empty = document.createElement('span');
+                empty.className = 'colombian-date-picker-day is-empty';
+                grid.appendChild(empty);
+            }
+            const today = dateString(new Date());
+            const holidays = holidaysForYear(year);
+            for (let day = 1; day <= daysInMonth; day += 1) {
+                const date = makeUtcDate(year, month, day);
+                const value = dateString(date);
+                const weekend = date.getUTCDay() === 0 || date.getUTCDay() === 6;
+                const holiday = holidays.has(value);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'colombian-date-picker-day';
+                button.textContent = String(day);
+                button.setAttribute('aria-label', `${day}/${month + 1}/${year}`);
+                button.disabled = weekend || holiday;
+                if (value === today) button.classList.add('is-today');
+                if (value === input.value) button.classList.add('is-selected');
+                if (weekend) button.title = 'Fin de semana';
+                else if (holiday) button.title = 'Festivo nacional de Colombia';
+                button.addEventListener('click', () => {
+                    input.value = value;
+                    visibleInput.value = displayDate(value);
+                    input.dispatchEvent(new Event('input', {bubbles: true}));
+                    input.dispatchEvent(new Event('change', {bubbles: true}));
+                    closeCalendar(false);
+                });
+                grid.appendChild(button);
+            }
+        };
+        const openCalendar = () => {
+            closeCalendar(false);
+            const selected = parseIsoDate(input.value);
+            const now = new Date();
+            picker.month = new Date(Date.UTC(selected ? selected.getUTCFullYear() : now.getFullYear(), selected ? selected.getUTCMonth() : now.getMonth(), 1));
+            renderCalendar();
+            panel.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+            activeCalendar = picker;
+            const bounds = visibleInput.getBoundingClientRect();
+            const panelBounds = panel.getBoundingClientRect();
+            panel.style.left = `${Math.max(8, Math.min(bounds.left, window.innerWidth - panelBounds.width - 8))}px`;
+            panel.style.top = bounds.bottom + panelBounds.height + 8 <= window.innerHeight
+                ? `${bounds.bottom + 6}px`
+                : `${Math.max(8, bounds.top - panelBounds.height - 6)}px`;
+        };
+
+        previous.addEventListener('click', () => {
+            picker.month = new Date(Date.UTC(picker.month.getUTCFullYear(), picker.month.getUTCMonth() - 1, 1));
+            renderCalendar();
+        });
+        next.addEventListener('click', () => {
+            picker.month = new Date(Date.UTC(picker.month.getUTCFullYear(), picker.month.getUTCMonth() + 1, 1));
+            renderCalendar();
+        });
+        trigger.addEventListener('click', () => activeCalendar === picker ? closeCalendar(false) : openCalendar());
+        visibleInput.addEventListener('click', openCalendar);
+        visibleInput.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                openCalendar();
+            }
+        });
+    };
+
+    document.addEventListener('click', event => {
+        if (activeCalendar && !activeCalendar.wrapper.contains(event.target) && !activeCalendar.panel.contains(event.target)) closeCalendar(false);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeCalendar(false);
+    });
+    window.addEventListener('resize', () => closeCalendar(false));
+    document.addEventListener('scroll', () => closeCalendar(false), true);
+
+    const renderHistory = data => {
+        closeCalendar(true);
+        const filters = data.filtros || {};
+        const categoryOptions = data.categorias.map(item => `<option value="${escapeHtml(item.id)}" ${String(filters.categoria_id || '') === String(item.id) ? 'selected' : ''}>${escapeHtml(item.nombre)}</option>`).join('');
+        const courseOptions = data.fichas.map(item => `<option value="${escapeHtml(item.id)}" ${String(filters.ficha_id || '') === String(item.id) ? 'selected' : ''}>${escapeHtml(item.codigo)}</option>`).join('');
+        const statusOptions = data.estados.map(item => `<option value="${escapeHtml(item)}" ${filters.estado === item ? 'selected' : ''}>${escapeHtml(item)}</option>`).join('');
+        const maxValue = Math.max(...data.estadisticas.map(item => Number(item.total)), 1);
+        const monthColors = {enero: '#6d5bd0', febrero: '#ec4899', marzo: '#f97316', abril: '#eab308', mayo: '#22c55e', junio: '#06b6d4', julio: '#3b82f6', agosto: '#8b5cf6', septiembre: '#14b8a6', octubre: '#f59e0b', noviembre: '#c45bb8', diciembre: '#ef4444'};
+        const chartPalette = Object.values(monthColors);
+        const statistics = data.estadisticas.length
+            ? `<div class="asesoria-stats-chart" role="list">${data.estadisticas.map((item, index) => {
+                const month = String(item.etiqueta).split(' ')[0].toLocaleLowerCase('es-CO');
+                const color = data.agrupacion === 'mes' ? (monthColors[month] || chartPalette[index % chartPalette.length]) : chartPalette[index % chartPalette.length];
+                const barHeight = Math.max(Number(item.total) / maxValue * 100, 4);
+                return `<div class="asesoria-stats-column" role="listitem" aria-label="${escapeHtml(item.etiqueta)}: ${escapeHtml(item.total)} solicitudes, ${escapeHtml(item.porcentaje)}%"><div class="asesoria-stats-value"><strong>${escapeHtml(item.total)}</strong><small>${escapeHtml(Number(item.porcentaje).toFixed(1))}%</small></div><div class="asesoria-stats-track"><div class="asesoria-stats-bar" style="height:${barHeight}%;background:${color}"></div></div><span class="asesoria-stats-label">${escapeHtml(item.etiqueta)}</span></div>`;
+            }).join('')}</div>`
+            : '<p class="text-muted mb-0">No hay solicitudes para calcular estadísticas con estos filtros.</p>';
+        const rows = data.asesorias.length
+            ? data.asesorias.map(item => {
+                const evidence = item.evidencia
+                    ? `<a class="asesoria-evidence-repository-link" href="${escapeHtml(item.evidencia.repositoryUrl)}" title="Ver evidencia en el repositorio" aria-label="Abrir evidencia de ${escapeHtml(item.aprendiz)} en el repositorio"><i class="fas fa-folder-open" aria-hidden="true"></i></a>`
+                    : `<span class="small text-muted">${item.estado === 'Realizada' ? 'Sin archivo' : '—'}</span>`;
+                const history = item.historial.length
+                    ? item.historial.map(entry => `<div class="small mb-2"><strong>${escapeHtml(entry.anterior || 'Inicio')} → ${escapeHtml(entry.nuevo || '')}</strong><div class="text-muted">${escapeHtml(entry.fecha || '')}</div>${entry.motivo ? `<div class="text-muted">${escapeHtml(entry.motivo)}</div>` : ''}<div class="text-muted">Por ${escapeHtml(entry.usuario)}</div></div>`).join('')
+                    : '<span class="small text-muted">Sin cambios registrados</span>';
+                const stateSlug = String(item.estado || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+                return `<tr><td class="text-nowrap">${escapeHtml(item.fecha)}<div class="small text-muted">${escapeHtml(item.horaInicio)}–${escapeHtml(item.horaFin)}</div></td><td>${escapeHtml(item.aprendiz)}</td><td>${escapeHtml(item.ficha)}</td><td>${escapeHtml(item.categoria)}</td><td>${escapeHtml(item.instructor)}</td><td><span class="badge asesoria-state-badge asesoria-state-badge--${stateSlug}">${escapeHtml(item.estado)}</span></td><td>${evidence}</td><td style="min-width:220px">${history}</td></tr>`;
+            }).join('')
+            : '<tr><td class="text-center text-muted py-5" colspan="8">No hay solicitudes con estos filtros.</td></tr>';
+        const currentPage = Number(data.paginacion.pagina);
+        const lastPage = Number(data.paginacion.ultimaPagina);
+        const visiblePages = [...new Set([1, lastPage, currentPage - 1, currentPage, currentPage + 1].filter(page => page >= 1 && page <= lastPage))].sort((a, b) => a - b);
+        let previousPage = 0;
+        const pageLinks = visiblePages.map(page => {
+            const gap = page > previousPage + 1;
+            previousPage = page;
+            return `${gap ? '<li class="page-item disabled"><span class="page-link">…</span></li>' : ''}<li class="page-item ${page === currentPage ? 'active' : ''}"><button type="button" class="page-link" data-modal-page="${page}" aria-label="Página ${page}" ${page === currentPage ? 'aria-current="page"' : ''}>${page}</button></li>`;
+        }).join('');
+        const pagination = Number(data.paginacion.total) > 10
+            ? `<div class="asesoria-pagination"><nav aria-label="Paginación del historial"><ul class="pagination justify-content-center"><li class="page-item ${currentPage <= 1 ? 'disabled' : ''}"><button type="button" class="page-link" data-modal-page="${currentPage - 1}" aria-label="Página anterior" ${currentPage <= 1 ? 'disabled' : ''}>&lsaquo;</button></li>${pageLinks}<li class="page-item ${currentPage >= lastPage ? 'disabled' : ''}"><button type="button" class="page-link" data-modal-page="${currentPage + 1}" aria-label="Página siguiente" ${currentPage >= lastPage ? 'disabled' : ''}>&rsaquo;</button></li></ul></nav></div>`
+            : '';
+        content.innerHTML = `
+            <form id="asesoria-historial-filtros-instructor" class="card border-0 shadow-sm rounded-4 p-3 mb-4" method="GET" action="${escapeHtml(activeUrl.split('?')[0])}">
+                <div class="row g-3 align-items-end">
+                    <div class="col-6 col-lg-2"><label class="form-label fw-semibold">Periodo</label><select class="form-select" name="periodo"><option value="">Todo</option><option value="dia" ${filters.periodo === 'dia' ? 'selected' : ''}>Día</option><option value="semana" ${filters.periodo === 'semana' ? 'selected' : ''}>Semana</option><option value="mes" ${filters.periodo === 'mes' ? 'selected' : ''}>Mes</option></select></div>
+                    <div class="col-6 col-lg-2"><label class="form-label fw-semibold">Fecha de referencia</label><input class="form-control" type="date" name="fecha" value="${escapeHtml(filters.fecha || '')}"></div>
+                    <div class="col-6 col-lg-2"><label class="form-label fw-semibold">Ficha</label><select class="form-select" name="ficha_id"><option value="">Todas</option>${courseOptions}</select></div>
+                    <div class="col-6 col-lg-2"><label class="form-label fw-semibold">Categoría</label><select class="form-select" name="categoria_id"><option value="">Todas</option>${categoryOptions}</select></div>
+                    <div class="col-6 col-lg-2"><label class="form-label fw-semibold">Estado</label><select class="form-select" name="estado"><option value="">Todos</option>${statusOptions}</select></div>
+                    <div class="col-6 col-lg-2"><label class="form-label fw-semibold">Agrupar por</label><select class="form-select" name="agrupar_por"><option value="dia" ${data.agrupacion === 'dia' ? 'selected' : ''}>Día</option><option value="semana" ${data.agrupacion === 'semana' ? 'selected' : ''}>Semana</option><option value="mes" ${data.agrupacion === 'mes' ? 'selected' : ''}>Mes</option><option value="ficha" ${data.agrupacion === 'ficha' ? 'selected' : ''}>Ficha</option></select></div>
+                    <div class="col-12 d-flex justify-content-end gap-2"><button type="button" class="btn btn-outline-secondary" data-modal-clear>Limpiar filtros</button><button type="submit" data-modal-filter class="btn btn-success px-4"><i class="fas fa-filter me-1"></i>Aplicar filtros</button></div>
+                </div>
+            </form>
+            <section class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                    <div><h3 class="h5 fw-bold mb-1">Estadísticas de solicitudes</h3><p class="small text-muted mb-0">Conteo y porcentaje por agrupación.</p></div>
+                    <span class="badge rounded-pill text-bg-dark px-3 py-2">Total: ${escapeHtml(data.totalFiltrado)}</span>
+                </div>
+                <div class="d-grid gap-3">${statistics}</div>
+                <div class="d-flex justify-content-end mt-3">
+                    <button type="submit" form="asesoria-historial-filtros-instructor" name="exportar_excel" value="1" data-modal-export class="btn btn-success px-4">
+                        <i class="fas fa-file-excel me-1" aria-hidden="true"></i>Descargar Excel
+                    </button>
+                </div>
+            </section>
+            <section class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="d-flex justify-content-between align-items-center gap-2 p-3 border-bottom">
+                    <h3 class="h5 fw-bold mb-0">Solicitudes y cambios de estado</h3>
+                </div>
+                <div class="table-responsive"><table class="table table-hover align-middle mb-0" style="min-width:1100px"><thead class="table-light"><tr><th>Fecha</th><th>Aprendiz</th><th>Ficha</th><th>Categoría</th><th>Instructor</th><th>Estado</th><th>Evidencia</th><th>Estados anteriores</th></tr></thead><tbody>${rows}</tbody></table></div>
+                ${pagination}
+            </section>`;
+
+        const filterForm = content.querySelector('form');
+        const filterRow = filterForm?.querySelector('.row');
+        filterRow?.classList.add('asesoria-historial-filter-grid');
+        const fichaSelect = filterForm?.querySelector('select[name="ficha_id"]');
+        if (fichaSelect) {
+            const fichaFilter = document.createElement('input');
+            fichaFilter.type = 'search';
+            fichaFilter.name = 'ficha';
+            fichaFilter.className = 'form-control';
+            fichaFilter.placeholder = 'Buscar código de ficha...';
+            fichaFilter.value = filters.ficha || '';
+            fichaFilter.autocomplete = 'off';
+            fichaFilter.setAttribute('aria-label', 'Filtrar por código de ficha');
+            fichaSelect.replaceWith(fichaFilter);
+        }
+        const clearButton = filterForm?.querySelector('[data-modal-clear]');
+        if (clearButton) {
+            clearButton.innerHTML = '<i class="fas fa-undo" aria-hidden="true"></i>';
+            clearButton.setAttribute('aria-label', 'Limpiar filtros');
+            clearButton.title = 'Limpiar filtros';
+        }
+        const submitButton = filterForm?.querySelector('[data-modal-filter]');
+        if (submitButton) {
+            submitButton.innerHTML = '<i class="fas fa-filter me-1" aria-hidden="true"></i>Filtrar';
+            const actions = clearButton?.parentElement;
+            if (actions && clearButton) {
+                actions.insertBefore(submitButton, clearButton);
+            }
+        }
+        initializeReferenceCalendar();
+    };
+
+    const loadHistory = async target => {
+        const url = new URL(target, window.location.href);
+        url.searchParams.set('modal', '1');
+        activeUrl = url.toString();
+        if (requestController) requestController.abort();
+        requestController = new AbortController();
+        content.innerHTML = '<div class="text-center py-5"><span class="spinner-border text-success" role="status" aria-label="Cargando"></span></div>';
+        try {
+            const response = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}, signal: requestController.signal});
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.message || 'No se pudo cargar el historial.');
+            renderHistory(result);
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+            content.innerHTML = `<div class="alert alert-danger mb-0" role="alert">${escapeHtml(error.message)}</div>`;
+        }
+    };
+
+    document.addEventListener('click', event => {
+        const trigger = event.target.closest('[data-asesoria-historial-url]');
+        if (!trigger) return;
+        modal.show();
+        loadHistory(trigger.dataset.asesoriaHistorialUrl);
+    });
+
+    content.addEventListener('submit', event => {
+        const form = event.target.closest('form');
+        if (!form) return;
+        if (event.submitter?.matches('[data-modal-export]')) return;
+        event.preventDefault();
+        const url = new URL(form.action, window.location.href);
+        url.search = new URLSearchParams(new FormData(form)).toString();
+        loadHistory(url);
+    });
+
+    content.addEventListener('click', event => {
+        if (event.target.closest('[data-modal-clear]')) {
+            loadHistory(activeUrl.split('?')[0]);
+            return;
+        }
+        const pageButton = event.target.closest('[data-modal-page]');
+        if (!pageButton || pageButton.disabled) return;
+        const url = new URL(activeUrl);
+        url.searchParams.set('page', pageButton.dataset.modalPage);
+        loadHistory(url);
+    });
+})();
 </script>
 @endpush

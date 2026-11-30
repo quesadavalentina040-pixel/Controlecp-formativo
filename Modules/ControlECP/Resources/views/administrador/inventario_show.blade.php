@@ -193,7 +193,7 @@
                         <img src="{{ asset($fotoPrincipal->ruta) }}" alt="{{ $recurso->nombre }}" class="recurso-main-img" id="imgPrincipalRecurso">
                     @else
                         <div class="recurso-main-img bg-light d-flex align-items-center justify-content-center text-muted">
-                            <i class="fas fa-box-open fa-3x text-secondary opacity-50"></i>
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white" style="width:72px;height:72px;font-size:40px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>
                         </div>
                     @endif
                 </div>
@@ -291,6 +291,9 @@
                     <div class="mt-4 p-3 bg-danger-subtle rounded-3 text-danger border border-danger-subtle">
                         <div class="fw-bold"><i class="fas fa-ban me-1"></i> Dado de Baja:</div>
                         <div class="small">{{ $recurso->motivo_baja }}</div>
+                        @if($recurso->detalle_baja)
+                            <div class="small mt-1">{{ $recurso->detalle_baja }}</div>
+                        @endif
                         <div class="small text-muted mt-1">Fecha: {{ $recurso->fecha_baja ? $recurso->fecha_baja->format('d/m/Y H:i') : '' }}</div>
                     </div>
                 @endif
@@ -537,7 +540,7 @@
                         </div>
                         <div class="mb-3">
                             <label for="fotoEntrega" class="form-label small fw-semibold text-dark">Foto de evidencia <span class="text-danger">*</span></label>
-                            <input type="file" name="foto" id="fotoEntrega" class="form-control rounded-3" accept="image/jpeg,image/png">
+                            <input type="file" name="foto" id="fotoEntrega" class="form-control rounded-3" accept="image/jpeg,image/png" required>
                             <div class="form-text">JPG o PNG, máximo 4 MB.</div>
                         </div>
                         <div class="mb-3">
@@ -602,8 +605,8 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="fotoDevolucion" class="form-label small fw-semibold text-dark">Foto de evidencia (Opcional)</label>
-                        <input type="file" name="foto" id="fotoDevolucion" class="form-control rounded-3" accept="image/jpeg,image/png">
+                        <label for="fotoDevolucion" class="form-label small fw-semibold text-dark">Foto de evidencia <span class="text-danger">*</span></label>
+                        <input type="file" name="foto" id="fotoDevolucion" class="form-control rounded-3" accept="image/jpeg,image/png" required>
                     </div>
                 </div>
                 <div class="modal-footer border-top-0 pt-0">
@@ -665,7 +668,7 @@
                             <img src="{{ asset($fotoPrincipal->ruta) }}" alt="Foto" class="rounded-3" style="width: 50px; height: 50px; object-fit: cover;">
                         @else
                             <div class="rounded-3 bg-white d-flex align-items-center justify-content-center text-muted border" style="width: 50px; height: 50px;">
-                                <i class="fas fa-box"></i>
+                                <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white" style="width:18px;height:18px;font-size:10px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>
                             </div>
                         @endif
                         <div>

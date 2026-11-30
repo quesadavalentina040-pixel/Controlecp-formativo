@@ -193,7 +193,7 @@
                                 @if($actividad->encuesta->descripcion)<p class="text-muted mb-3">{{ $actividad->encuesta->descripcion }}</p>@endif
                                 <form method="POST" action="{{ route('controlecp.aprendiz.encuesta.store', $actividad->id_cronograma) }}">
                                     @csrf
-                                    <input type="hidden" name="cronograma_id" value="{{ $actividad->id_cronograma }}">
+                                    <input type="hidden" name="id_cronograma" value="{{ $actividad->id_cronograma }}">
                                     @forelse($actividad->encuesta->preguntas as $index => $pregunta)
                                         @php($answerName = 'respuestas[' . $pregunta->id_pregunta . ']')
                                         <article class="apr-encuesta-question mb-3">
@@ -266,10 +266,10 @@
 @endsection
 
 @push('scripts')
-@if(old('cronograma_id'))
+@if(old('id_cronograma'))
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const modal = document.getElementById(@json('modalEncuesta' . (int) old('cronograma_id')));
+            const modal = document.getElementById(@json('modalEncuesta' . (int) old('id_cronograma')));
             if (modal) bootstrap.Modal.getOrCreateInstance(modal).show();
         });
     </script>

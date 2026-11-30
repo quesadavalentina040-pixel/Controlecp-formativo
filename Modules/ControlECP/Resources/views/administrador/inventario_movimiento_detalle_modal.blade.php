@@ -20,7 +20,7 @@
                             <div id="detalleRecursoMovimientosSinFoto"
                                  class="w-100 rounded-3 border bg-light text-muted d-none align-items-center justify-content-center"
                                  style="height:220px;">
-                                <i class="fas fa-box-open me-2"></i>Sin fotografía
+                                <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white me-2" style="width:18px;height:18px;font-size:10px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>
                             </div>
                         </div>
                         <div class="col-12 col-md-8">

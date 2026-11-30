@@ -244,27 +244,25 @@
                                         {{ $index === 0 ? 'Principal' : '#' . ($index + 1) }}
                                     </span>
 
-                                    @if($recurso->fotos->count() > 1)
-                                        <form action="{{ route('controlecp.administrador.inventario.foto.eliminar', $foto->id_recurso_foto) }}" method="POST" onsubmit="return confirm('¿Seguro que deseas eliminar esta fotografía?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn photo-delete-action" title="Eliminar foto" aria-label="Eliminar foto">
-                                                <i class="fas fa-trash-can"></i>
-                                            </button>
-                                        </form>
-                                    @endif
+                                    <form action="{{ route('controlecp.administrador.inventario.foto.eliminar', $foto->id_recurso_foto) }}" method="POST" onsubmit="return confirm('¿Seguro que deseas eliminar esta fotografía?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn photo-delete-action" title="Eliminar foto" aria-label="Eliminar foto">
+                                            <i class="fas fa-trash-can"></i>
+                                        </button>
+                                    </form>
                                 </div>
                             </div>
                         </div>
                     @empty
                         <div class="col-12 text-center py-4 text-muted small">
-                            No hay fotografías registradas.
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white me-1" style="width:18px;height:18px;font-size:10px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>Sin fotografía; se mostrará una paloma.
                         </div>
                     @endforelse
                 </div>
 
                 <div class="mt-3 text-muted small" style="font-size: 0.73rem;">
-                    <i class="fas fa-info-circle me-1 text-primary"></i> El recurso debe conservar al menos 1 fotografía mientras esté activo.
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white me-1" style="width:18px;height:18px;font-size:10px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>Las fotografías son opcionales; sin ellas se mostrará una paloma.
                 </div>
             </div>
 

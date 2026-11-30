@@ -89,9 +89,8 @@ class EncuestaController extends Controller // Controlador de administración de
             ]);
 
             if ($request->filled('actividades_ids') && is_array($request->actividades_ids)) { // Verifica que se enviaron IDs y que llegaron como arreglo. | Asociar actividades seleccionadas
-                Actividad::whereIn('id', $request->actividades_ids)->update([ // whereIn() filtra actividades cuyos ID estén en la lista; update() guarda su nueva asociación.
+                Actividad::whereIn('id_actividades', $request->actividades_ids)->update([ // whereIn() filtra actividades cuyos ID estén en la lista; update() guarda su nueva asociación.
                     'id_encuesta' => $encuesta->id_encuesta,
-                    'encuesta_id' => $encuesta->id_encuesta,
                 ]);
             }
 
@@ -155,16 +154,14 @@ class EncuestaController extends Controller // Controlador de administración de
             $nuevasActividades = $request->input('actividades_ids', []); // input() lee ese dato enviado; el segundo argumento es el valor por defecto. | Actualizar relación con actividades
 
             Actividad::where('id_encuesta', $encuesta->id_encuesta) // Inicia consulta de actividades actualmente ligadas a esta encuesta. | Desvincular las que ya no están seleccionadas
-                ->whereNotIn('id', $nuevasActividades) // whereNotIn() selecciona las actividades cuyo ID no aparece en la nueva lista.
+                ->whereNotIn('id_actividades', $nuevasActividades) // whereNotIn() selecciona las actividades cuyo ID no aparece en la nueva lista.
                 ->update([ // update() desvincula en una sola consulta todas las filas seleccionadas.
                     'id_encuesta' => null,
-                    'encuesta_id' => null,
                 ]);
 
             if (!empty($nuevasActividades)) { // Solo busca y asocia actividades si la lista recibida tiene elementos. | Vincular las seleccionadas
-                Actividad::whereIn('id', $nuevasActividades)->update([ // whereIn() filtra por la lista de IDs y update() asigna la encuesta.
+                Actividad::whereIn('id_actividades', $nuevasActividades)->update([ // whereIn() filtra por la lista de IDs y update() asigna la encuesta.
                     'id_encuesta' => $encuesta->id_encuesta,
-                    'encuesta_id' => $encuesta->id_encuesta,
                 ]);
             }
 
@@ -201,15 +198,7 @@ class EncuestaController extends Controller // Controlador de administración de
             return /* Devuelve el resultado de este m�todo. */ $res;
         }
 
-        $encuesta = Encuesta::withCount('preguntas')->findOrFail($id); // Cuenta preguntas sin cargarlas y busca la encuesta; falla con 404 si no existe.
-
-        if ($encuesta->preguntas_count === 0) { // Bloquea la activación cuando withCount encontró cero preguntas. | Validación HU-009: al menos 1 pregunta
-            $mensaje = 'No es posible activar la encuesta "' . $encuesta->nombre . '" porque no contiene ninguna pregunta registrada. Agrega al menos una pregunta antes de activarla.';
-            if ($request->wantsJson()) { // wantsJson() detecta si quien llama espera respuesta JSON, por ejemplo una solicitud AJAX.
-                return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json(['success' => false, 'message' => $mensaje], 422);
-            }
-            return /* Regresa a la pantalla anterior para continuar el proceso. */ redirect()->back()->with('error', $mensaje); // Para formularios normales, regresa a la página anterior con el error.
-        }
+        $encuesta = Encuesta::findOrFail($id);
 
         $encuesta->update(['estado' => 'Activa']); // update() cambia el estado en la base de datos.
 
@@ -223,7 +212,7 @@ class EncuestaController extends Controller // Controlador de administración de
 
     /**
      * 8. Desactivar encuesta
-     * Regla: NO permitir desactivar si está asociada a actividades con programaciones pendientes
+     * Solo permite desactivar encuestas que no estén vinculadas a actividades.
      */
     public function desactivar(Request $request, $id) // desactivar(): Desactiva una encuesta; se usa al retirarla de disponibilidad. | Request $request contiene encabezados/datos de la llamada; $id identifica la encuesta solicitada.
     {
@@ -236,14 +225,20 @@ class EncuestaController extends Controller // Controlador de administración de
 
         $encuesta = Encuesta::findOrFail($id); // Busca la encuesta indicada y devuelve 404 si el ID no corresponde a una.
 
-        if ($encuesta->tieneProgramacionesPendientes()) { // Consulta el modelo para impedir desactivar si hay sesiones pendientes o en curso. | Validación HU-009: no desactivar si tiene programaciones pendientes en cronograma
-            $actividades = $encuesta->nombresActividadesConProgramacionesPendientes()->implode(', '); // Obtiene nombres y los une en una sola cadena separados por comas.
-            $mensaje = "No es posible desactivar la encuesta '{$encuesta->nombre}' porque está vinculada a la(s) actividad(es): [{$actividades}], la(s) cual(es) tienen sesiones pendientes o en proceso en el cronograma.";
+        $actividades = $encuesta->actividades()->pluck('nombre');
+        if ($actividades->isNotEmpty()) {
+            $nombresActividades = $actividades->implode(', ');
+            $mensaje = "No se puede desactivar la encuesta '{$encuesta->nombre}' porque está vinculada a estas actividades: {$nombresActividades}. Desvincúlala de todas las actividades para poder desactivarla.";
 
-            if ($request->wantsJson()) { // Elige respuesta JSON cuando la petición proviene de AJAX/API.
-                return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json(['success' => false, 'message' => $mensaje], 422);
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'bloqueada_por_actividades' => true,
+                    'message' => $mensaje,
+                ], 409);
             }
-            return /* Regresa a la pantalla anterior para continuar el proceso. */ redirect()->back()->with('error', $mensaje); // En navegación normal, vuelve al formulario con el mensaje.
+
+            return redirect()->back()->with('error', $mensaje);
         }
 
         $encuesta->update(['estado' => 'Inactiva']); // Guarda el cambio de estado sin borrar preguntas ni respuestas.

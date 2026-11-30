@@ -3,26 +3,24 @@
 namespace Modules\ControlECP\Entities;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Actividad extends Model
 {
-    use SoftDeletes;
+    protected $table = 'actividades';
+    protected $primaryKey = 'id_actividades';
 
-    protected $table = 'controlecp_actividades';
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
 
     protected $fillable = [
-        'momento_id',
+        'id_momentos',
         'numero',
         'nombre',
-        'descripcion',
         'objetivo',
-        'duracion',
-        'duracion_min',
-        'metodologia',
         'estado',
         'tiene_asistencia',
-        'encuesta_id',
         'id_encuesta',
         'tiene_evidencia',
     ];

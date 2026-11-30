@@ -25,7 +25,7 @@ class TabulacionService
             return $query->whereHas('actividades', fn ($activities) => $activities->whereExists(
                     fn ($cronogramas) => $cronogramas->selectRaw('1')
                         ->from('cronograma as c')
-                        ->whereColumn('c.id_actividad', 'controlecp_actividades.id')
+                        ->whereColumn('c.id_actividades', 'actividades.id_actividades')
                         ->where('c.id_instructor', $instructorId)
                 ))
                 ->orderBy('nombre')
@@ -43,9 +43,9 @@ class TabulacionService
                         // Selecciona un valor constante para comprobar que existe una fila.
                         $subquery->selectRaw('1')
                             // Consulta las actividades de ControlECP usando el alias a.
-                            ->from('controlecp_actividades as a')
+                            ->from('actividades as a')
                             // Une las actividades con sus cronogramas.
-                            ->join('cronograma as c', 'c.id_actividad', '=', 'a.id')
+                            ->join('cronograma as c', 'c.id_actividades', '=', 'a.id_actividades')
                             // Une los cronogramas con las respuestas asociadas.
                             ->join('encuesta_respuestas as er', 'er.id_cronograma', '=', 'c.id_cronograma')
                             // Relaciona la actividad consultada con la encuesta actual.
@@ -68,11 +68,11 @@ class TabulacionService
             ->when($instructorId, fn ($query) => $query->whereExists(
                 fn ($cronogramas) => $cronogramas->selectRaw('1')
                     ->from('cronograma as c')
-                    ->whereColumn('c.id_actividad', 'controlecp_actividades.id')
+                    ->whereColumn('c.id_actividades', 'actividades.id_actividades')
                     ->where('c.id_instructor', $instructorId)
             ))
             // Limita las columnas obtenidas a id, número y nombre.
-            ->select('id', 'numero', 'nombre')
+            ->select('id_actividades', 'numero', 'nombre')
             // Ordena las actividades por su número.
             ->orderBy('numero')
             // Ejecuta la consulta y obtiene los resultados.
@@ -81,7 +81,7 @@ class TabulacionService
         // Consulta cronogramas, actividades y cursos para obtener las fichas relacionadas.
         $fichas = DB::table('cronograma as c')
             // Une cada cronograma con su actividad de ControlECP.
-            ->join('controlecp_actividades as a', 'a.id', '=', 'c.id_actividad')
+            ->join('actividades as a', 'a.id_actividades', '=', 'c.id_actividades')
             // Une el id de ficha del cronograma con el curso correspondiente.
             ->join('courses as co', 'co.id', '=', 'c.id_ficha')
             // Limita las fichas a actividades de la encuesta elegida.
@@ -117,7 +117,7 @@ class TabulacionService
             ->when($instructorId, fn ($query) => $query->whereExists(
                 fn ($cronogramas) => $cronogramas->selectRaw('1')
                     ->from('cronograma as c')
-                    ->whereColumn('c.id_actividad', 'controlecp_actividades.id')
+                    ->whereColumn('c.id_actividades', 'actividades.id_actividades')
                     ->where('c.id_instructor', $instructorId)
             ))
             // Ordena las actividades por número.
@@ -126,7 +126,7 @@ class TabulacionService
             ->get();
 
         // Convierte el filtro de actividad a entero o deja null cuando no se eligió.
-        $idActividad = ! empty($filtros['id_actividad']) ? (int) $filtros['id_actividad'] : null;
+        $idActividad = ! empty($filtros['id_actividades']) ? (int) $filtros['id_actividades'] : null;
         // Convierte el filtro de ficha a entero o deja null si no está activo.
         $idFicha = ! empty($filtros['id_ficha']) ? (int) $filtros['id_ficha'] : null;
         // Lee la fecha inicial del filtro, si fue indicada.
@@ -138,22 +138,22 @@ class TabulacionService
             // Usa el id seleccionado para que el resultado se limite a esa actividad.
             ? [$idActividad]
             // Si no se eligió actividad, usa los ids de todas las actividades de la encuesta.
-            : $actividades->pluck('id')->map(fn ($id) => (int) $id)->all();
+            : $actividades->pluck('id_actividades')->map(fn ($id) => (int) $id)->all();
 
         // Inicializa el arreglo que guardará el total de respuestas por actividad.
         $respuestasPorActividad = [];
         // Consulta la cantidad de respuestas distintas agrupada por actividad.
         foreach ($this->baseRespuestas($idEncuesta, $idActividad, $idFicha, $fechaDesde, $fechaHasta, $instructorId)
             // Incluye el id de la actividad en cada resultado agrupado.
-            ->select('a.id as id_actividad')
+            ->select('a.id_actividades')
             // Cuenta respuestas únicas para no duplicarlas por los joins.
-            ->selectRaw('COUNT(DISTINCT er.id_encuesta_respuesta) as total')
+            ->selectRaw('COUNT(DISTINCT er.id_encuesta_respuestas) as total')
             // Agrupa los resultados usando el id de la actividad.
-            ->groupBy('a.id')
+            ->groupBy('a.id_actividades')
             // Ejecuta la consulta agregada.
             ->get() as $row) {
             // Guarda el total como entero, indexado por id de actividad.
-            $respuestasPorActividad[(int) $row->id_actividad] = (int) $row->total;
+            $respuestasPorActividad[(int) $row->id_actividades] = (int) $row->total;
         }
 
         // Cuenta la matrícula activa de la ficha por cada cronograma; ambas tablas se consultan en modo lectura.
@@ -175,15 +175,15 @@ class TabulacionService
             // Incluye el total agrupado de aprendices por ficha, si existe.
             ->leftJoinSub($aprendicesPorFicha, 'ap', 'ap.course_id', '=', 'c.id_ficha')
             // Selecciona el id de la actividad como índice del resultado.
-            ->select('a.id as id_actividad')
+            ->select('a.id_actividades')
             // Suma los aprendices; COALESCE convierte el resultado nulo en cero.
             ->selectRaw('COALESCE(SUM(ap.total), 0) as total')
             // Agrupa los convocados por actividad.
-            ->groupBy('a.id')
+            ->groupBy('a.id_actividades')
             // Ejecuta la consulta.
             ->get() as $row) {
             // Guarda el total de convocados como entero por actividad.
-            $convocadosPorActividad[(int) $row->id_actividad] = (int) $row->total;
+            $convocadosPorActividad[(int) $row->id_actividades] = (int) $row->total;
         }
 
         // Prepara la consulta base de detalles de respuesta aplicando los filtros compartidos.
@@ -194,15 +194,15 @@ class TabulacionService
         // Agrupa los detalles por actividad y pregunta para contar respuestas.
         foreach ((clone $detalles)
             // Selecciona los identificadores de actividad y pregunta.
-            ->select('a.id as id_actividad', 'p.id_pregunta')
+            ->select('a.id_actividades', 'p.id_pregunta')
             // Cuenta los detalles existentes para cada grupo.
             ->selectRaw('COUNT(erd.id_encuesta_respuesta_detalle) as total')
             // Agrupa por actividad y pregunta.
-            ->groupBy('a.id', 'p.id_pregunta')
+            ->groupBy('a.id_actividades', 'p.id_pregunta')
             // Ejecuta la consulta.
             ->get() as $row) {
             // Almacena el total en la posición actividad/pregunta.
-            $respuestasPorPregunta[(int) $row->id_actividad][(int) $row->id_pregunta] = (int) $row->total;
+            $respuestasPorPregunta[(int) $row->id_actividades][(int) $row->id_pregunta] = (int) $row->total;
         }
 
         // Inicializa el arreglo para contar cada opción seleccionada.
@@ -210,17 +210,17 @@ class TabulacionService
         // Cuenta los detalles que tienen una opción seleccionada, por pregunta y actividad.
         foreach ((clone $detalles)
             // Descarta detalles sin id de opción.
-            ->whereNotNull('erd.id_opcion_pregunta')
+            ->whereNotNull('erd.id_opciones_pregunta')
             // Selecciona actividad, pregunta y opción.
-            ->select('a.id as id_actividad', 'p.id_pregunta', 'erd.id_opcion_pregunta')
+            ->select('a.id_actividades', 'p.id_pregunta', 'erd.id_opciones_pregunta')
             // Cuenta las selecciones de cada opción.
             ->selectRaw('COUNT(*) as total')
             // Agrupa el conteo por actividad, pregunta y opción.
-            ->groupBy('a.id', 'p.id_pregunta', 'erd.id_opcion_pregunta')
+            ->groupBy('a.id_actividades', 'p.id_pregunta', 'erd.id_opciones_pregunta')
             // Ejecuta la consulta agrupada.
             ->get() as $row) {
             // Guarda el total como entero en el arreglo anidado por actividad, pregunta y opción.
-            $conteosOpciones[(int) $row->id_actividad][(int) $row->id_pregunta][(int) $row->id_opcion_pregunta] = (int) $row->total;
+            $conteosOpciones[(int) $row->id_actividades][(int) $row->id_pregunta][(int) $row->id_opciones_pregunta] = (int) $row->total;
         }
 
         // Inicializa el arreglo que contará las respuestas de escala del uno al cinco.
@@ -232,15 +232,15 @@ class TabulacionService
             // Acepta únicamente los valores entre uno y cinco.
             ->whereIn('erd.valor', ['1', '2', '3', '4', '5'])
             // Selecciona actividad, pregunta y valor de escala.
-            ->select('a.id as id_actividad', 'p.id_pregunta', 'erd.valor')
+            ->select('a.id_actividades', 'p.id_pregunta', 'erd.valor')
             // Cuenta las respuestas para cada valor.
             ->selectRaw('COUNT(*) as total')
             // Agrupa el conteo por actividad, pregunta y valor.
-            ->groupBy('a.id', 'p.id_pregunta', 'erd.valor')
+            ->groupBy('a.id_actividades', 'p.id_pregunta', 'erd.valor')
             // Ejecuta la consulta.
             ->get() as $row) {
             // Guarda el conteo como entero, indexado por actividad, pregunta y valor.
-            $conteosEscala[(int) $row->id_actividad][(int) $row->id_pregunta][(int) $row->valor] = (int) $row->total;
+            $conteosEscala[(int) $row->id_actividades][(int) $row->id_pregunta][(int) $row->valor] = (int) $row->total;
         }
 
         // Inicializa el arreglo de promedios de escala calculados por actividad y pregunta.
@@ -252,15 +252,15 @@ class TabulacionService
             // Ignora valores que no estén dentro del rango permitido.
             ->whereIn('erd.valor', ['1', '2', '3', '4', '5'])
             // Selecciona actividad y pregunta para identificar cada promedio.
-            ->select('a.id as id_actividad', 'p.id_pregunta')
+            ->select('a.id_actividades', 'p.id_pregunta')
             // AVG calcula el promedio después de convertir el valor a decimal.
             ->selectRaw('AVG(CAST(erd.valor AS DECIMAL(10, 2))) as promedio')
             // Agrupa para obtener un promedio separado por actividad y pregunta.
-            ->groupBy('a.id', 'p.id_pregunta')
+            ->groupBy('a.id_actividades', 'p.id_pregunta')
             // Ejecuta la consulta.
             ->get() as $row) {
             // Guarda el promedio como número decimal en el arreglo.
-            $promediosEscala[(int) $row->id_actividad][(int) $row->id_pregunta] = (float) $row->promedio;
+            $promediosEscala[(int) $row->id_actividades][(int) $row->id_pregunta] = (float) $row->promedio;
         }
 
         // Inicializa el arreglo que contendrá las respuestas abiertas.
@@ -274,13 +274,13 @@ class TabulacionService
             // Excluye cadenas vacías.
             ->where('erd.valor', '!=', '')
             // Recupera actividad, pregunta, texto y fecha de cada respuesta.
-            ->select('a.id as id_actividad', 'p.id_pregunta', 'erd.valor', 'er.fecha')
+            ->select('a.id_actividades', 'p.id_pregunta', 'erd.valor', 'er.fecha')
             // Ordena las respuestas de la más reciente a la más antigua.
             ->orderByDesc('er.fecha')
             // Ejecuta la consulta.
             ->get() as $row) {
             // Agrega cada respuesta al grupo de actividad y pregunta correspondiente.
-            $respuestasTexto[(int) $row->id_actividad][(int) $row->id_pregunta][] = [
+            $respuestasTexto[(int) $row->id_actividades][(int) $row->id_pregunta][] = [
                 // Conserva el contenido escrito por el aprendiz.
                 'texto' => $row->valor,
                 // Usa una etiqueta general sin exponer datos personales del encuestado.
@@ -360,7 +360,7 @@ class TabulacionService
             // Devuelve los filtros normalizados que se aplicaron en los cálculos.
             'filtros' => [
                 // Id de actividad elegido, o null si se incluyeron todas.
-                'id_actividad' => $idActividad,
+                'id_actividades' => $idActividad,
                 // Id de ficha elegido, o null si no se filtró por ficha.
                 'id_ficha' => $idFicha,
                 // Fecha inicial que se aplicó, si existe.
@@ -394,12 +394,12 @@ class TabulacionService
             // Une cada respuesta con el cronograma que la originó.
             ->join('cronograma as c', 'c.id_cronograma', '=', 'er.id_cronograma')
             // Une el cronograma con la actividad de ControlECP.
-            ->join('controlecp_actividades as a', 'a.id', '=', 'c.id_actividad')
+            ->join('actividades as a', 'a.id_actividades', '=', 'c.id_actividades')
             // Limita la consulta a actividades asociadas con esta encuesta.
             ->where('a.id_encuesta', $idEncuesta)
             ->when($instructorId, fn ($query) => $query->where('c.id_instructor', $instructorId))
             // Añade filtro de actividad solo si el id fue proporcionado.
-            ->when($idActividad, fn ($query) => $query->where('a.id', $idActividad))
+            ->when($idActividad, fn ($query) => $query->where('a.id_actividades', $idActividad))
             // Añade filtro de ficha solo si el id fue proporcionado.
             ->when($idFicha, fn ($query) => $query->where('c.id_ficha', $idFicha))
             // Incluye respuestas de la fecha inicial en adelante si esa fecha existe.
@@ -414,12 +414,12 @@ class TabulacionService
         // Consulta la tabla de cronogramas usando el alias c.
         return DB::table('cronograma as c')
             // Une cada cronograma con su actividad de ControlECP.
-            ->join('controlecp_actividades as a', 'a.id', '=', 'c.id_actividad')
+            ->join('actividades as a', 'a.id_actividades', '=', 'c.id_actividades')
             // Deja solo actividades asociadas a la encuesta indicada.
             ->where('a.id_encuesta', $idEncuesta)
             ->when($instructorId, fn ($query) => $query->where('c.id_instructor', $instructorId))
             // Aplica el filtro de actividad si se eligió una.
-            ->when($idActividad, fn ($query) => $query->where('a.id', $idActividad))
+            ->when($idActividad, fn ($query) => $query->where('a.id_actividades', $idActividad))
             // Aplica el filtro de ficha si se eligió una.
             ->when($idFicha, fn ($query) => $query->where('c.id_ficha', $idFicha));
     }
@@ -441,11 +441,11 @@ class TabulacionService
         // Inicia la consulta de detalles asignando el alias erd.
         return DB::table('encuesta_respuesta_detalle as erd')
             // Une cada detalle con la respuesta general que lo contiene.
-            ->join('encuesta_respuestas as er', 'er.id_encuesta_respuesta', '=', 'erd.id_encuesta_respuesta')
+            ->join('encuesta_respuestas as er', 'er.id_encuesta_respuestas', '=', 'erd.id_encuesta_respuestas')
             // Une la respuesta general con el cronograma relacionado.
             ->join('cronograma as c', 'c.id_cronograma', '=', 'er.id_cronograma')
             // Une el cronograma con la actividad de ControlECP.
-            ->join('controlecp_actividades as a', 'a.id', '=', 'c.id_actividad')
+            ->join('actividades as a', 'a.id_actividades', '=', 'c.id_actividades')
             // Une el detalle con su pregunta y restringe esa pregunta a la encuesta seleccionada.
             ->join('preguntas as p', function ($join) use ($idEncuesta) {
                 // Relaciona el id de pregunta del detalle con el id principal de preguntas.
@@ -457,7 +457,7 @@ class TabulacionService
             ->where('a.id_encuesta', $idEncuesta)
             ->when($instructorId, fn ($query) => $query->where('c.id_instructor', $instructorId))
             // Aplica el filtro de actividad cuando se proporcionó.
-            ->when($idActividad, fn ($query) => $query->where('a.id', $idActividad))
+            ->when($idActividad, fn ($query) => $query->where('a.id_actividades', $idActividad))
             // Aplica el filtro de ficha cuando se proporcionó.
             ->when($idFicha, fn ($query) => $query->where('c.id_ficha', $idFicha))
             // Aplica el límite inicial de fecha cuando se proporcionó.
@@ -546,12 +546,12 @@ class TabulacionService
                         // Id de la pregunta actual.
                         $questionId,
                         // Id de la opción actual.
-                        (int) $opcion->id_opcion_pregunta
+                        (int) $opcion->id_opciones_pregunta
                     );
                     // Agrega al resultado el conteo y el porcentaje de la opción actual.
                     $resultadoPregunta['opciones'][] = [
                         // Guarda el id de la opción.
-                        'id_opcion_pregunta' => (int) $opcion->id_opcion_pregunta,
+                        'id_opciones_pregunta' => (int) $opcion->id_opciones_pregunta,
                         // Guarda el texto visible de la opción.
                         'texto' => $opcion->texto,
                         // Guarda cuántas personas eligieron esta opción.

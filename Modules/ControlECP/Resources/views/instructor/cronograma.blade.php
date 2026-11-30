@@ -645,6 +645,9 @@
             </h2>
             <p class="text-muted small mb-0">Tus actividades asignadas, fechas, semaforización y recursos.</p>
         </div>
+        <button class="btn btn-outline-light rounded-pill px-3" type="button" data-bs-toggle="modal" data-bs-target="#modalDisponibilidadActividadInstructor">
+            <i class="fas fa-clock me-2"></i>Mi disponibilidad para actividades
+        </button>
     </div>
 
     <!-- Panel de semáforos con la misma organización del administrador -->
@@ -762,10 +765,10 @@
 
                         <div>
                             <label for="filtroMomento" class="form-label small fw-semibold">Momento</label>
-                            <select id="filtroMomento" name="momento_id" class="form-select">
+                            <select id="filtroMomento" name="id_momentos" class="form-select">
                                 <option value="">Todos</option>
                                 @foreach($momentos as $momento)
-                                    <option value="{{ $momento->id }}" @selected(request('momento_id') == $momento->id)>{{ $momento->nombre }}</option>
+                                    <option value="{{ $momento->id }}" @selected(request('id_momentos') == $momento->id)>{{ $momento->nombre }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -1081,7 +1084,7 @@
                     <div class="modal-body">
                         <div class="postpone-activity-summary">
                             <i class="fas fa-list-check" aria-hidden="true"></i>
-                            <span>Actividad {{ $cronograma->actividad?->numero ?? $cronograma->id_actividad }} · {{ $cronograma->actividad?->momento?->nombre ?? 'Sin momento' }}</span>
+                            <span>Actividad {{ $cronograma->actividad?->numero ?? $cronograma->id_actividades }} · {{ $cronograma->actividad?->momento?->nombre ?? 'Sin momento' }}</span>
                         </div>
                         <label class="form-label small" for="nueva-fecha-{{ $cronograma->id_cronograma }}">Nueva fecha</label>
                         <input id="nueva-fecha-{{ $cronograma->id_cronograma }}" type="date" name="nueva_fecha" class="form-control" min="{{ now()->format('Y-m-d') }}" value="{{ $cronograma->fecha?->format('Y-m-d') }}" required>
@@ -1099,6 +1102,150 @@
         </div>
     @endif
 @endforeach
+
+<div class="modal fade" id="modalDisponibilidadActividadInstructor" tabindex="-1" aria-labelledby="modalDisponibilidadActividadInstructorLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header" style="background:#001A29;color:#fff;">
+                <div>
+                    <h2 class="modal-title h5 fw-bold mb-1" id="modalDisponibilidadActividadInstructorLabel">Mi disponibilidad para actividades</h2>
+                    <p class="small mb-0" style="color:#c7d4da">Estas franjas son independientes de tu disponibilidad para asesorías.</p>
+                </div>
+                <button class="btn-close btn-close-white" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-4">
+                @if(session('modal_abrir') === 'modalDisponibilidadActividadInstructor' && session('success'))
+                    <div class="alert alert-success small rounded-3">{{ session('success') }}</div>
+                @endif
+                @if(session('modal_abrir') === 'modalDisponibilidadActividadInstructor' && $errors->any())
+                    <div class="alert alert-danger small rounded-3">
+                        @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('controlecp.instructor.cronograma.disponibilidad.store') }}" class="card border-0 shadow-sm p-3 rounded-3 bg-white mb-4">
+                    @csrf
+                    <h3 class="h6 fw-bold mb-3" style="color:#001A29">
+                        <i class="fas fa-calendar-plus me-1" style="color:#39A900" aria-hidden="true"></i>Agregar franja horaria
+                    </h3>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold text-muted mb-1" for="disponibilidadActividadDia">Día de la semana <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm rounded-pill" id="disponibilidadActividadDia" name="dia_semana" required>
+                                @foreach([1=>'Lunes',2=>'Martes',3=>'Miércoles',4=>'Jueves',5=>'Viernes'] as $day=>$name)
+                                    <option value="{{ $day }}" @selected((int) old('dia_semana', 1) === $day)>{{ $name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold text-muted mb-1" for="disponibilidadActividadHoraInicio">Hora inicio <span class="text-danger">*</span></label>
+                            <input class="form-control form-control-sm rounded-pill" id="disponibilidadActividadHoraInicio" type="time" name="hora_inicio" value="{{ old('hora_inicio', '08:00') }}" min="08:00" max="14:59" step="60" required>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold text-muted mb-1" for="disponibilidadActividadHoraFin">Hora fin <span class="text-danger">*</span></label>
+                            <input class="form-control form-control-sm rounded-pill" id="disponibilidadActividadHoraFin" type="time" name="hora_fin" value="{{ old('hora_fin', '15:00') }}" min="08:00" max="15:00" step="60" required>
+                        </div>
+                        <div class="col-12"><small class="text-muted">Las franjas se repiten cada semana y deben estar entre las 8:00 a. m. y las 3:00 p. m.</small></div>
+                        <div class="col-12 text-end mt-2">
+                            <button class="btn btn-success btn-sm rounded-pill px-4 shadow-sm" type="submit">
+                                <i class="fas fa-save me-1" aria-hidden="true"></i>Guardar franja
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <h3 class="h6 fw-bold mb-2" style="color:#001A29">
+                    <i class="fas fa-calendar-check me-1" style="color:#0284c7" aria-hidden="true"></i>Mis franjas para actividades
+                </h3>
+                <div class="p-3 border rounded-3 bg-white shadow-sm">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered small mb-0 align-middle">
+                            <thead class="table-light"><tr><th>Día</th><th>Horario</th><th>Estado</th><th>Acciones</th></tr></thead>
+                            <tbody>
+                                @forelse($disponibilidadActividades as $franja)
+                                    <tr>
+                                        <td>{{ [1=>'Lunes',2=>'Martes',3=>'Miércoles',4=>'Jueves',5=>'Viernes'][$franja->dia_semana] ?? '—' }}</td>
+                                        <td>{{ str_replace(['am','pm'], ['a. m.','p. m.'], \Carbon\Carbon::parse($franja->hora_inicio)->format('g:i a')) }} - {{ str_replace(['am','pm'], ['a. m.','p. m.'], \Carbon\Carbon::parse($franja->hora_fin)->format('g:i a')) }}</td>
+                                        <td><span class="badge rounded-pill {{ $franja->habilitada ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ $franja->habilitada ? 'Activa' : 'Inactiva' }}</span></td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <button class="btn btn-sm btn-outline-primary rounded-circle px-2"
+                                                        type="button"
+                                                        title="Editar horario"
+                                                        aria-label="Editar horario del {{ [1=>'lunes',2=>'martes',3=>'miércoles',4=>'jueves',5=>'viernes'][$franja->dia_semana] ?? 'día' }}"
+                                                        data-editar-disponibilidad-actividad
+                                                        data-id="{{ $franja->id_disponibilidad_cronograma }}"
+                                                        data-dia="{{ [1=>'Lunes',2=>'Martes',3=>'Miércoles',4=>'Jueves',5=>'Viernes'][$franja->dia_semana] ?? 'Día' }}"
+                                                        data-inicio="{{ substr($franja->hora_inicio, 0, 5) }}"
+                                                        data-fin="{{ substr($franja->hora_fin, 0, 5) }}">
+                                                    <i class="fas fa-pen-to-square" aria-hidden="true"></i>
+                                                </button>
+                                                <form method="POST" action="{{ route('controlecp.instructor.cronograma.disponibilidad.estado', $franja->id_disponibilidad_cronograma) }}"
+                                                      onsubmit="return confirm('¿Seguro que deseas {{ $franja->habilitada ? 'desactivar' : 'activar' }} esta franja?');">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <input type="hidden" name="habilitada" value="{{ $franja->habilitada ? 0 : 1 }}">
+                                                    <button class="btn btn-sm rounded-circle px-2 {{ $franja->habilitada ? 'btn-outline-danger' : 'btn-outline-success' }}"
+                                                            type="submit"
+                                                            title="{{ $franja->habilitada ? 'Desactivar franja' : 'Activar franja' }}"
+                                                            aria-label="{{ $franja->habilitada ? 'Desactivar' : 'Activar' }} franja del {{ [1=>'lunes',2=>'martes',3=>'miércoles',4=>'jueves',5=>'viernes'][$franja->dia_semana] ?? 'día' }}">
+                                                        <i class="fas {{ $franja->habilitada ? 'fa-ban' : 'fa-check' }}" aria-hidden="true"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td class="text-muted text-center py-3" colspan="4">Aún no tienes franjas semanales para actividades.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-light rounded-pill px-3" type="button" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditarDisponibilidadActividadInstructor" tabindex="-1" aria-labelledby="modalEditarDisponibilidadActividadInstructorLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" id="formEditarDisponibilidadActividadInstructor" action="">
+                @csrf
+                @method('PUT')
+                <div class="modal-header" style="background:#001A29;color:#fff;">
+                    <h2 class="modal-title h5 fw-bold" id="modalEditarDisponibilidadActividadInstructorLabel">Editar franja para actividades</h2>
+                    <button class="btn-close btn-close-white" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-4">
+                    @if(session('modal_abrir') === 'modalEditarDisponibilidadActividadInstructor' && $errors->any())
+                        <div class="alert alert-danger small rounded-3">
+                            @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+                        </div>
+                    @endif
+                    <p class="small text-muted" id="editarDisponibilidadActividadDia"></p>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold text-muted" for="editarDisponibilidadActividadHoraInicio">Hora inicio</label>
+                            <input class="form-control rounded-pill" id="editarDisponibilidadActividadHoraInicio" type="time" name="hora_inicio" value="{{ old('hora_inicio') }}" min="08:00" max="14:59" step="60" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold text-muted" for="editarDisponibilidadActividadHoraFin">Hora fin</label>
+                            <input class="form-control rounded-pill" id="editarDisponibilidadActividadHoraFin" type="time" name="hora_fin" value="{{ old('hora_fin') }}" min="08:00" max="15:00" step="60" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-light rounded-pill px-3" type="button" data-bs-dismiss="modal">Cancelar</button>
+                    <button class="btn btn-success rounded-pill px-4" type="submit">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 @push('scripts')
 <script>
@@ -1295,6 +1442,35 @@
         document.getElementById('filtroSemaforo').value = semaforo;
         document.getElementById('formFiltrosCronograma').submit();
     }
+
+    const formEditarDisponibilidadActividad = document.getElementById('formEditarDisponibilidadActividadInstructor');
+    const urlEditarDisponibilidadActividad = @json(route('controlecp.instructor.cronograma.disponibilidad.update', ['id' => '__ID__']));
+    document.querySelectorAll('[data-editar-disponibilidad-actividad]').forEach(button => {
+        button.addEventListener('click', () => {
+            formEditarDisponibilidadActividad.action = urlEditarDisponibilidadActividad.replace('__ID__', encodeURIComponent(button.dataset.id));
+            document.getElementById('editarDisponibilidadActividadDia').textContent = `Día: ${button.dataset.dia}`;
+            document.getElementById('editarDisponibilidadActividadHoraInicio').value = button.dataset.inicio;
+            document.getElementById('editarDisponibilidadActividadHoraFin').value = button.dataset.fin;
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEditarDisponibilidadActividadInstructor')).show();
+        });
+    });
+
+    @if(request('abrir_disponibilidad') === '1' || in_array(session('modal_abrir'), ['modalDisponibilidadActividadInstructor', 'modalEditarDisponibilidadActividadInstructor'], true))
+        document.addEventListener('DOMContentLoaded', () => {
+            const modalDisponibilidadActividad = document.getElementById('modalDisponibilidadActividadInstructor');
+            @if(session('modal_abrir') === 'modalEditarDisponibilidadActividadInstructor' && session('modal_id'))
+                modalDisponibilidadActividad.addEventListener('shown.bs.modal', () => {
+                    const botonEditar = document.querySelector('[data-editar-disponibilidad-actividad][data-id="{{ session('modal_id') }}"]');
+                    if (botonEditar) {
+                        botonEditar.click();
+                        document.getElementById('editarDisponibilidadActividadHoraInicio').value = @json(old('hora_inicio'));
+                        document.getElementById('editarDisponibilidadActividadHoraFin').value = @json(old('hora_fin'));
+                    }
+                }, {once: true});
+            @endif
+            bootstrap.Modal.getOrCreateInstance(modalDisponibilidadActividad).show();
+        });
+    @endif
 </script>
 @endpush
 @endsection

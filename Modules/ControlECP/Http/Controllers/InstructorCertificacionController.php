@@ -34,18 +34,17 @@ class InstructorCertificacionController extends Controller
             ->whereIn('id', $ownedCourseIds)
             ->orderBy('code')
             ->get(['id', 'code', 'program_id']);
-        $moments = DB::table('controlecp_momentos')
+        $moments = DB::table('momentos')
             ->whereNull('deleted_at')
             ->orderBy('orden')
-            ->orderBy('id')
-            ->get(['id', 'nombre', 'orden']);
-        $activities = DB::table('controlecp_actividades')
-            ->whereIn('momento_id', $moments->pluck('id'))
-            ->whereNull('deleted_at')
+            ->orderBy('id_momentos')
+            ->get(['id_momentos', 'nombre', 'orden']);
+        $activities = DB::table('actividades')
+            ->whereIn('id_momentos', $moments->pluck('id_momentos'))
             ->where('estado', '!=', 'Inactivo')
             ->orderBy('numero')
-            ->get(['id', 'momento_id', 'numero', 'nombre'])
-            ->groupBy('momento_id');
+            ->get(['id_actividades', 'id_momentos', 'numero', 'nombre'])
+            ->groupBy('id_momentos');
         $activityOptions = $activities->flatten(1)->values();
         $matchingActivityMomentIds = $request->filled('actividad')
             ? $activityOptions
@@ -54,20 +53,19 @@ class InstructorCertificacionController extends Controller
                     return stripos((string) $activity->numero, $search) !== false
                         || stripos((string) $activity->nombre, $search) !== false;
                 })
-                ->pluck('momento_id')
+                ->pluck('id_momentos')
                 ->unique()
                 ->all()
             : [];
         $finished = DB::table('cronograma as c')
-            ->join('controlecp_actividades as a', 'a.id', '=', 'c.id_actividad')
+            ->join('actividades as a', 'a.id_actividades', '=', 'c.id_actividades')
             ->whereIn('c.id_ficha', $ownedCourseIds)
-            ->whereIn('a.momento_id', $moments->pluck('id'))
+            ->whereIn('a.id_momentos', $moments->pluck('id_momentos'))
             ->where('c.estado', 'Finalizada')
-            ->whereNull('a.deleted_at')
-            ->select('c.id_ficha', 'a.momento_id', 'a.id', 'a.numero', 'a.nombre')
+            ->select('c.id_ficha', 'a.id_momentos', 'a.id_actividades', 'a.numero', 'a.nombre')
             ->distinct()
             ->get()
-            ->groupBy(fn ($activity) => $activity->id_ficha . '-' . $activity->momento_id);
+            ->groupBy(fn ($activity) => $activity->id_ficha . '-' . $activity->id_momentos);
         $responsablesInstructor = DB::table('role_user as ru')
             ->join('roles as r', 'r.id', '=', 'ru.role_id')
             ->where('r.slug', 'controlecp.instructor')
@@ -80,37 +78,38 @@ class InstructorCertificacionController extends Controller
             })
             ->pluck('ru.user_id')
             ->all();
-        $certifications = DB::table('controlecp_certificaciones as c')
-            ->whereIn('c.course_id', $ownedCourseIds)
-            ->whereIn('c.momento_id', $moments->pluck('id'))
+        $certifications = DB::table('certificaciones as c')
+            ->whereIn('c.id_courses', $ownedCourseIds)
+            ->whereIn('c.id_momentos', $moments->pluck('id_momentos'))
             ->where('c.responsable_tipo', 'instructor')
-            ->whereIn('c.responsable_id', $responsablesInstructor)
+            ->whereIn('c.id_users_responsable', $responsablesInstructor)
             ->get()
-            ->keyBy(fn ($certification) => $certification->course_id . '-' . $certification->momento_id);
-        $allCertifications = DB::table('controlecp_certificaciones as c')
-            ->join('users as u', 'u.id', '=', 'c.responsable_id')
-            ->whereIn('c.course_id', $ownedCourseIds)
-            ->whereIn('c.momento_id', $moments->pluck('id'))
+            ->keyBy(fn ($certification) => $certification->id_courses . '-' . $certification->id_momentos);
+        $certificationsVisibleToInstructor = DB::table('certificaciones as c')
+            ->join('users as u', 'u.id', '=', 'c.id_users_responsable')
+            ->whereIn('c.id_courses', $ownedCourseIds)
+            ->whereIn('c.id_momentos', $moments->pluck('id_momentos'))
+            ->where('c.responsable_tipo', 'instructor')
+            ->whereIn('c.id_users_responsable', $responsablesInstructor)
             ->orderBy('c.fecha_certificacion')
             ->get(['c.*', 'u.nickname'])
-            ->groupBy(fn ($certification) => $certification->course_id . '-' . $certification->momento_id);
+            ->groupBy(fn ($certification) => $certification->id_courses . '-' . $certification->id_momentos);
 
         $rows = collect();
         foreach ($courses as $course) {
-            $secuenciaCompleta = true;
             $momentRows = collect();
             foreach ($moments as $moment) {
-                $key = $course->id . '-' . $moment->id;
-                $momentActivities = $activities->get($moment->id, collect())->values();
-                $completed = $finished->get($key, collect())->keyBy('id');
-                $pending = $momentActivities->reject(fn ($activity) => $completed->has($activity->id))->values();
+                $key = $course->id . '-' . $moment->id_momentos;
+                $momentActivities = $activities->get($moment->id_momentos, collect())->values();
+                $completed = $finished->get($key, collect())->keyBy('id_actividades');
+                $pending = $momentActivities->reject(fn ($activity) => $completed->has($activity->id_actividades))->values();
                 $certification = $certifications->get($key);
-                $momentCertifications = $allCertifications->get($key, collect());
+                $momentCertifications = $certificationsVisibleToInstructor->get($key, collect());
                 $momentCertified = $momentCertifications->isNotEmpty();
                 $activitiesReady = $momentActivities->isNotEmpty() && $pending->isEmpty();
-                $canCertify = !$momentCertified && $secuenciaCompleta && $activitiesReady;
+                $canCertify = !$momentCertified && $activitiesReady;
                 $momentRows->push([
-                    'id' => $moment->id,
+                    'id' => $moment->id_momentos,
                     'nombre' => $moment->nombre,
                     'orden' => $moment->orden,
                     'actividades' => $momentActivities,
@@ -124,12 +123,10 @@ class InstructorCertificacionController extends Controller
                     'certificacion' => $certification ?? $momentCertifications->first(),
                     'certificaciones' => $momentCertifications,
                     'puede_certificar' => $canCertify,
-                    'bloqueado_por_secuencia' => !$momentCertified && !$secuenciaCompleta && $activitiesReady,
-                    'estado' => $momentCertified
-                        ? 'Certificada'
-                        : ($canCertify ? 'Pendiente de certificar' : 'En progreso'),
+                    'estado' => !$activitiesReady
+                        ? 'En progreso'
+                        : ($momentCertified ? 'Certificada' : 'Pendiente de certificar'),
                 ]);
-                $secuenciaCompleta = $secuenciaCompleta && $momentCertified;
             }
             if ($request->filled('ficha') && stripos((string) $course->code, trim((string) $request->input('ficha'))) === false) {
                 continue;
@@ -191,9 +188,9 @@ class InstructorCertificacionController extends Controller
             ->where('id_instructor', Auth::id())
             ->where('id_ficha', $course->id)
             ->exists(), 404);
-        $moment = DB::table('controlecp_momentos')
+        $moment = DB::table('momentos')
             ->whereNull('deleted_at')
-            ->where('id', $momentoId)
+            ->where('id_momentos', $momentoId)
             ->first();
         abort_unless($moment, 404);
 
@@ -205,21 +202,20 @@ class InstructorCertificacionController extends Controller
                 ->exists(), 404);
 
             app(CertificacionFichaService::class)
-                ->validarSiguienteMomento((int) $course->id, (int) $moment->id);
+                ->validarMomentoNoCertificado((int) $course->id, (int) $moment->id_momentos);
 
-            $activities = DB::table('controlecp_actividades')
-                ->where('momento_id', $moment->id)
-                ->whereNull('deleted_at')
+            $activities = DB::table('actividades')
+                ->where('id_momentos', $moment->id_momentos)
                 ->where('estado', '!=', 'Inactivo')
                 ->orderBy('numero')
-                ->get(['id', 'numero', 'nombre']);
+                ->get(['id_actividades', 'numero', 'nombre']);
             $finishedIds = DB::table('cronograma')
                 ->where('id_ficha', $course->id)
                 ->where('estado', 'Finalizada')
-                ->whereIn('id_actividad', $activities->pluck('id'))
+                ->whereIn('id_actividades', $activities->pluck('id_actividades'))
                 ->distinct()
-                ->pluck('id_actividad');
-            $pending = $activities->reject(fn ($activity) => $finishedIds->contains($activity->id));
+                ->pluck('id_actividades');
+            $pending = $activities->reject(fn ($activity) => $finishedIds->contains($activity->id_actividades));
             if ($activities->isEmpty() || $pending->isNotEmpty()) {
                 $missing = $pending->pluck('nombre')->implode(', ');
                 throw ValidationException::withMessages([
@@ -229,10 +225,10 @@ class InstructorCertificacionController extends Controller
                 ]);
             }
 
-            $id = DB::table('controlecp_certificaciones')->insertGetId([
-                'course_id' => $course->id,
-                'momento_id' => $moment->id,
-                'responsable_id' => Auth::id(),
+            $id = DB::table('certificaciones')->insertGetId([
+                'id_courses' => $course->id,
+                'id_momentos' => $moment->id_momentos,
+                'id_users_responsable' => Auth::id(),
                 'responsable_tipo' => 'instructor',
                 'fecha_certificacion' => now(),
                 'estado' => 'Certificada',
@@ -258,6 +254,22 @@ class InstructorCertificacionController extends Controller
             ->exists(), 404);
 
         return app(CertificacionFichaService::class)->descargarConstancia($course);
+    }
+
+    public function descargarConstanciaMomento(int $fichaId, int $momentoId)
+    {
+        $this->authorizeInstructor();
+        $course = Course::with('program')->findOrFail($fichaId);
+        $activityIds = DB::table('actividades')
+            ->where('id_momentos', $momentoId)
+            ->pluck('id_actividades');
+        abort_unless(DB::table('cronograma')
+            ->where('id_instructor', Auth::id())
+            ->where('id_ficha', $course->id)
+            ->whereIn('id_actividades', $activityIds)
+            ->exists(), 404);
+
+        return app(CertificacionFichaService::class)->descargarConstanciaMomento($course, $momentoId);
     }
 
     private function notificarCertificacion(Course $course, object $moment, int $certificationId): void

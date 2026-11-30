@@ -9,12 +9,18 @@ use Modules\SICA\Entities\Course;
 
 class AcompanamientoEvidencia extends Model
 {
-    protected $table = 'controlecp_acompanamiento_evidencias';
+    protected $table = 'acompanamiento_evidencias';
+    protected $primaryKey = 'id_acompanamiento_evidencias';
+
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
 
     protected $fillable = [
-        'sesion_id',
-        'course_id',
-        'user_id',
+        'id_acompanamiento_sesiones',
+        'id_courses',
+        'id_users',
         'tipo',
         'archivo',
         'enlace',
@@ -28,17 +34,17 @@ class AcompanamientoEvidencia extends Model
 
     public function sesion(): BelongsTo
     {
-        return $this->belongsTo(AcompanamientoSesion::class, 'sesion_id');
+        return $this->belongsTo(AcompanamientoSesion::class, 'id_acompanamiento_sesiones', 'id_acompanamiento_sesiones');
     }
 
     public function ficha(): BelongsTo
     {
-        return $this->belongsTo(Course::class, 'course_id');
+        return $this->belongsTo(Course::class, 'id_courses');
     }
 
     public function registradoPor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'id_users');
     }
 
     public function getUrlAttribute(): ?string

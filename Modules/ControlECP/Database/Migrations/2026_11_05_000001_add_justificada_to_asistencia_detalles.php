@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('controlecp_asistencia_detalles', function (Blueprint $table) {
+        Schema::table('asistencia_detalles', function (Blueprint $table) {
             $table->boolean('justificada')->default(false)->after('presente');
             $table->string('excusa_imagen')->nullable()->after('observacion');
         });
@@ -16,7 +16,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('controlecp_asistencia_detalles', function (Blueprint $table) {
+        Schema::table('asistencia_detalles', function (Blueprint $table) {
             $table->dropColumn(['justificada', 'excusa_imagen']);
         });
     }

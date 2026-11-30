@@ -7,9 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 class OpcionPregunta extends Model
 {
     protected $table = 'opciones_pregunta';
-    protected $primaryKey = 'id';
+    protected $primaryKey = 'id_opciones_pregunta';
     public $timestamps = false;
-    protected $appends = ['id_opcion_pregunta'];
+    protected $appends = ['id'];
 
     protected $fillable = [
         'id_pregunta',
@@ -21,9 +21,9 @@ class OpcionPregunta extends Model
         'orden' => 'integer',
     ];
 
-    public function getIdOpcionPreguntaAttribute(): ?int
+    public function getIdAttribute(): ?int
     {
-        return isset($this->attributes['id']) ? (int) $this->attributes['id'] : null;
+        return isset($this->attributes[$this->primaryKey]) ? (int) $this->attributes[$this->primaryKey] : null;
     }
 
     public function pregunta()

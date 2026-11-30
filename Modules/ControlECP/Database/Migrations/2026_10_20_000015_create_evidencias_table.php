@@ -12,16 +12,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('controlecp_evidencias', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('actividad_id')
-                  ->constrained('controlecp_actividades')
+        Schema::create('evidencias', function (Blueprint $table) {
+            $table->id('id_evidencias');
+            $table->foreignId('id_actividades')
+                  ->constrained('actividades', 'id_actividades')
                   ->onDelete('cascade');
-            $table->foreignId('course_id')
+            $table->foreignId('id_courses')
                   ->constrained('courses')
                   ->onDelete('cascade')
                   ->comment('Ficha a la que pertenece esta evidencia');
-            $table->foreignId('user_id')
+            $table->foreignId('id_users')
                   ->constrained('users')
                   ->onDelete('cascade')
                   ->comment('Usuario que registró la evidencia');
@@ -41,6 +41,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('controlecp_evidencias');
+        Schema::dropIfExists('evidencias');
     }
 };

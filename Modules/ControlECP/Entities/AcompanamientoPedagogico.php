@@ -9,11 +9,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AcompanamientoPedagogico extends Model
 {
-    protected $table = 'controlecp_acompanamientos';
+    protected $table = 'acompanamientos';
+    protected $primaryKey = 'id_acompanamientos';
+
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
 
     protected $fillable = [
-        'instructor_id',
-        'aprendiz_id',
+        'id_users_instructor',
+        'id_users_aprendiz',
         'categoria',
         'motivo',
         'fecha_inicio',
@@ -33,21 +39,21 @@ class AcompanamientoPedagogico extends Model
 
     public function instructor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'instructor_id');
+        return $this->belongsTo(User::class, 'id_users_instructor');
     }
 
     public function aprendiz(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'aprendiz_id');
+        return $this->belongsTo(User::class, 'id_users_aprendiz');
     }
 
     public function sesiones(): HasMany
     {
-        return $this->hasMany(AcompanamientoSesion::class, 'acompanamiento_id')->orderBy('numero');
+        return $this->hasMany(AcompanamientoSesion::class, 'id_acompanamientos', 'id_acompanamientos')->orderBy('numero');
     }
 
     public function historial(): HasMany
     {
-        return $this->hasMany(AcompanamientoHistorial::class, 'acompanamiento_id')->latest();
+        return $this->hasMany(AcompanamientoHistorial::class, 'id_acompanamientos', 'id_acompanamientos')->latest();
     }
 }

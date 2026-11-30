@@ -3,32 +3,29 @@
 namespace Modules\ControlECP\Entities;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ActividadEcp extends Model
 {
-    use SoftDeletes;
+    protected $table = 'actividades';
+    protected $primaryKey = 'id_actividades';
 
-    protected $table = 'controlecp_actividades';
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
 
     protected $fillable = [
-        'momento_id',
+        'id_momentos',
         'numero',
         'nombre',
-        'descripcion',
         'objetivo',
-        'duracion',
-        'duracion_min',
-        'metodologia',
         'estado',
         'tiene_asistencia',
-        'encuesta_id',
         'id_encuesta',
         'tiene_evidencia',
     ];
 
     protected $casts = [
-        'duracion_min'    => 'integer',
         'tiene_asistencia'=> 'boolean',
         'tiene_evidencia' => 'boolean',
     ];
@@ -36,7 +33,7 @@ class ActividadEcp extends Model
     // ── Relaciones ────────────────────────────────────────────
     public function momento()
     {
-        return $this->belongsTo(Momento::class, 'momento_id');
+        return $this->belongsTo(Momento::class, 'id_momentos', 'id_momentos');
     }
 
     public function encuesta()
@@ -46,12 +43,12 @@ class ActividadEcp extends Model
 
     public function evidencias()
     {
-        return $this->hasMany(EvidenciaEcp::class, 'actividad_id');
+        return $this->hasMany(EvidenciaEcp::class, 'id_actividades');
     }
 
     public function calificaciones()
     {
-        return $this->hasMany(CalificacionEcp::class, 'actividad_id');
+        return $this->hasMany(CalificacionEcp::class, 'id_actividades');
     }
 
     // ── Scopes ────────────────────────────────────────────────

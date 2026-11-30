@@ -88,7 +88,7 @@ class AcompanamientoInstructorController extends Controller
         $aprendices = User::whereHas('roles', fn ($query) => $query->where('slug', 'controlecp.apprentice'))
             ->with('person')->orderBy('nickname')->get();
         $categoriasAcompanamiento = AcompanamientoCategoria::query()
-            ->where('instructor_id', Auth::id())
+            ->where('id_users_instructor', Auth::id())
             ->orderBy('nombre')
             ->get();
         $aprendicesPorPersona = Apprentice::with('course')
@@ -146,13 +146,13 @@ class AcompanamientoInstructorController extends Controller
         ]);
         $nombre = trim($data['nombre']);
         $category = AcompanamientoCategoria::query()
-            ->where('instructor_id', Auth::id())
+            ->where('id_users_instructor', Auth::id())
             ->whereRaw('LOWER(nombre) = ?', [mb_strtolower($nombre)])
             ->first();
 
         if (!$category) {
             $category = AcompanamientoCategoria::create([
-                'instructor_id' => Auth::id(),
+                'id_users_instructor' => Auth::id(),
                 'nombre' => $nombre,
             ]);
         }
@@ -189,7 +189,7 @@ class AcompanamientoInstructorController extends Controller
         $acompanamientoId = DB::transaction(function () use ($data, $horaFin, $sessionDates) {
             User::whereKey(Auth::id())->lockForUpdate()->firstOrFail();
             $activoExistente = $this->owned()
-                ->where('aprendiz_id', $data['aprendiz_id'])
+                ->where('id_users_aprendiz', $data['aprendiz_id'])
                 ->where('estado', 'Activo')
                 ->exists();
             if ($activoExistente) {
@@ -208,8 +208,8 @@ class AcompanamientoInstructorController extends Controller
             }
 
             $acompanamiento = AcompanamientoPedagogico::create([
-                'instructor_id' => Auth::id(),
-                'aprendiz_id' => $data['aprendiz_id'],
+                'id_users_instructor' => Auth::id(),
+                'id_users_aprendiz' => $data['aprendiz_id'],
                 'categoria' => trim($data['categoria']),
                 'motivo' => trim($data['motivo']),
                 'fecha_inicio' => $data['fecha_inicio'],
@@ -439,9 +439,9 @@ class AcompanamientoInstructorController extends Controller
         }
 
         $evidencia = new AcompanamientoEvidencia([
-            'sesion_id' => $session->id,
-            'course_id' => $aprendiz->course_id,
-            'user_id' => Auth::id(),
+            'id_acompanamiento_sesiones' => $session->id,
+            'id_courses' => $aprendiz->course_id,
+            'id_users' => Auth::id(),
             'tipo' => $data['tipo'],
             'enlace' => $data['enlace'] ?? null,
             'descripcion' => $data['descripcion'] ?? null,
@@ -449,7 +449,7 @@ class AcompanamientoInstructorController extends Controller
         ]);
         if ($data['tipo'] === 'foto') {
             $archivo = $request->file('archivo')->store(
-                'controlecp/evidencias/acompanamientos/' . $session->acompanamiento_id,
+                'controlecp/evidencias/acompanamientos/' . $session->id_acompanamientos,
                 'public'
             );
             if (!$archivo) {
@@ -461,7 +461,7 @@ class AcompanamientoInstructorController extends Controller
 
         return redirect()->route('controlecp.instructor.acompaniamiento')
             ->with('success', 'Evidencia agregada al repositorio.')
-            ->with('abrir_sesiones', $session->acompanamiento_id);
+            ->with('abrir_sesiones', $session->id_acompanamientos);
     }
 
     public function agregarSesiones(Request $request, int $accompanimentId)
@@ -579,12 +579,12 @@ class AcompanamientoInstructorController extends Controller
 
     private function owned(): Builder
     {
-        return AcompanamientoPedagogico::query()->where('instructor_id', Auth::id());
+        return AcompanamientoPedagogico::query()->where('id_users_instructor', Auth::id());
     }
 
     private function ownedSessions(): Builder
     {
-        return AcompanamientoSesion::query()->whereHas('acompanamiento', fn ($query) => $query->where('instructor_id', Auth::id()));
+        return AcompanamientoSesion::query()->whereHas('acompanamiento', fn ($query) => $query->where('id_users_instructor', Auth::id()));
     }
 
     private function assertOpenScheduledSession(AcompanamientoSesion $session): void
@@ -630,7 +630,7 @@ class AcompanamientoInstructorController extends Controller
         $accompanimentConflict = $this->ownedSessions()
             ->whereDate('fecha', $date->toDateString())
             ->where('estado', 'Programada')
-            ->when($exceptSessionId, fn ($query) => $query->where('id', '!=', $exceptSessionId))
+            ->when($exceptSessionId, fn ($query) => $query->where('id_acompanamiento_sesiones', '!=', $exceptSessionId))
             ->where('hora_inicio', '<', $end)
             ->where('hora_fin', '>', $start)
             ->exists();
@@ -649,7 +649,7 @@ class AcompanamientoInstructorController extends Controller
         string $end
     ): AcompanamientoSesion {
         return AcompanamientoSesion::create([
-            'acompanamiento_id' => $accompaniment->id,
+            'id_acompanamientos' => $accompaniment->id,
             'numero' => $number,
             'fecha' => $date->toDateString(),
             'hora_inicio' => $start,
@@ -666,9 +666,9 @@ class AcompanamientoInstructorController extends Controller
         ?array $data
     ): void {
         AcompanamientoHistorial::create([
-            'acompanamiento_id' => $accompaniment->id,
-            'sesion_id' => $session?->id,
-            'usuario_id' => Auth::id(),
+            'id_acompanamientos' => $accompaniment->id,
+            'id_acompanamiento_sesiones' => $session?->id,
+            'id_users' => Auth::id(),
             'accion' => $action,
             'motivo' => $reason,
             'datos' => $data,
@@ -702,7 +702,7 @@ class AcompanamientoInstructorController extends Controller
                 substr($session->hora_inicio, 0, 5) . ' a ' . substr($session->hora_fin, 0, 5) . '.',
         };
         $this->notify(
-            (int) $accompaniment->aprendiz_id,
+            (int) $accompaniment->id_users_aprendiz,
             $title,
             $message,
             $accompaniment,
@@ -728,7 +728,6 @@ class AcompanamientoInstructorController extends Controller
             substr($nextSession->hora_inicio, 0, 5) . ' a ' . substr($nextSession->hora_fin, 0, 5) . '.';
 
         $this->notify(
-            (int) $accompaniment->aprendiz_id,
             'Resumen de sesiones de acompañamiento',
             $message,
             $accompaniment,
@@ -739,7 +738,7 @@ class AcompanamientoInstructorController extends Controller
     private function notifyInstructor(AcompanamientoPedagogico $accompaniment, string $message): void
     {
         $this->notify(
-            (int) $accompaniment->instructor_id,
+            (int) $accompaniment->id_users_instructor,
             'Aviso de acompañamiento',
             $message,
             $accompaniment,

@@ -12,29 +12,22 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('controlecp_actividades', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('momento_id')
-                  ->constrained('controlecp_momentos')
+        Schema::create('actividades', function (Blueprint $table) {
+            $table->id('id_actividades');
+            $table->foreignId('id_momentos')
+                  ->constrained('momentos', 'id_momentos')
                   ->onDelete('cascade');
             $table->string('numero', 10)->default('01')
                   ->comment('Número de orden dentro del momento (01, 02, ...)');
             $table->string('nombre', 200);
-            $table->text('descripcion')->nullable();
             $table->text('objetivo')->nullable();
-            $table->string('duracion', 30)->default('2 Horas')
-                  ->comment('Duración descriptiva, ej: 2 Horas, 1.5 Horas');
-            $table->unsignedSmallInteger('duracion_min')->default(120)
-                  ->comment('Duración en minutos para cálculos');
-            $table->text('metodologia')->nullable();
             $table->enum('estado', ['Activo', 'Inactivo'])->default('Activo');
-            $table->softDeletes();
             $table->timestamps();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('controlecp_actividades');
+        Schema::dropIfExists('actividades');
     }
 };

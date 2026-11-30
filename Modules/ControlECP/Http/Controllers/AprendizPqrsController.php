@@ -54,7 +54,7 @@ class AprendizPqrsController extends Controller
             ]);
 
             PqrsHistorial::create([
-                'id_pqrs' => $pqr->id,
+                'id_pqrs_control' => $pqr->id,
                 'id_usuario' => Auth::id(),
                 'estado_anterior' => null,
                 'estado_nuevo' => 'Pendiente',

@@ -11,15 +11,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('controlecp_calificaciones', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('actividad_id')
-                  ->constrained('controlecp_actividades')
+        Schema::create('calificaciones', function (Blueprint $table) {
+            $table->id('id_calificaciones');
+            $table->foreignId('id_actividades')
+                  ->constrained('actividades', 'id_actividades')
                   ->onDelete('cascade');
-            $table->foreignId('course_id')
+            $table->foreignId('id_courses')
                   ->constrained('courses')
                   ->onDelete('cascade');
-            $table->foreignId('user_id')
+            $table->foreignId('id_users')
                   ->constrained('users')
                   ->onDelete('cascade')
                   ->comment('Aprendiz que calificó');
@@ -29,13 +29,13 @@ return new class extends Migration
             $table->text('comentario')->nullable();
             $table->timestamps();
 
-            $table->unique(['actividad_id', 'course_id', 'user_id'],
+            $table->unique(['id_actividades', 'id_courses', 'id_users'],
                            'uq_calificacion_actividad_ficha_aprendiz');
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('controlecp_calificaciones');
+        Schema::dropIfExists('calificaciones');
     }
 };

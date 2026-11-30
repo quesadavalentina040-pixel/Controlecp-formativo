@@ -7,11 +7,17 @@ use Illuminate\Database\Eloquent\Model;
 
 class CalificacionAsesoria extends Model
 {
-    protected $table = 'controlecp_calificaciones_asesoria';
+    protected $table = 'calificaciones_asesoria';
+    protected $primaryKey = 'id_calificaciones_asesoria';
+
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
 
     protected $fillable = [
-        'asesoria_id',
-        'user_id',
+        'id_asesoria',
+        'id_users',
         'estrellas',
         'comentario',
     ];
@@ -22,11 +28,11 @@ class CalificacionAsesoria extends Model
 
     public function asesoria()
     {
-        return $this->belongsTo(Asesoria::class, 'asesoria_id', 'id_asesoria');
+        return $this->belongsTo(Asesoria::class, 'id_asesoria', 'id_asesoria');
     }
 
     public function aprendiz()
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'id_users');
     }
 }

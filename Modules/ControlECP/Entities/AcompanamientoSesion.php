@@ -8,10 +8,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AcompanamientoSesion extends Model
 {
-    protected $table = 'controlecp_acompanamiento_sesiones';
+    protected $table = 'acompanamiento_sesiones';
+    protected $primaryKey = 'id_acompanamiento_sesiones';
+
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
 
     protected $fillable = [
-        'acompanamiento_id',
+        'id_acompanamientos',
         'numero',
         'fecha',
         'hora_inicio',
@@ -37,16 +43,16 @@ class AcompanamientoSesion extends Model
 
     public function acompanamiento(): BelongsTo
     {
-        return $this->belongsTo(AcompanamientoPedagogico::class, 'acompanamiento_id');
+        return $this->belongsTo(AcompanamientoPedagogico::class, 'id_acompanamientos', 'id_acompanamientos');
     }
 
     public function historial(): HasMany
     {
-        return $this->hasMany(AcompanamientoHistorial::class, 'sesion_id');
+        return $this->hasMany(AcompanamientoHistorial::class, 'id_acompanamiento_sesiones', 'id_acompanamiento_sesiones');
     }
 
     public function evidencias(): HasMany
     {
-        return $this->hasMany(AcompanamientoEvidencia::class, 'sesion_id');
+        return $this->hasMany(AcompanamientoEvidencia::class, 'id_acompanamiento_sesiones', 'id_acompanamiento_sesiones');
     }
 }

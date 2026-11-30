@@ -6,10 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 
 class AcompanamientoCategoria extends Model
 {
-    protected $table = 'controlecp_acompanamiento_categorias';
+    protected $table = 'acompanamiento_categorias';
+    protected $primaryKey = 'id_acompanamiento_categorias';
+
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
 
     protected $fillable = [
-        'instructor_id',
+        'id_users_instructor',
         'nombre',
     ];
 }

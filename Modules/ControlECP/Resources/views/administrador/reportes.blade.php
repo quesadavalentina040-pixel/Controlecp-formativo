@@ -55,7 +55,7 @@
                 </a>
                 @if($resultado['filas']->isNotEmpty())
                     <a class="btn btn-light rounded-pill px-4 shadow-sm"
-                       href="{{ route('controlecp.administrador.reportes.pdf', array_merge(request()->only(['fecha_desde', 'fecha_hasta', 'usuario_id']), ['tipo' => $tipo])) }}">
+                       href="{{ route('controlecp.administrador.reportes.pdf', array_merge(request()->only(['fecha_desde', 'fecha_hasta', 'id_users']), ['tipo' => $tipo])) }}">
                         <i class="fas fa-file-pdf me-2"></i>Descargar PDF
                     </a>
                 @endif
@@ -81,7 +81,7 @@
             <input type="hidden" name="tipo" value="{{ $tipo }}">
             <div class="report-filter-field"><label>Fecha inicial</label><input type="date" name="fecha_desde" value="{{ request('fecha_desde') }}"></div>
             <div class="report-filter-field"><label>Fecha final</label><input type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}"></div>
-            <div class="report-filter-field"><label>Responsable</label><select name="usuario_id"><option value="">Todos los responsables</option>@foreach($usuarios as $usuario)<option value="{{ $usuario->id }}" @selected(request('usuario_id') == $usuario->id)>{{ $usuario->nickname ?: $usuario->email }}</option>@endforeach</select></div>
+            <div class="report-filter-field"><label>Responsable</label><select name="id_users"><option value="">Todos los responsables</option>@foreach($usuarios as $usuario)<option value="{{ $usuario->id }}" @selected(request('id_users') == $usuario->id)>{{ $usuario->nickname ?: $usuario->email }}</option>@endforeach</select></div>
             <div class="report-filter-actions"><button class="btn btn-generate"><i class="fas fa-magnifying-glass me-2"></i>Buscar</button><a class="btn btn-reset" href="{{ route('controlecp.administrador.reportes', ['tipo' => $tipo]) }}" aria-label="Limpiar filtros"><i class="fas fa-rotate-left"></i></a></div>
         </form>
     </section>
@@ -112,27 +112,6 @@
                 <strong>0</strong><small>Sin información disponible</small>
             </article>
         @endforelse
-    </section>
-
-    <section class="panel-card table-panel">
-        <div class="panel-header">
-            <div><h3>Detalle del reporte</h3><small>{{ $resultado['filas']->count() }} registros encontrados</small></div>
-            <i class="fas fa-table" aria-hidden="true"></i>
-        </div>
-        @if($resultado['filas']->isEmpty())
-            <div class="empty-state"><i class="fas fa-folder-open"></i><strong>No se encontraron registros</strong><span>{{ $resultado['mensaje'] ?: 'No hay información que coincida con los filtros seleccionados.' }}</span></div>
-        @else
-            <div class="table-responsive">
-                <table class="table report-table align-middle mb-0">
-                    <thead><tr>@foreach($resultado['columnas'] as $columna)<th>{{ str_replace('_', ' ', $columna) }}</th>@endforeach</tr></thead>
-                    <tbody>
-                        @foreach($resultado['filas'] as $fila)
-                            <tr>@foreach($resultado['columnas'] as $columna)<td>{{ data_get($fila, $columna) !== null && data_get($fila, $columna) !== '' ? data_get($fila, $columna) : '—' }}</td>@endforeach</tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
     </section>
 
     <section class="panel-card chart-panel">

@@ -13,10 +13,10 @@ return new class extends Migration
     // up(): Crea o actualiza el esquema definido por esta migración.
     public function up(): void
     {
-        // Define las columnas y restricciones de controlecp_pqrs.
-        Schema::create('controlecp_pqrs', function (Blueprint $table) {
+        // Define las columnas y restricciones de pqrs.
+        Schema::create('pqrs_control', function (Blueprint $table) {
             // Identificador y radicado único para rastrear cada solicitud.
-            $table->id();
+            $table->id('id_pqrs_control');
             $table->string('radicado')->unique();
 
             // Tipo de solicitud
@@ -48,7 +48,7 @@ return new class extends Migration
             $table->text('respuesta')->nullable();
             $table->timestamp('fecha_respuesta')->nullable();
             // Vincula al responsable de respuesta; conserva el registro si el usuario se elimina.
-            $table->foreignId('respondido_por')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('id_users_respondido_por')->nullable()->constrained('users')->nullOnDelete();
 
             // Permite borrado lógico y registra fechas de creación y actualización.
             $table->softDeletes();
@@ -59,6 +59,6 @@ return new class extends Migration
     // down(): Revierte los cambios de esquema aplicados por esta migración.
     public function down(): void
     {
-        Schema::dropIfExists('controlecp_pqrs');
+        Schema::dropIfExists('pqrs_control');
     }
 };

@@ -14,6 +14,7 @@ use Modules\ControlECP\Entities\ActividadEcp;
 use Modules\ControlECP\Entities\Cronograma;
 use Modules\ControlECP\Entities\CronogramaHistorial;
 use Modules\ControlECP\Entities\CronogramaRecurso;
+use Modules\ControlECP\Entities\DisponibilidadCronograma;
 use Modules\ControlECP\Entities\Inventario;
 use Modules\ControlECP\Entities\Momento;
 use Modules\ControlECP\Entities\Notificacion;
@@ -35,6 +36,12 @@ class CronogramaController extends Controller
                 ->with('error', 'No tienes permisos para acceder a la gestión de cronograma.');
         }
 
+        $disponibilidadActividades = DisponibilidadCronograma::where('id_usuario', Auth::id())
+            ->where('vigente', true)
+            ->orderBy('dia_semana')
+            ->orderBy('hora_inicio')
+            ->get();
+
         // ── 1. Construcción de Query con Filtros ──────────────────
         $query = Cronograma::with([
             'actividad.momento',
@@ -53,14 +60,14 @@ class CronogramaController extends Controller
         }
 
         // Filtro por Instructor
-        if ($request->filled('instructor_id')) {
-            $query->where('id_instructor', $request->instructor_id);
+        if ($request->filled('id_users_instructor')) {
+            $query->where('id_instructor', $request->id_users_instructor);
         }
 
         // Filtro por Momento Pedagógico
-        if ($request->filled('momento_id')) {
+        if ($request->filled('id_momentos')) {
             $query->whereHas('actividad', function ($q) use ($request) {
-                $q->where('momento_id', $request->momento_id);
+                $q->where('id_momentos', $request->id_momentos);
             });
         }
 
@@ -162,19 +169,15 @@ class CronogramaController extends Controller
 
         $actividades = ActividadEcp::where('estado', 'Activo')
             ->with('momento')
-            ->orderBy('momento_id')
+            ->orderBy('id_momentos')
             ->orderBy('numero')
             ->get();
 
-        // Instructores vinculados a Control ECP (o con rol de instructor)
-        $instructores = User::whereHas('roles', function ($q) {
-            $q->whereIn('slug', ['controlecp.instructor', 'instructor']);
-        })->with('person')->get();
-
-        // Si no hubiera usuarios con ese rol aún en la BD de prueba, cargar todos con persona
-        if ($instructores->isEmpty()) {
-            $instructores = User::with('person')->whereNotNull('person_id')->limit(20)->get();
-        }
+        $instructores = $this->obtenerPersonasResponsablesCronograma()
+            ->map(fn (User $responsable) => [
+                'id' => $responsable->id,
+                'nombre' => $this->nombreResponsableCronograma($responsable),
+            ]);
 
         // Recursos de inventario disponibles
         $recursosInventario = Inventario::where('estado', '!=', 'Inactivo')
@@ -189,7 +192,8 @@ class CronogramaController extends Controller
             'momentos',
             'actividades',
             'instructores',
-            'recursosInventario'
+            'recursosInventario',
+            'disponibilidadActividades'
         ));
     }
 
@@ -231,12 +235,12 @@ class CronogramaController extends Controller
             $ficha = trim($request->input('ficha'));
             $query->whereHas('ficha', fn ($q) => $q->where('code', 'like', "%{$ficha}%"));
         }
-        if ($request->filled('instructor_id')) {
-            $query->where('id_instructor', $request->instructor_id);
+        if ($request->filled('id_users_instructor')) {
+            $query->where('id_instructor', $request->id_users_instructor);
         }
-        if ($request->filled('momento_id')) {
+        if ($request->filled('id_momentos')) {
             $query->whereHas('actividad', function ($q) use ($request) {
-                $q->where('momento_id', $request->momento_id);
+                $q->where('id_momentos', $request->id_momentos);
             });
         }
         if ($request->filled('estado')) {
@@ -266,7 +270,7 @@ class CronogramaController extends Controller
                 'semaforo'           => $sesion->semaforo, // Criterio 6: rojo, amarillo, verde o null
                 'semaforo_texto'     => $sesion->semaforo_texto,
                 'dias_restantes'     => $sesion->dias_restantes,
-                'instructor_id'      => $sesion->id_instructor,
+                'id_users_instructor'      => $sesion->id_instructor,
                 'instructor_nombre'  => $nomInstructor,
                 'recursos_count'     => $sesion->recursos->count(),
                 'recursos'           => $sesion->recursos->map(fn($r) => [
@@ -317,10 +321,10 @@ class CronogramaController extends Controller
             'success' => true,
             'data'    => [
                 'id_cronograma'      => $sesion->id_cronograma,
-                'id_actividad'       => $sesion->id_actividad,
+                'id_actividades'       => $sesion->id_actividades,
                 'actividad_nombre'   => $sesion->actividad?->nombre,
                 'actividad_numero'   => $sesion->actividad?->numero,
-                'id_momento'         => $sesion->actividad?->momento_id,
+                'id_momento'         => $sesion->actividad?->id_momentos,
                 'momento_nombre'     => $sesion->actividad?->momento?->nombre,
                 'id_ficha'           => $sesion->id_ficha,
                 'ficha_code'         => $sesion->ficha?->code,
@@ -385,7 +389,7 @@ class CronogramaController extends Controller
 
         // Criterio 2: Validar campos obligatorios
         $request->validate([
-            'id_actividad'  => 'required|exists:controlecp_actividades,id',
+            'id_actividades'  => 'required|exists:actividades,id_actividades',
             'id_ficha'      => 'required|exists:courses,id',
             'id_instructor' => 'required|exists:users,id',
             'fecha'         => ['required', 'date', new NotWeekendOrColombianHoliday()],
@@ -396,12 +400,12 @@ class CronogramaController extends Controller
             'recursos.*.id_inventario' => 'required|exists:inventario,id_inventario',
             'recursos.*.cantidad'      => 'required|integer|min:1',
         ], [
-            'id_actividad.required'  => 'La actividad es obligatoria.',
-            'id_actividad.exists'    => 'La actividad seleccionada no es válida.',
+            'id_actividades.required'  => 'La actividad es obligatoria.',
+            'id_actividades.exists'    => 'La actividad seleccionada no es válida.',
             'id_ficha.required'      => 'La ficha de formación es obligatoria.',
             'id_ficha.exists'        => 'La ficha seleccionada no existe.',
-            'id_instructor.required' => 'El instructor responsable es obligatorio.',
-            'id_instructor.exists'   => 'El instructor seleccionado no existe.',
+            'id_instructor.required' => 'La persona responsable es obligatoria.',
+            'id_instructor.exists'   => 'La persona responsable seleccionada no existe.',
             'fecha.required'         => 'La fecha de programación es obligatoria.',
             'fecha.date'             => 'La fecha ingresada no tiene un formato válido.',
             'hora_inicio.required'   => 'La hora de inicio es obligatoria.',
@@ -444,7 +448,7 @@ class CronogramaController extends Controller
         try {
             // Criterio 1: Registrar con estado "Pendiente"
             $cronograma = Cronograma::create([
-                'id_actividad'       => $request->id_actividad,
+                'id_actividades'       => $request->id_actividades,
                 'id_ficha'           => $request->id_ficha,
                 'id_instructor'      => $request->id_instructor,
                 'id_usuario_creador' => $user->id,
@@ -481,7 +485,7 @@ class CronogramaController extends Controller
             ]);
 
             // Criterio 12: Notificar al instructor responsable
-            $actividadObj = ActividadEcp::with('momento')->find($request->id_actividad);
+            $actividadObj = ActividadEcp::with('momento')->find($request->id_actividades);
             $fichaObj = Course::find($request->id_ficha);
             $fechaHumana = Carbon::parse($request->fecha)->format('d/m/Y');
 
@@ -534,7 +538,7 @@ class CronogramaController extends Controller
         }
 
         $request->validate([
-            'id_actividad'  => 'required|exists:controlecp_actividades,id',
+            'id_actividades'  => 'required|exists:actividades,id_actividades',
             'id_ficha'      => 'required|exists:courses,id',
             'fecha'         => ['required', 'date', new NotWeekendOrColombianHoliday()],
             'hora_inicio'   => ['required', 'date_format:H:i', 'after_or_equal:08:00', 'before:15:00'],
@@ -600,7 +604,7 @@ class CronogramaController extends Controller
 
             // Actualizar datos
             $cronograma->update([
-                'id_actividad' => $request->id_actividad,
+                'id_actividades' => $request->id_actividades,
                 'id_ficha'     => $request->id_ficha,
                 'fecha'        => $request->fecha,
                 'hora_inicio'  => $request->hora_inicio,
@@ -666,8 +670,8 @@ class CronogramaController extends Controller
             'nuevo_instructor_id' => 'required|exists:users,id',
             'motivo_reasignacion' => 'required|string|min:10|max:200',
         ], [
-            'nuevo_instructor_id.required' => 'Debes seleccionar el nuevo instructor.',
-            'nuevo_instructor_id.exists'   => 'El instructor seleccionado no existe.',
+            'nuevo_instructor_id.required' => 'Debes seleccionar la nueva persona responsable.',
+            'nuevo_instructor_id.exists'   => 'La persona responsable seleccionada no existe.',
             'motivo_reasignacion.required' => 'El motivo de reasignación es obligatorio.',
         ]);
 
@@ -677,7 +681,7 @@ class CronogramaController extends Controller
         if ($nuevoInstructorId === $instructorAnteriorId) {
             return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json([
                 'success' => false,
-                'message' => 'El instructor seleccionado ya es el responsable actual.',
+                'message' => 'La persona seleccionada ya es la responsable actual.',
             ], 422);
         }
 
@@ -745,7 +749,7 @@ class CronogramaController extends Controller
 
             return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json([
                 'success' => true,
-                'message' => '¡Instructor reasignado con éxito y notificaciones enviadas a ambos instructores!',
+                'message' => '¡Persona responsable reasignada con éxito y notificaciones enviadas!',
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -967,7 +971,135 @@ class CronogramaController extends Controller
         ]);
     }
 
+    /**
+     * Lista personas responsables sin cruces para la fecha y horario seleccionados.
+     */
+    public function instructoresDisponibles(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        if (!$user || !$user->hasRole('controlecp.admin')) {
+            return response()->json(['success' => false, 'message' => 'Sin permisos.'], 403);
+        }
+
+        $request->validate([
+            'fecha'       => 'required|date',
+            'hora_inicio' => ['required', 'date_format:H:i', 'after_or_equal:08:00', 'before:15:00'],
+            'hora_fin'    => ['required', 'date_format:H:i', 'after:hora_inicio', 'before_or_equal:15:00'],
+        ]);
+
+        $instructores = $this->obtenerPersonasResponsablesCronograma();
+        $idsInstructores = $instructores->pluck('id');
+        $fechaDisponibilidad = Carbon::parse($request->fecha);
+        $diaSemana = $fechaDisponibilidad->dayOfWeekIso;
+        $adminTieneFranja = DisponibilidadCronograma::where('id_usuario', Auth::id())
+            ->where('dia_semana', $diaSemana)
+            ->where('habilitada', true)
+            ->where('vigente', true)
+            ->where('hora_inicio', '<=', $request->hora_inicio)
+            ->where('hora_fin', '>=', $request->hora_fin)
+            ->exists();
+
+        if (!$adminTieneFranja) {
+            return response()->json([
+                'success' => true,
+                'instructores' => [],
+                'message' => 'Tu disponibilidad no cubre el día y horario seleccionados.',
+            ]);
+        }
+
+        $idsConFranjaActividad = DisponibilidadCronograma::whereIn('id_usuario', $idsInstructores)
+            ->where('dia_semana', $diaSemana)
+            ->where('habilitada', true)
+            ->where('vigente', true)
+            ->where('hora_inicio', '<=', $request->hora_inicio)
+            ->where('hora_fin', '>=', $request->hora_fin)
+            ->distinct()
+            ->pluck('id_usuario');
+        $instructoresOcupados = Cronograma::whereIn('id_instructor', $idsInstructores)
+            ->where('fecha', $request->fecha)
+            ->whereNotIn('estado', ['Cancelada'])
+            ->where('hora_inicio', '<', $request->hora_fin)
+            ->where('hora_fin', '>', $request->hora_inicio)
+            ->pluck('id_instructor');
+
+        if (Schema::hasTable('asesorias') && Schema::hasColumn('asesorias', 'id_usuario_instructor')) {
+            $instructoresOcupados = $instructoresOcupados->merge(
+                DB::table('asesorias')
+                    ->whereIn('id_usuario_instructor', $idsInstructores)
+                    ->whereDate('fecha', $request->fecha)
+                    ->whereNotIn('estado', ['Cancelada', 'Rechazada'])
+                    ->where('hora_inicio', '<', $request->hora_fin)
+                    ->where('hora_fin', '>', $request->hora_inicio)
+                    ->pluck('id_usuario_instructor')
+            );
+        }
+
+        $tablaAcomp = Schema::hasTable('acompaniamiento_sesiones') ? 'acompaniamiento_sesiones' :
+            (Schema::hasTable('acompañamiento_sesiones') ? 'acompañamiento_sesiones' : null);
+
+        if ($tablaAcomp && Schema::hasTable('acompañamientos')) {
+            $instructoresOcupados = $instructoresOcupados->merge(
+                DB::table($tablaAcomp . ' as s')
+                    ->join('acompañamientos as a', 's.id_acompañamiento', '=', 'a.id_acompañamiento')
+                    ->whereIn('a.id_usuario_instructor', $idsInstructores)
+                    ->whereDate('s.fecha', $request->fecha)
+                    ->whereNotIn('s.estado', ['Cancelada'])
+                    ->where('s.hora_inicio', '<', $request->hora_fin)
+                    ->where('s.hora_fin', '>', $request->hora_inicio)
+                    ->pluck('a.id_usuario_instructor')
+            );
+        }
+
+        $instructoresOcupados = $instructoresOcupados->merge($idsInstructores->diff($idsConFranjaActividad));
+
+        $instructoresDisponibles = $instructores
+            ->reject(fn ($responsable) => $instructoresOcupados->contains($responsable->id))
+            ->map(function (User $responsable) {
+                return [
+                    'id' => $responsable->id,
+                    'nombre' => $this->nombreResponsableCronograma($responsable),
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'success'      => true,
+            'instructores' => $instructoresDisponibles,
+        ]);
+    }
+
     // ── MÉTODOS AUXILIARES PRIVADOS ──────────────────────────────
+
+    private function obtenerPersonasResponsablesCronograma()
+    {
+        $responsables = User::whereHas('roles', function ($q) {
+            $q->whereIn('slug', ['controlecp.admin', 'controlecp.instructor', 'instructor']);
+        })->with(['person', 'roles'])->get();
+
+        if ($responsables->isEmpty()) {
+            return User::with(['person', 'roles'])->whereNotNull('person_id')->limit(20)->get();
+        }
+
+        return $responsables;
+    }
+
+    private function nombreResponsableCronograma(User $responsable): string
+    {
+        $persona = $responsable->person;
+        $nombre = $persona
+            ? trim("{$persona->first_name} {$persona->first_last_name}")
+            : ($responsable->nickname ?: "Usuario {$responsable->id}");
+
+        $roles = [];
+        if ($responsable->hasRole('controlecp.admin')) {
+            $roles[] = 'Administrador';
+        }
+        if ($responsable->hasRole('controlecp.instructor') || $responsable->hasRole('instructor')) {
+            $roles[] = 'Instructor';
+        }
+
+        return $nombre . ($roles ? ' (' . implode(' / ', $roles) . ')' : '');
+    }
 
     /**
      * Criterio 3: Validar que el instructor no tenga otra actividad, asesoría
@@ -980,6 +1112,19 @@ class CronogramaController extends Controller
         string $horaFin,
         ?int $excludeCronogramaId = null
     ): ?string {
+        $fechaProgramacion = Carbon::parse($fecha);
+        $tieneFranjaActividad = DisponibilidadCronograma::where('id_usuario', $idInstructor)
+            ->where('dia_semana', $fechaProgramacion->dayOfWeekIso)
+            ->where('habilitada', true)
+            ->where('vigente', true)
+            ->where('hora_inicio', '<=', $horaInicio)
+            ->where('hora_fin', '>=', $horaFin)
+            ->exists();
+
+        if (!$tieneFranjaActividad) {
+            return 'La persona responsable no tiene una franja disponible para actividades en ese día y horario.';
+        }
+
         // 1. Validar en cronograma
         $query = Cronograma::where('id_instructor', $idInstructor)
             ->where('fecha', $fecha)
@@ -1000,7 +1145,7 @@ class CronogramaController extends Controller
         if ($conflictoCronograma) {
             $nombreAct = $conflictoCronograma->actividad?->nombre ?? 'Actividad ECP';
             $horario = $conflictoCronograma->horario_formateado;
-            return /* Devuelve el resultado de este m�todo. */ "El instructor ya tiene la actividad '{$nombreAct}' programada en esa fecha ({$horario}).";
+            return /* Devuelve el resultado de este m�todo. */ "La persona responsable ya tiene la actividad '{$nombreAct}' programada en esa fecha ({$horario}).";
         }
 
         // 2. Validar en asesorias (si existe la tabla)
@@ -1016,7 +1161,7 @@ class CronogramaController extends Controller
                 ->first();
 
             if ($conflictoAsesoria) {
-                return /* Devuelve el resultado de este m�todo. */ "El instructor tiene una Asesoría programada en ese horario ({$conflictoAsesoria->hora_inicio} - {$conflictoAsesoria->hora_fin}).";
+                return /* Devuelve el resultado de este m�todo. */ "La persona responsable tiene una Asesoría programada en ese horario ({$conflictoAsesoria->hora_inicio} - {$conflictoAsesoria->hora_fin}).";
             }
         }
 
@@ -1037,7 +1182,7 @@ class CronogramaController extends Controller
                 ->first();
 
             if ($conflictoAcomp) {
-                return /* Devuelve el resultado de este m�todo. */ "El instructor tiene una sesión de Acompañamiento en ese horario.";
+                return /* Devuelve el resultado de este m�todo. */ "La persona responsable tiene una sesión de Acompañamiento en ese horario.";
             }
         }
 

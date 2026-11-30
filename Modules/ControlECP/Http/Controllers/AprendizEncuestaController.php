@@ -32,11 +32,11 @@ class AprendizEncuestaController extends Controller
             ->where('estado', 'Finalizada')
             ->findOrFail($cronogramaId);
 
-        $asistio = DB::table('controlecp_asistencia_detalles as detalle')
-            ->join('controlecp_asistencias as asistencia', 'asistencia.id', '=', 'detalle.asistencia_id')
-            ->where('asistencia.cronograma_id', $cronograma->id_cronograma)
+        $asistio = DB::table('asistencia_detalles as detalle')
+            ->join('asistencias_control as asistencia', 'asistencia.id_asistencias_control', '=', 'detalle.id_asistencias_control')
+            ->where('asistencia.id_cronograma', $cronograma->id_cronograma)
             ->where('asistencia.estado', 'Registrada')
-            ->where('detalle.aprendiz_id', $aprendiz->id)
+            ->where('detalle.id_apprentices', $aprendiz->id)
             ->where('detalle.presente', true)
             ->exists();
 
@@ -95,13 +95,13 @@ class AprendizEncuestaController extends Controller
             ->get()
             ->keyBy('id_cronograma');
 
-        $asistencias = DB::table('controlecp_asistencia_detalles as detalle')
-            ->join('controlecp_asistencias as asistencia', 'asistencia.id', '=', 'detalle.asistencia_id')
-            ->whereIn('asistencia.cronograma_id', $cronogramas->pluck('id_cronograma'))
+        $asistencias = DB::table('asistencia_detalles as detalle')
+            ->join('asistencias_control as asistencia', 'asistencia.id_asistencias_control', '=', 'detalle.id_asistencias_control')
+            ->whereIn('asistencia.id_cronograma', $cronogramas->pluck('id_cronograma'))
             ->where('asistencia.estado', 'Registrada')
-            ->where('detalle.aprendiz_id', $aprendiz->id)
+            ->where('detalle.id_apprentices', $aprendiz->id)
             ->where('detalle.presente', true)
-            ->pluck('asistencia.cronograma_id')
+            ->pluck('asistencia.id_cronograma')
             ->flip();
 
         $encuestas = $cronogramas->filter(function ($cronograma) use ($encuestas, $respuestas) {
@@ -147,11 +147,11 @@ class AprendizEncuestaController extends Controller
             ->whereHas('actividad', fn ($query) => $query->where('id_encuesta', $encuesta->id_encuesta))
             ->whereExists(function ($query) use ($aprendiz) {
                 $query->selectRaw('1')
-                    ->from('controlecp_asistencia_detalles as detalle')
-                    ->join('controlecp_asistencias as asistencia', 'asistencia.id', '=', 'detalle.asistencia_id')
-                    ->whereColumn('asistencia.cronograma_id', 'cronograma.id_cronograma')
+                    ->from('asistencia_detalles as detalle')
+                    ->join('asistencias_control as asistencia', 'asistencia.id_asistencias_control', '=', 'detalle.id_asistencias_control')
+                    ->whereColumn('asistencia.id_cronograma', 'cronograma.id_cronograma')
                     ->where('asistencia.estado', 'Registrada')
-                    ->where('detalle.aprendiz_id', $aprendiz->id)
+                    ->where('detalle.id_apprentices', $aprendiz->id)
                     ->where('detalle.presente', true);
             })
             ->orderByDesc('fecha')
@@ -188,7 +188,7 @@ class AprendizEncuestaController extends Controller
         if (EncuestaRespuesta::where('id_cronograma', $cronograma->id_cronograma)
             ->where('id_usuario', Auth::id())->exists()) {
             return redirect()->route('controlecp.aprendiz.encuesta')
-                ->withInput(['cronograma_id' => $cronograma->id_cronograma])
+                ->withInput(['id_cronograma' => $cronograma->id_cronograma])
                 ->with('info', 'Ya respondiste la encuesta de esta actividad.');
         }
 
@@ -201,7 +201,7 @@ class AprendizEncuestaController extends Controller
                 $rules[$key] = [
                     $presence,
                     'integer',
-                    Rule::exists('opciones_pregunta', 'id')->where(
+                    Rule::exists('opciones_pregunta', 'id_opciones_pregunta')->where(
                         fn ($query) => $query->where('id_pregunta', $pregunta->id_pregunta)
                     ),
                 ];
@@ -245,9 +245,9 @@ class AprendizEncuestaController extends Controller
                 }
 
                 EncuestaRespuestaDetalle::create([
-                    'id_encuesta_respuesta' => $respuesta->id_encuesta_respuesta,
+                    'id_encuesta_respuestas' => $respuesta->id_encuesta_respuestas,
                     'id_pregunta' => $pregunta->id_pregunta,
-                    'id_opcion_pregunta' => $pregunta->tipo === 'Opcion_multiple' ? (int) $valor : null,
+                    'id_opciones_pregunta' => $pregunta->tipo === 'Opcion_multiple' ? (int) $valor : null,
                     'valor' => $pregunta->tipo === 'Opcion_multiple' ? null : (string) $valor,
                 ]);
             }

@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\ControlECP\Entities\Cronograma;
 use Modules\ControlECP\Entities\CronogramaHistorial;
 use Modules\ControlECP\Services\CertificacionNotificacionService;
+use Modules\ControlECP\Services\VentanaRegistroAsistencia;
 use Modules\SICA\Entities\Apprentice;
 use Modules\SICA\Entities\Course;
 use Modules\ControlECP\Entities\EvidenciaEcp;
@@ -35,11 +36,11 @@ class AsistenciaController extends Controller
                 ->pluck('id');
             $query->whereIn('id_ficha', $fichaIds);
         }
-        if ($request->filled('instructor_id')) {
-            $query->where('id_instructor', $request->input('instructor_id'));
+        if ($request->filled('id_users_instructor')) {
+            $query->where('id_instructor', $request->input('id_users_instructor'));
         }
-        if ($request->filled('actividad_id')) {
-            $query->where('id_actividad', $request->input('actividad_id'));
+        if ($request->filled('id_actividades')) {
+            $query->where('id_actividades', $request->input('id_actividades'));
         }
         if ($request->filled('fecha_desde')) {
             $query->whereDate('fecha', '>=', $request->input('fecha_desde'));
@@ -63,25 +64,26 @@ class AsistenciaController extends Controller
         $cronogramas = $query->orderByDesc('fecha')->orderByDesc('hora_inicio')->paginate(10)->withQueryString();
         $fichaIds = $cronogramas->getCollection()->pluck('id_ficha')->filter()->unique();
         $aprendicesPorFicha = Apprentice::with('person')->whereIn('course_id', $fichaIds)->get()->groupBy('course_id');
-        $asistenciaIds = $cronogramas->getCollection()->pluck('asistencia.id')->filter();
-        $historialPorAsistencia = DB::table('controlecp_asistencia_historial as h')
-            ->join('users as u', 'u.id', '=', 'h.usuario_id')
-            ->whereIn('h.asistencia_id', $asistenciaIds)
+        $asistenciaIds = $cronogramas->getCollection()->pluck('asistencia.id_asistencias_control')->filter();
+        $historialPorAsistencia = DB::table('asistencia_historial as h')
+            ->join('users as u', 'u.id', '=', 'h.id_users')
+            ->whereIn('h.id_asistencias_control', $asistenciaIds)
             ->orderByDesc('h.created_at')
-            ->select('h.*', 'u.nickname')->get()->groupBy('asistencia_id');
+            ->select('h.*', 'u.nickname')->get()->groupBy('id_asistencias_control');
         $fichas = Course::query()->orderBy('code')->get(['id', 'code']);
-        $actividades = DB::table('controlecp_actividades')->whereNull('deleted_at')->orderBy('numero')->get(['id', 'numero', 'nombre']);
+        $actividades = DB::table('actividades')->orderBy('numero')->get(['id_actividades', 'numero', 'nombre']);
         $instructores = User::whereHas('roles', fn ($q) => $q->where('slug', 'controlecp.instructor'))
             ->with('person')->orderBy('nickname')->get();
 
         $stats = [
             'total' => Cronograma::count(),
-            'registradas' => DB::table('controlecp_asistencias')->where('estado', 'Registrada')->count(),
+            'registradas' => DB::table('asistencias_control')->where('estado', 'Registrada')->count(),
             'pendientes' => Cronograma::whereDate('fecha', '<', Carbon::today())
+                ->whereDate('fecha', '>=', Carbon::today()->subDays(7))
                 ->whereDoesntHave('asistencia', fn ($q) => $q->where('estado', 'Registrada'))->count(),
-            'ausencias' => DB::table('controlecp_asistencia_detalles')
-                ->join('controlecp_asistencias', 'controlecp_asistencia_detalles.asistencia_id', '=', 'controlecp_asistencias.id')
-                ->where('controlecp_asistencias.estado', 'Registrada')->where('presente', false)->count(),
+            'ausencias' => DB::table('asistencia_detalles')
+                ->join('asistencias_control', 'asistencia_detalles.id_asistencias_control', '=', 'asistencias_control.id_asistencias_control')
+                ->where('asistencias_control.estado', 'Registrada')->where('presente', false)->count(),
         ];
 
         return view('controlecp::administrador.asistencia', compact('cronogramas', 'aprendicesPorFicha', 'historialPorAsistencia', 'fichas', 'actividades', 'instructores', 'stats'));
@@ -112,6 +114,7 @@ class AsistenciaController extends Controller
         Course::findOrFail($fichaId);
         $actividades = Cronograma::with('actividad')
             ->where('id_ficha', $fichaId)
+            ->whereDate('fecha', '>=', Carbon::today()->subDays(7))
             ->whereDate('fecha', '<=', Carbon::today())
             ->whereNotIn('estado', ['Cancelada', 'Pospuesta'])
             ->whereDoesntHave('asistencia')
@@ -135,31 +138,31 @@ class AsistenciaController extends Controller
 
         $datos = $request->validate([
             'id_ficha' => ['required', 'integer', 'exists:courses,id'],
-            'cronograma_id' => ['required', 'integer', 'exists:cronograma,id_cronograma'],
+            'id_cronograma' => ['required', 'integer', 'exists:cronograma,id_cronograma'],
             'asistencia' => ['required', 'array', 'min:1'],
             'asistencia.*.presente' => ['required', 'in:0,1'],
             'asistencia.*.justificada' => ['required', 'in:0,1'],
             'asistencia.*.observacion' => ['nullable', 'string', 'min:10', 'max:200'],
         ], [
-            'cronograma_id.required' => 'Selecciona una actividad programada para esta ficha.',
+            'id_cronograma.required' => 'Selecciona una actividad programada para esta ficha.',
             'asistencia.required' => 'Selecciona una ficha con aprendices para registrar la asistencia.',
         ]);
 
         $cronograma = Cronograma::with('actividad')
-            ->where('id_cronograma', $datos['cronograma_id'])
+            ->where('id_cronograma', $datos['id_cronograma'])
             ->where('id_ficha', $datos['id_ficha'])
             ->first();
         if (!$cronograma) {
             throw ValidationException::withMessages([
-                'cronograma_id' => 'La actividad programada no corresponde a la ficha seleccionada.',
+                'id_cronograma' => 'La actividad programada no corresponde a la ficha seleccionada.',
             ]);
         }
         $this->validateChecklist($request, $cronograma);
 
         DB::transaction(function () use ($request, $cronograma) {
-            $asistenciaId = DB::table('controlecp_asistencias')->insertGetId([
-                'cronograma_id' => $cronograma->id_cronograma,
-                'registrado_por' => Auth::id(),
+            $asistenciaId = DB::table('asistencias_control')->insertGetId([
+                'id_cronograma' => $cronograma->id_cronograma,
+                'id_users_registrado_por' => Auth::id(),
                 'estado' => 'Registrada',
                 'registrada_en' => now(),
                 'created_at' => now(),
@@ -181,9 +184,9 @@ class AsistenciaController extends Controller
         $this->validateChecklist($request, $cronograma);
 
         DB::transaction(function () use ($request, $cronograma) {
-            $asistencia = DB::table('controlecp_asistencias')->insertGetId([
-                'cronograma_id' => $cronograma->id_cronograma,
-                'registrado_por' => Auth::id(),
+            $asistencia = DB::table('asistencias_control')->insertGetId([
+                'id_cronograma' => $cronograma->id_cronograma,
+                'id_users_registrado_por' => Auth::id(),
                 'estado' => 'Registrada',
                 'registrada_en' => now(),
                 'created_at' => now(),
@@ -201,14 +204,14 @@ class AsistenciaController extends Controller
     public function update(Request $request, int $id)
     {
         $this->authorizeAdmin();
-        $asistencia = DB::table('controlecp_asistencias')->where('id', $id)->first();
+        $asistencia = DB::table('asistencias_control')->where('id_asistencias_control', $id)->first();
         if (!$asistencia || $asistencia->estado !== 'Registrada') {
             return back()->with('error', 'La asistencia no está disponible para edición.');
         }
-        $cronograma = Cronograma::with('actividad')->findOrFail($asistencia->cronograma_id);
-        $imagenesExcusaExistentes = DB::table('controlecp_asistencia_detalles')
-            ->where('asistencia_id', $asistencia->id)
-            ->pluck('excusa_imagen', 'aprendiz_id')
+        $cronograma = Cronograma::with('actividad')->findOrFail($asistencia->id_cronograma);
+        $imagenesExcusaExistentes = DB::table('asistencia_detalles')
+            ->where('id_asistencias_control', $asistencia->id_asistencias_control)
+            ->pluck('excusa_imagen', 'id_apprentices')
             ->all();
         $this->validateChecklist($request, $cronograma, true, $imagenesExcusaExistentes);
         $request->validate(['motivo' => ['required', 'string', 'min:10', 'max:200']], [
@@ -216,9 +219,9 @@ class AsistenciaController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $asistencia, $cronograma, $imagenesExcusaExistentes) {
-            DB::table('controlecp_asistencia_detalles')->where('asistencia_id', $asistencia->id)->delete();
-            $this->saveDetails($request, $asistencia->id, $imagenesExcusaExistentes);
-            $this->saveHistory($asistencia->id, 'Editada', $request->input('motivo'));
+            DB::table('asistencia_detalles')->where('id_asistencias_control', $asistencia->id_asistencias_control)->delete();
+            $this->saveDetails($request, $asistencia->id_asistencias_control, $imagenesExcusaExistentes);
+            $this->saveHistory($asistencia->id_asistencias_control, 'Editada', $request->input('motivo'));
             $this->saveEvidence($request, $cronograma);
         });
 
@@ -232,18 +235,18 @@ class AsistenciaController extends Controller
         $request->validate(['motivo' => ['required', 'string', 'min:10', 'max:200']], [
             'motivo.required' => 'Debes indicar el motivo de la anulación.',
         ]);
-        $asistencia = DB::table('controlecp_asistencias')->where('id', $id)->where('estado', 'Registrada')->first();
+        $asistencia = DB::table('asistencias_control')->where('id_asistencias_control', $id)->where('estado', 'Registrada')->first();
         if (!$asistencia) {
             return back()->with('error', 'La asistencia ya está anulada o no existe.');
         }
 
         DB::transaction(function () use ($request, $asistencia) {
-            DB::table('controlecp_asistencias')->where('id', $asistencia->id)->update([
+            DB::table('asistencias_control')->where('id_asistencias_control', $asistencia->id_asistencias_control)->update([
                 'estado' => 'Anulada',
                 'motivo_anulacion' => $request->input('motivo'),
                 'updated_at' => now(),
             ]);
-            $this->saveHistory($asistencia->id, 'Anulada', $request->input('motivo'));
+            $this->saveHistory($asistencia->id_asistencias_control, 'Anulada', $request->input('motivo'));
         });
 
         return back()->with('success', 'Asistencia anulada correctamente.');
@@ -269,8 +272,8 @@ class AsistenciaController extends Controller
                     'cronograma' => 'Solo se pueden finalizar actividades pendientes o en proceso.',
                 ]);
             }
-            if (!DB::table('controlecp_asistencias')
-                ->where('cronograma_id', $cronogramaId)
+            if (!DB::table('asistencias_control')
+                ->where('id_cronograma', $cronogramaId)
                 ->where('estado', 'Registrada')
                 ->exists()) {
                 throw ValidationException::withMessages([
@@ -291,8 +294,16 @@ class AsistenciaController extends Controller
                 'fecha' => now(),
             ]);
 
-            app(CertificacionNotificacionService::class)->notificarSiSoloFaltaUnMomento(
-                Course::findOrFail($cronograma->id_ficha),
+            $curso = Course::findOrFail($cronograma->id_ficha);
+            $momentoId = DB::table('actividades')
+                ->where('id_actividades', $cronograma->id_actividades)
+                ->value('id_momentos');
+            $notificacionesCertificacion = app(CertificacionNotificacionService::class);
+            if ($momentoId !== null) {
+                $notificacionesCertificacion->notificarAprendicesSiMomentoCompleto($curso, (int) $momentoId);
+            }
+            $notificacionesCertificacion->notificarSiSoloFaltaUnMomento(
+                $curso,
                 exigirListoParaCertificar: true
             );
         });
@@ -324,10 +335,15 @@ class AsistenciaController extends Controller
         if (!$cronograma->actividad) {
             throw ValidationException::withMessages(['cronograma' => 'La actividad programada no existe.']);
         }
-        if (Carbon::parse($cronograma->fecha)->isFuture()) {
+        $fechaActividad = Carbon::parse($cronograma->fecha)->startOfDay();
+        $hoy = Carbon::today();
+        if ($fechaActividad->greaterThan($hoy)) {
             throw ValidationException::withMessages(['cronograma' => 'No se puede registrar asistencia antes de la fecha de la actividad.']);
         }
-        if (!$editing && DB::table('controlecp_asistencias')->where('cronograma_id', $cronograma->id_cronograma)->where('estado', 'Registrada')->exists()) {
+        if (!$editing && !VentanaRegistroAsistencia::estaAbierta($fechaActividad, $hoy)) {
+            throw ValidationException::withMessages(['cronograma' => 'El plazo para registrar asistencia es hasta 7 días después de la actividad.']);
+        }
+        if (!$editing && DB::table('asistencias_control')->where('id_cronograma', $cronograma->id_cronograma)->where('estado', 'Registrada')->exists()) {
             throw ValidationException::withMessages(['cronograma' => 'Esta actividad ya tiene una asistencia registrada.']);
         }
         $aprendices = Apprentice::where('course_id', $cronograma->id_ficha)->pluck('id')->all();
@@ -338,11 +354,9 @@ class AsistenciaController extends Controller
         foreach ($request->input('asistencia', []) as $aprendizId => $data) {
             $justificada = (string) ($data['justificada'] ?? '0') === '1';
             $presente = (string) ($data['presente'] ?? '0') === '1';
-            $tieneImagen = $request->hasFile("asistencia.{$aprendizId}.excusa_imagen")
-                || !empty($imagenesExcusaExistentes[$aprendizId]);
-            if ($justificada && ($presente || empty(trim($data['observacion'] ?? '')) || !$tieneImagen)) {
+            if ($justificada && ($presente || empty(trim($data['observacion'] ?? '')))) {
                 throw ValidationException::withMessages([
-                    'asistencia' => 'Para justificar una ausencia, marca al aprendiz como ausente, escribe el motivo y adjunta una imagen de soporte.',
+                    'asistencia' => 'Para justificar una ausencia, marca al aprendiz como ausente y escribe el motivo. La imagen de soporte es opcional.',
                 ]);
             }
         }
@@ -357,9 +371,9 @@ class AsistenciaController extends Controller
                 $imagenExcusa = $request->file("asistencia.{$aprendizId}.excusa_imagen")
                     ->store('controlecp/excusas', 'public');
             }
-            DB::table('controlecp_asistencia_detalles')->insert([
-                'asistencia_id' => $asistenciaId,
-                'aprendiz_id' => $aprendizId,
+            DB::table('asistencia_detalles')->insert([
+                'id_asistencias_control' => $asistenciaId,
+                'id_apprentices' => $aprendizId,
                 'presente' => !empty($data['presente']),
                 'justificada' => $justificada,
                 'observacion' => $data['observacion'] ?? null,
@@ -372,9 +386,9 @@ class AsistenciaController extends Controller
 
     private function saveHistory(int $asistenciaId, string $accion, ?string $motivo): void
     {
-        DB::table('controlecp_asistencia_historial')->insert([
-            'asistencia_id' => $asistenciaId,
-            'usuario_id' => Auth::id(),
+        DB::table('asistencia_historial')->insert([
+            'id_asistencias_control' => $asistenciaId,
+            'id_users' => Auth::id(),
             'accion' => $accion,
             'motivo' => $motivo,
             'created_at' => now(),
@@ -388,9 +402,9 @@ class AsistenciaController extends Controller
             return;
         }
         $data = [
-            'actividad_id' => $cronograma->id_actividad,
-            'course_id' => $cronograma->id_ficha,
-            'user_id' => Auth::id(),
+            'id_actividades' => $cronograma->id_actividades,
+            'id_courses' => $cronograma->id_ficha,
+            'id_users' => Auth::id(),
             'tipo' => $request->hasFile('evidencia_foto') ? 'foto' : 'video',
             'origen' => 'asistencia',
             'enlace' => $request->input('evidencia_enlace'),

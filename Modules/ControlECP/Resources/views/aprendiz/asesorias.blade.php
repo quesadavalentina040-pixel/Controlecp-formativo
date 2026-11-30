@@ -585,7 +585,7 @@
         calendarNote.textContent = 'Consultando fechas disponibles…';
         const url = new URL(@json(route('controlecp.aprendiz.asesorias.calendario')), window.location.origin);
         url.searchParams.set('categoria_id', category.value);
-        url.searchParams.set('responsable_id', responsible.value);
+        url.searchParams.set('id_users_responsable', responsible.value);
         try {
             const response = await fetch(url, {headers: {'Accept': 'application/json'}});
             const result = await response.json();

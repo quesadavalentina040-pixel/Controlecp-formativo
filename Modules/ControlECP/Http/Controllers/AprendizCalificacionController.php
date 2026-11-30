@@ -29,11 +29,11 @@ class AprendizCalificacionController extends Controller
             ->where('estado', 'Finalizada')
             ->findOrFail($cronogramaId);
 
-        $asistio = DB::table('controlecp_asistencia_detalles as detalle')
-            ->join('controlecp_asistencias as asistencia', 'asistencia.id', '=', 'detalle.asistencia_id')
-            ->where('asistencia.cronograma_id', $cronograma->id_cronograma)
+        $asistio = DB::table('asistencia_detalles as detalle')
+            ->join('asistencias_control as asistencia', 'asistencia.id_asistencias_control', '=', 'detalle.id_asistencias_control')
+            ->where('asistencia.id_cronograma', $cronograma->id_cronograma)
             ->where('asistencia.estado', 'Registrada')
-            ->where('detalle.aprendiz_id', $aprendiz->id)
+            ->where('detalle.id_apprentices', $aprendiz->id)
             ->where('detalle.presente', true)
             ->exists();
 
@@ -78,28 +78,28 @@ class AprendizCalificacionController extends Controller
             ->orderByDesc('hora_inicio')
             ->get();
 
-        $asistencias = DB::table('controlecp_asistencia_detalles as detalle')
-            ->join('controlecp_asistencias as asistencia', 'asistencia.id', '=', 'detalle.asistencia_id')
-            ->whereIn('asistencia.cronograma_id', $cronogramas->pluck('id_cronograma'))
+        $asistencias = DB::table('asistencia_detalles as detalle')
+            ->join('asistencias_control as asistencia', 'asistencia.id_asistencias_control', '=', 'detalle.id_asistencias_control')
+            ->whereIn('asistencia.id_cronograma', $cronogramas->pluck('id_cronograma'))
             ->where('asistencia.estado', 'Registrada')
-            ->where('detalle.aprendiz_id', $aprendiz->id)
+            ->where('detalle.id_apprentices', $aprendiz->id)
             ->where('detalle.presente', true)
-            ->pluck('asistencia.cronograma_id')
+            ->pluck('asistencia.id_cronograma')
             ->flip();
 
         $cronogramas = $cronogramas
             ->filter(fn (Cronograma $cronograma) => $asistencias->has($cronograma->id_cronograma))
-            ->unique('id_actividad')
+            ->unique('id_actividades')
             ->values();
 
-        $calificaciones = CalificacionEcp::where('course_id', $aprendiz->course_id)
-            ->where('user_id', Auth::id())
-            ->whereIn('actividad_id', $cronogramas->pluck('id_actividad')->unique())
+        $calificaciones = CalificacionEcp::where('id_courses', $aprendiz->course_id)
+            ->where('id_users', Auth::id())
+            ->whereIn('id_actividades', $cronogramas->pluck('id_actividades')->unique())
             ->get()
-            ->keyBy('actividad_id');
+            ->keyBy('id_actividades');
 
         $cronogramas = $cronogramas->map(function (Cronograma $cronograma) use ($calificaciones) {
-            $cronograma->calificacionAprendiz = $calificaciones->get($cronograma->id_actividad);
+            $cronograma->calificacionAprendiz = $calificaciones->get($cronograma->id_actividades);
 
             return $cronograma;
         });
@@ -151,9 +151,9 @@ class AprendizCalificacionController extends Controller
         $aprendiz = $this->aprendiz();
         $cronograma = $this->actividadAsistida($cronogramaId, $aprendiz);
 
-        if (CalificacionEcp::where('actividad_id', $cronograma->id_actividad)
-            ->where('course_id', $aprendiz->course_id)
-            ->where('user_id', Auth::id())
+        if (CalificacionEcp::where('id_actividades', $cronograma->id_actividades)
+            ->where('id_courses', $aprendiz->course_id)
+            ->where('id_users', Auth::id())
             ->exists()) {
             return redirect()->route('controlecp.aprendiz.calificacion_actividad')
                 ->with('info', 'Ya calificaste esta actividad.');
@@ -173,9 +173,9 @@ class AprendizCalificacionController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                $yaCalificada = CalificacionEcp::where('actividad_id', $cronograma->id_actividad)
-                    ->where('course_id', $aprendiz->course_id)
-                    ->where('user_id', Auth::id())
+                $yaCalificada = CalificacionEcp::where('id_actividades', $cronograma->id_actividades)
+                    ->where('id_courses', $aprendiz->course_id)
+                    ->where('id_users', Auth::id())
                     ->exists();
 
                 if ($yaCalificada) {
@@ -185,9 +185,9 @@ class AprendizCalificacionController extends Controller
                 }
 
                 CalificacionEcp::create([
-                    'actividad_id' => $cronograma->id_actividad,
-                    'course_id' => $aprendiz->course_id,
-                    'user_id' => Auth::id(),
+                    'id_actividades' => $cronograma->id_actividades,
+                    'id_courses' => $aprendiz->course_id,
+                    'id_users' => Auth::id(),
                     'estrellas' => $datos['estrellas'],
                     'comentario' => isset($datos['comentario']) ? trim($datos['comentario']) : null,
                 ]);
@@ -200,9 +200,9 @@ class AprendizCalificacionController extends Controller
                     || str_contains($mensaje, 'controlecp_calificaciones_actividad_id_course_id_user_id_unique')
                     || (
                         str_contains($mensaje, 'unique constraint failed')
-                        && str_contains($mensaje, 'controlecp_calificaciones.actividad_id')
-                        && str_contains($mensaje, 'controlecp_calificaciones.course_id')
-                        && str_contains($mensaje, 'controlecp_calificaciones.user_id')
+                        && str_contains($mensaje, 'calificaciones.id_actividades')
+                        && str_contains($mensaje, 'calificaciones.id_courses')
+                        && str_contains($mensaje, 'calificaciones.id_users')
                     )
                 );
 

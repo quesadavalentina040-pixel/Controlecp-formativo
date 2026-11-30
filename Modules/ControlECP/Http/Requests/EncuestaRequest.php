@@ -24,7 +24,7 @@ class EncuestaRequest extends FormRequest // Define autorización y validaciones
             'nombre'          => ['required', 'string', 'max:255'], // Exige un nombre de texto de hasta 255 caracteres.
             'descripcion'     => ['nullable', 'string', 'min:10', 'max:200'], // Permite descripción vacía o texto de 10 a 200 caracteres.
             'actividades_ids' => ['nullable', 'array'], // Permite no asociar actividades; si se envían, deben llegar como lista.
-            'actividades_ids.*' => ['integer', 'exists:controlecp_actividades,id'], // Exige que cada id de la lista sea entero y exista como actividad de ControlECP.
+            'actividades_ids.*' => ['integer', 'exists:actividades,id_actividades'], // Exige que cada id de la lista sea entero y exista como actividad de ControlECP.
         ];
     }
 

@@ -10,6 +10,12 @@ class Material extends Model
     use SoftDeletes;
 
     protected $table = 'materiales';
+    protected $primaryKey = 'id_materiales';
+
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
 
     protected $fillable = [
         'codigo',

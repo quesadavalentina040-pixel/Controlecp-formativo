@@ -8,14 +8,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('controlecp_evidencias', function (Blueprint $table) {
+        Schema::table('evidencias', function (Blueprint $table) {
             $table->string('origen', 20)->nullable()->after('tipo');
         });
     }
 
     public function down(): void
     {
-        Schema::table('controlecp_evidencias', function (Blueprint $table) {
+        Schema::table('evidencias', function (Blueprint $table) {
             $table->dropColumn('origen');
         });
     }

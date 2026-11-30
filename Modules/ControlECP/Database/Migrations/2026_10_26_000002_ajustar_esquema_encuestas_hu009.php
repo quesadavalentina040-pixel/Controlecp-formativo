@@ -30,11 +30,11 @@ return new class extends Migration
                 $table->foreign('id_usuario', 'fk_encuestas_usuario')->references('id')->on('users');
             });
 
-            // Migrar datos de controlecp_encuestas si ya existían registros
-            if (Schema::hasTable('controlecp_encuestas')) {
+            // Migrar datos de encuestas_control si ya existían registros
+            if (Schema::hasTable('encuestas_control')) {
                 // Copia registros existentes, conservando IDs y completando los campos ausentes.
                 $primerUsuario = DB::table('users')->value('id') ?? 1;
-                $anteriores = DB::table('controlecp_encuestas')->get();
+                $anteriores = DB::table('encuestas_control')->get();
                 foreach ($anteriores as $ant) {
                     DB::table('encuestas')->insert([
                         'id_encuesta'    => $ant->id,
@@ -75,7 +75,7 @@ return new class extends Migration
                     };
                     DB::table('preguntas')->insert([
                         'id_pregunta' => $ap->id,
-                        'id_encuesta' => $ap->encuesta_id,
+                        'id_encuesta' => $ap->id_encuestas_control,
                         'texto'       => $ap->texto,
                         'tipo'        => $tipoMapeado,
                         'obligatoria' => true,
@@ -90,7 +90,7 @@ return new class extends Migration
             // Almacena las opciones vinculadas a cada pregunta, con orden opcional.
             // Define las columnas y restricciones de opciones_pregunta.
             Schema::create('opciones_pregunta', function (Blueprint $table) {
-                $table->bigIncrements('id_opcion_pregunta');
+                $table->bigIncrements('id_opciones_pregunta');
                 $table->unsignedBigInteger('id_pregunta');
                 $table->string('texto', 255);
                 $table->integer('orden')->nullable();
@@ -101,8 +101,8 @@ return new class extends Migration
             // Si la pregunta 1 existía en el test anterior, restaurar sus opciones
             if (DB::table('preguntas')->where('id_pregunta', 1)->exists()) {
                 DB::table('opciones_pregunta')->insertOrIgnore([
-                    ['id_opcion_pregunta' => 1, 'id_pregunta' => 1, 'texto' => 'si', 'orden' => 1],
-                    ['id_opcion_pregunta' => 2, 'id_pregunta' => 1, 'texto' => 'no', 'orden' => 2],
+                    ['id_opciones_pregunta' => 1, 'id_pregunta' => 1, 'texto' => 'si', 'orden' => 1],
+                    ['id_opciones_pregunta' => 2, 'id_pregunta' => 1, 'texto' => 'no', 'orden' => 2],
                 ]);
             }
         }
@@ -112,7 +112,7 @@ return new class extends Migration
             // Registra una respuesta por usuario y cronograma; la clave única impide duplicados.
             // Define las columnas y restricciones de encuesta_respuestas.
             Schema::create('encuesta_respuestas', function (Blueprint $table) {
-                $table->bigIncrements('id_encuesta_respuesta');
+                $table->bigIncrements('id_encuesta_respuestas');
                 $table->unsignedBigInteger('id_cronograma');
                 $table->unsignedBigInteger('id_usuario');
                 $table->dateTime('fecha');
@@ -129,40 +129,39 @@ return new class extends Migration
             // Define las columnas y restricciones de encuesta_respuesta_detalle.
             Schema::create('encuesta_respuesta_detalle', function (Blueprint $table) {
                 $table->bigIncrements('id_encuesta_respuesta_detalle');
-                $table->unsignedBigInteger('id_encuesta_respuesta');
+                $table->unsignedBigInteger('id_encuesta_respuestas');
                 $table->unsignedBigInteger('id_pregunta');
-                $table->unsignedBigInteger('id_opcion_pregunta')->nullable();
+                $table->unsignedBigInteger('id_opciones_pregunta')->nullable();
                 $table->text('valor')->nullable();
 
-                $table->unique(['id_encuesta_respuesta', 'id_pregunta'], 'uk_erd_resp_preg');
-                $table->foreign('id_encuesta_respuesta', 'fk_erd_resp')->references('id_encuesta_respuesta')->on('encuesta_respuestas')->onDelete('cascade');
+                $table->unique(['id_encuesta_respuestas', 'id_pregunta'], 'uk_erd_resp_preg');
+                $table->foreign('id_encuesta_respuestas', 'fk_erd_resp')->references('id_encuesta_respuestas')->on('encuesta_respuestas')->onDelete('cascade');
                 $table->foreign('id_pregunta', 'fk_erd_preg')->references('id_pregunta')->on('preguntas')->onDelete('cascade');
-                $table->foreign('id_opcion_pregunta', 'fk_erd_opc')->references('id')->on('opciones_pregunta')->onDelete('set null');
+                $table->foreign('id_opciones_pregunta', 'fk_erd_opc')->references('id_opciones_pregunta')->on('opciones_pregunta')->onDelete('set null');
             });
         }
 
-        // 6. Columna id_encuesta en actividades (controlecp_actividades)
-        if (Schema::hasTable('controlecp_actividades')) {
-            if (!Schema::hasColumn('controlecp_actividades', 'id_encuesta')) {
-                // Agrega relación opcional con encuesta y sincroniza los valores existentes.
-                // Ajusta el esquema de controlecp_actividades.
-                Schema::table('controlecp_actividades', function (Blueprint $table) {
-                    $table->unsignedBigInteger('id_encuesta')->nullable()->after('encuesta_id');
+        // 6. Columna id_encuesta en actividades (actividades)
+        if (Schema::hasTable('actividades')) {
+            if (!Schema::hasColumn('actividades', 'id_encuesta')) {
+                // Agrega la relación opcional con una encuesta del repositorio.
+                // Ajusta el esquema de actividades.
+                Schema::table('actividades', function (Blueprint $table) {
+                    $table->unsignedBigInteger('id_encuesta')->nullable()->after('tiene_asistencia');
                     $table->foreign('id_encuesta', 'fk_actividades_encuesta')->references('id_encuesta')->on('encuestas')->onDelete('set null');
                 });
 
-                // Sincronizar id_encuesta a partir de encuesta_id existente
-                DB::statement('UPDATE controlecp_actividades SET id_encuesta = encuesta_id WHERE encuesta_id IS NOT NULL');
+                if (Schema::hasColumn('actividades', 'id_encuestas_control')) {
+                    DB::statement(
+                        'UPDATE actividades AS a
+                         INNER JOIN encuestas AS e ON e.id_encuesta = a.id_encuestas_control
+                         SET a.id_encuesta = a.id_encuestas_control
+                         WHERE a.id_encuesta IS NULL'
+                    );
+                }
             }
         }
 
-        // 7. Vista actividades para garantizar compatibilidad
-        // Crea una vista compatible; si el motor no permite hacerlo, continúa sin interrumpir la migración.
-        try {
-            DB::statement('CREATE OR REPLACE VIEW actividades AS SELECT * FROM controlecp_actividades');
-        } catch (\Throwable $e) {
-            // Silencioso
-        }
     }
 
     /**
@@ -171,14 +170,9 @@ return new class extends Migration
     // down(): Revierte los cambios de esquema aplicados por esta migración.
     public function down(): void
     {
-        // Retira primero la vista y la clave añadida antes de eliminar las tablas nuevas.
-        try {
-            DB::statement('DROP VIEW IF EXISTS actividades');
-        } catch (\Throwable $e) {}
-
-        if (Schema::hasTable('controlecp_actividades') && Schema::hasColumn('controlecp_actividades', 'id_encuesta')) {
-            // Ajusta el esquema de controlecp_actividades.
-            Schema::table('controlecp_actividades', function (Blueprint $table) {
+        if (Schema::hasTable('actividades') && Schema::hasColumn('actividades', 'id_encuesta')) {
+            // Ajusta el esquema de actividades.
+            Schema::table('actividades', function (Blueprint $table) {
                 $table->dropForeign('fk_actividades_encuesta');
                 $table->dropColumn('id_encuesta');
             });

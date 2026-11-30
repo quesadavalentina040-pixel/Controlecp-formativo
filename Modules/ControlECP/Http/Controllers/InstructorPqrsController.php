@@ -94,7 +94,7 @@ class InstructorPqrsController extends Controller
         DB::transaction(function () use ($pqr, $datos, $estadoAnterior) {
             $pqr->update(['estado' => $datos['estado']]);
             PqrsHistorial::create([
-                'id_pqrs' => $pqr->id,
+                'id_pqrs_control' => $pqr->id,
                 'id_usuario' => Auth::id(),
                 'estado_anterior' => $estadoAnterior,
                 'estado_nuevo' => $datos['estado'],
@@ -130,7 +130,7 @@ class InstructorPqrsController extends Controller
 
         DB::transaction(function () use ($pqr, $respuesta) {
             PqrsRespuesta::create([
-                'id_pqrs' => $pqr->id,
+                'id_pqrs_control' => $pqr->id,
                 'id_usuario' => Auth::id(),
                 'respuesta' => $respuesta,
                 'fecha' => now(),
@@ -138,7 +138,7 @@ class InstructorPqrsController extends Controller
 
             $estado = $pqr->estado;
             PqrsHistorial::create([
-                'id_pqrs' => $pqr->id,
+                'id_pqrs_control' => $pqr->id,
                 'id_usuario' => Auth::id(),
                 'estado_anterior' => $estado,
                 'estado_nuevo' => $estado,

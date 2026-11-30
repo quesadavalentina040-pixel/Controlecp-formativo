@@ -379,7 +379,7 @@
                                 <div class="modal-body">
                                     @forelse($actividades as $actividad)
                                         @php
-                                            $descripcionActividad = $actividad->objetivo ?: $actividad->descripcion ?: 'Sin descripción registrada.';
+                                            $descripcionActividad = $actividad->objetivo ?: 'Sin descripción registrada.';
                                             $actividadEsExitosa = in_array($actividad->estado, ['Activo', 'Finalizada'], true);
                                             $actividadEstaInactiva = $actividad->estado === 'Inactivo';
                                         @endphp

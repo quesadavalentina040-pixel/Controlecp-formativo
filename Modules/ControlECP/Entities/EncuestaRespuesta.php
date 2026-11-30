@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class EncuestaRespuesta extends Model
 {
     protected $table = 'encuesta_respuestas';
-    protected $primaryKey = 'id_encuesta_respuesta';
+    protected $primaryKey = 'id_encuesta_respuestas';
     public $timestamps = false;
 
     protected $fillable = [
@@ -28,6 +28,6 @@ class EncuestaRespuesta extends Model
 
     public function detalles()
     {
-        return $this->hasMany(EncuestaRespuestaDetalle::class, 'id_encuesta_respuesta', 'id_encuesta_respuesta');
+        return $this->hasMany(EncuestaRespuestaDetalle::class, 'id_encuesta_respuestas', 'id_encuesta_respuestas');
     }
 }

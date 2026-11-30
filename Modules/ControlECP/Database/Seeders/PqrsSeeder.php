@@ -44,7 +44,7 @@ class PqrsSeeder extends Seeder
             'fecha_radicacion'              => now()->subDays(1),
         ]);
         PqrsHistorial::create([
-            'id_pqrs'         => $p1->id_pqrs,
+            'id_pqrs_control'         => $p1->id_pqrs_control,
             'id_usuario'      => $aprendiz->id,
             'estado_anterior' => null,
             'estado_nuevo'    => 'Pendiente',
@@ -64,7 +64,7 @@ class PqrsSeeder extends Seeder
             'fecha_radicacion'              => now()->subDays(3),
         ]);
         PqrsHistorial::create([
-            'id_pqrs'         => $p2->id_pqrs,
+            'id_pqrs_control'         => $p2->id_pqrs_control,
             'id_usuario'      => $aprendiz->id,
             'estado_anterior' => null,
             'estado_nuevo'    => 'Pendiente',
@@ -72,7 +72,7 @@ class PqrsSeeder extends Seeder
             'fecha'           => now()->subDays(3),
         ]);
         PqrsHistorial::create([
-            'id_pqrs'         => $p2->id_pqrs,
+            'id_pqrs_control'         => $p2->id_pqrs_control,
             'id_usuario'      => $admin->id,
             'estado_anterior' => 'Pendiente',
             'estado_nuevo'    => 'En trámite',
@@ -92,7 +92,7 @@ class PqrsSeeder extends Seeder
             'fecha_radicacion'              => now()->subDays(5),
         ]);
         PqrsHistorial::create([
-            'id_pqrs'         => $p3->id_pqrs,
+            'id_pqrs_control'         => $p3->id_pqrs_control,
             'id_usuario'      => $aprendiz->id,
             'estado_anterior' => null,
             'estado_nuevo'    => 'Pendiente',
@@ -100,7 +100,7 @@ class PqrsSeeder extends Seeder
             'fecha'           => now()->subDays(5),
         ]);
         PqrsHistorial::create([
-            'id_pqrs'         => $p3->id_pqrs,
+            'id_pqrs_control'         => $p3->id_pqrs_control,
             'id_usuario'      => $admin->id,
             'estado_anterior' => 'Pendiente',
             'estado_nuevo'    => 'En trámite',
@@ -108,7 +108,7 @@ class PqrsSeeder extends Seeder
             'fecha'           => now()->subDays(4),
         ]);
         PqrsHistorial::create([
-            'id_pqrs'         => $p3->id_pqrs,
+            'id_pqrs_control'         => $p3->id_pqrs_control,
             'id_usuario'      => $admin->id,
             'estado_anterior' => 'En trámite',
             'estado_nuevo'    => 'Resuelta',
@@ -116,7 +116,7 @@ class PqrsSeeder extends Seeder
             'fecha'           => now()->subDays(3),
         ]);
         PqrsRespuesta::create([
-            'id_pqrs'    => $p3->id_pqrs,
+            'id_pqrs_control'    => $p3->id_pqrs_control,
             'id_usuario' => $admin->id,
             'respuesta'  => 'Estimado aprendiz: Hemos revisado minuciosamente las planillas de asistencia físicas de la jornada del 10 de octubre y constatamos su firma y participación. Su registro ha sido corregido en la base de datos de Control ECP con estado "Presente". Agradecemos su comprensión.',
             'fecha'      => now()->subDays(3),
@@ -134,7 +134,7 @@ class PqrsSeeder extends Seeder
             'fecha_radicacion'              => now()->subDays(8),
         ]);
         PqrsRespuesta::create([
-            'id_pqrs'    => $p4->id_pqrs,
+            'id_pqrs_control'    => $p4->id_pqrs_control,
             'id_usuario' => $admin->id,
             'respuesta'  => 'Excelente sugerencia. A partir de la próxima semana se habilitará el quiosco 2 para los círculos de diálogo de mediación pedagógica. ¡Gracias por contribuir a la Escuela Cultura de Paz!',
             'fecha'      => now()->subDays(7),
@@ -152,7 +152,7 @@ class PqrsSeeder extends Seeder
             'fecha_radicacion'              => now()->subDays(10),
         ]);
         PqrsRespuesta::create([
-            'id_pqrs'    => $p5->id_pqrs,
+            'id_pqrs_control'    => $p5->id_pqrs_control,
             'id_usuario' => $instructor ? $instructor->id : $admin->id,
             'respuesta'  => 'Muchísimas gracias por su mensaje. Nos motiva a continuar fortaleciendo los lazos de paz, respeto y trabajo colaborativo en el Centro La Angostura.',
             'fecha'      => now()->subDays(9),
@@ -170,7 +170,7 @@ class PqrsSeeder extends Seeder
             'fecha_radicacion'              => now()->subHours(6),
         ]);
         PqrsHistorial::create([
-            'id_pqrs'         => $p6->id_pqrs,
+            'id_pqrs_control'         => $p6->id_pqrs_control,
             'id_usuario'      => $aprendiz->id,
             'estado_anterior' => null,
             'estado_nuevo'    => 'Pendiente',
@@ -190,7 +190,7 @@ class PqrsSeeder extends Seeder
             'fecha_radicacion'              => now()->subDays(2),
         ]);
         PqrsHistorial::create([
-            'id_pqrs'         => $p7->id_pqrs,
+            'id_pqrs_control'         => $p7->id_pqrs_control,
             'id_usuario'      => $aprendiz->id,
             'estado_anterior' => null,
             'estado_nuevo'    => 'Pendiente',
@@ -198,7 +198,7 @@ class PqrsSeeder extends Seeder
             'fecha'           => now()->subDays(2),
         ]);
         PqrsHistorial::create([
-            'id_pqrs'         => $p7->id_pqrs,
+            'id_pqrs_control'         => $p7->id_pqrs_control,
             'id_usuario'      => $admin->id,
             'estado_anterior' => 'Pendiente',
             'estado_nuevo'    => 'En trámite',

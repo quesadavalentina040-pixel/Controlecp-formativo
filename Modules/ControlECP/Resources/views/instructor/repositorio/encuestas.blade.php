@@ -549,7 +549,7 @@
                                         <div class="row g-2">
                                             @forelse($actividadesDisponibles as $actividad)
                                                 @php
-                                                    $actividadEncuestaId = (int) ($actividad->id_encuesta ?? $actividad->encuesta_id ?? 0);
+                                                    $actividadEncuestaId = (int) ($actividad->id_encuesta ?? 0);
                                                     $actividadAsociada = $actividadEncuestaId === (int) $encuesta->id_encuesta;
                                                     $actividadEditable = $actividadesInstructor->contains((int) $actividad->id)
                                                         && (!$actividadEncuestaId || $actividadAsociada);

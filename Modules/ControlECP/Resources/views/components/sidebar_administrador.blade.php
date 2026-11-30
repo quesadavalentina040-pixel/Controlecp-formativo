@@ -69,7 +69,7 @@
              style="height: 64px; width: 64px; object-fit: contain; background: #fff; border-radius: 50%; padding: 4px; box-shadow: 0 2px 10px rgba(57, 169, 0, 0.3); border: 2px solid #39A900;">
         <div>
             <span class="d-block fw-bold text-white" style="font-size: 1rem; line-height: 1.1;">Control ECP</span>
-            <span class="d-block" style="font-size: 0.72rem; color: #62E31D;">Escuela Cultura de Paz</span>
+            <span class="d-block badge text-wrap mt-1" style="font-size: 0.72rem; background-color: #39A900 !important; color: #ffffff;">Panel Administrador</span>
         </div>
     </div>
 

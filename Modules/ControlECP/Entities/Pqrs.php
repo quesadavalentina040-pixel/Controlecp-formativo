@@ -12,8 +12,13 @@ class Pqrs extends Model
 {
     use SoftDeletes;
 
-    protected $table = 'controlecp_pqrs';
-    protected $primaryKey = 'id';
+    protected $table = 'pqrs_control';
+    protected $primaryKey = 'id_pqrs_control';
+
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
 
     protected $fillable = [
         'radicado',
@@ -52,7 +57,7 @@ class Pqrs extends Model
 
     public function getIdPqrsAttribute(): int
     {
-        return (int) $this->attributes['id'];
+        return (int) $this->attributes['id_pqrs_control'];
     }
 
     /**
@@ -91,7 +96,7 @@ class Pqrs extends Model
      */
     public function respuestas(): HasMany
     {
-        return $this->hasMany(PqrsRespuesta::class, 'id_pqrs', 'id');
+        return $this->hasMany(PqrsRespuesta::class, 'id_pqrs_control', 'id_pqrs_control');
     }
 
     /**
@@ -99,7 +104,7 @@ class Pqrs extends Model
      */
     public function historial(): HasMany
     {
-        return $this->hasMany(PqrsHistorial::class, 'id_pqrs', 'id');
+        return $this->hasMany(PqrsHistorial::class, 'id_pqrs_control', 'id_pqrs_control');
     }
 
     /**
@@ -111,7 +116,7 @@ class Pqrs extends Model
         $prefijo = "ECP-PQR-{$anio}-";
         $ultimo  = static::withTrashed()
             ->where('radicado', 'like', $prefijo . '%')
-            ->orderBy('id', 'desc')
+            ->orderBy('id_pqrs_control', 'desc')
             ->first();
 
         if ($ultimo) {

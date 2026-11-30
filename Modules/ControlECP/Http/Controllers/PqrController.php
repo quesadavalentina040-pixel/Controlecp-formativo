@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Modules\ControlECP\Entities\Notificacion;
 use Modules\ControlECP\Entities\Pqrs;
 use Modules\ControlECP\Entities\PqrsHistorial;
 use Modules\ControlECP\Entities\PqrsRespuesta;
@@ -150,7 +151,7 @@ class PqrController extends Controller
         });
 
         return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json([
-            'id_pqrs'            => $pqr->id_pqrs,
+            'id_pqrs_control'            => $pqr->id_pqrs_control,
             'radicado'           => $pqr->radicado,
             'asunto'             => $pqr->asunto,
             'descripcion'        => $pqr->descripcion,
@@ -197,7 +198,7 @@ class PqrController extends Controller
             $pqr->update(['estado' => $estadoNuevo]);
 
             PqrsHistorial::create([
-                'id_pqrs'         => $pqr->id_pqrs,
+                'id_pqrs_control'         => $pqr->id_pqrs_control,
                 'id_usuario'      => Auth::id(),
                 'estado_anterior' => $estadoAnterior,
                 'estado_nuevo'    => $estadoNuevo,
@@ -335,7 +336,7 @@ class PqrController extends Controller
         $eventosOrdenados = $eventos->sortByDesc('timestamp')->values();
 
         return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json([
-            'id_pqrs'          => $pqr->id_pqrs,
+            'id_pqrs_control'          => $pqr->id_pqrs_control,
             'radicado'         => $pqr->radicado,
             'asunto'           => $pqr->asunto,
             'estado'           => $pqr->estado,
@@ -373,7 +374,7 @@ class PqrController extends Controller
         try {
             // Guardar respuesta oficial
             PqrsRespuesta::create([
-                'id_pqrs'    => $pqr->id_pqrs,
+                'id_pqrs_control'    => $pqr->id_pqrs_control,
                 'id_usuario' => Auth::id(),
                 'respuesta'  => trim($validated['respuesta']),
                 'fecha'      => now(),
@@ -407,13 +408,23 @@ class PqrController extends Controller
 
             // Registrar en historial de trazabilidad
             PqrsHistorial::create([
-                'id_pqrs'         => $pqr->id_pqrs,
+                'id_pqrs_control'         => $pqr->id_pqrs_control,
                 'id_usuario'      => Auth::id(),
                 'estado_anterior' => $estadoAnterior,
                 'estado_nuevo'    => $estadoNuevo,
                 'observacion'     => "Respuesta oficial emitida por {$rolEmisor} ({$nombreEmisor}). Estado actualizado a '{$estadoNuevo}'.",
                 'fecha'           => now(),
             ]);
+
+            Notificacion::crear(
+                idReceptor: (int) $pqr->id_usuario_aprendiz,
+                idCausante: (int) Auth::id(),
+                titulo: 'Respuesta a tu PQRS',
+                mensaje: "{$rolEmisor} respondió la solicitud {$pqr->radicado}: {$pqr->asunto}.",
+                referenciaTipo: 'pqr',
+                referenciaId: (int) $pqr->id_pqrs_control,
+                claveEvento: 'pqr-respuesta-' . $pqr->id_pqrs_control . '-' . now()->timestamp
+            );
 
             DB::commit();
 
@@ -477,7 +488,7 @@ class PqrController extends Controller
             ]);
 
             PqrsHistorial::create([
-                'id_pqrs'         => $pqr->id_pqrs,
+                'id_pqrs_control'         => $pqr->id_pqrs_control,
                 'id_usuario'      => Auth::id(),
                 'estado_anterior' => null,
                 'estado_nuevo'    => 'Pendiente',

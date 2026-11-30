@@ -15,7 +15,7 @@ class Cronograma extends Model
     protected $primaryKey = 'id_cronograma';
 
     protected $fillable = [
-        'id_actividad',
+        'id_actividades',
         'id_ficha',
         'id_instructor',
         'id_usuario_creador',
@@ -40,7 +40,7 @@ class Cronograma extends Model
 
     public function actividad(): BelongsTo
     {
-        return $this->belongsTo(ActividadEcp::class, 'id_actividad', 'id');
+        return $this->belongsTo(ActividadEcp::class, 'id_actividades', 'id_actividades');
     }
 
     public function ficha(): BelongsTo
@@ -76,7 +76,7 @@ class Cronograma extends Model
 
     public function asistencia()
     {
-        return $this->hasOne(Asistencia::class, 'cronograma_id', 'id_cronograma');
+        return $this->hasOne(Asistencia::class, 'id_cronograma', 'id_cronograma');
     }
 
     // ── ACCESORES / LÓGICA DE NEGOCIO (HU-006) ───────────────────

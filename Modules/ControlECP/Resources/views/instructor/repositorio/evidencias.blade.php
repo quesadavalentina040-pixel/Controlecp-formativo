@@ -65,6 +65,7 @@
     .repo-evidencias .summary-card--attendance { --summary-color: #278000; --summary-border: #b6e4a8; --summary-icon-bg: #eff8e9; }
     .repo-evidencias .summary-card--excuses { --summary-color: #e04444; --summary-border: #ffb6b6; --summary-icon-bg: #fff0f0; }
     .repo-evidencias .summary-card--accompaniment { --summary-color: #805ad5; --summary-border: #d6c7ff; --summary-icon-bg: #f3efff; }
+    .repo-evidencias .summary-card--advisories { --summary-color: #6d4c41; --summary-border: #d7ccc8; --summary-icon-bg: #efebe9; }
     .repo-evidencias .summary-card--inventory { --summary-color: #d63384; --summary-border: #f2b6d0; --summary-icon-bg: #fff0f6; }
     .repo-evidencias .summary-copy { min-width: 0; }
     .repo-evidencias .summary-label { display: block; color: var(--repo-petroleo); font-size: .95rem; font-weight: 750; }
@@ -192,6 +193,10 @@
     .repo-evidencias .welcome-guide-item--accompaniment {
         --welcome-color: #805ad5;
         --welcome-bg: #f3efff;
+    }
+    .repo-evidencias .welcome-guide-item--advisories {
+        --welcome-color: #6d4c41;
+        --welcome-bg: #efebe9;
     }
     .repo-evidencias .welcome-guide-item--inventory {
         --welcome-color: #d63384;
@@ -394,6 +399,7 @@
     .repo-evidencias .ficha-group--attendance { --ficha-color: #278000; --ficha-border: #b6e4a8; }
     .repo-evidencias .ficha-group--excuses { --ficha-color: #e04444; --ficha-border: #ffb6b6; }
     .repo-evidencias .ficha-group--accompaniment { --ficha-color: #805ad5; --ficha-border: #d6c7ff; }
+    .repo-evidencias .ficha-group--advisories { --ficha-color: #6d4c41; --ficha-border: #d7ccc8; }
     .repo-evidencias .ficha-group--inventory { --ficha-color: #d63384; --ficha-border: #f2b6d0; }
     .repo-evidencias .ficha-group { border-color: var(--ficha-border); }
     .repo-evidencias .ficha-group-header {
@@ -412,6 +418,7 @@
     .repo-evidencias .ficha-pagination--attendance { --ficha-color: #278000; }
     .repo-evidencias .ficha-pagination--excuses { --ficha-color: #e04444; }
     .repo-evidencias .ficha-pagination--accompaniment { --ficha-color: #805ad5; }
+    .repo-evidencias .ficha-pagination--advisories { --ficha-color: #6d4c41; }
     .repo-evidencias .ficha-pagination--inventory { --ficha-color: #d63384; }
     .repo-evidencias .ficha-pagination .page-item.active .page-link {
         border-color: var(--ficha-color);
@@ -425,12 +432,12 @@
     <div class="page-heading">
         <div>
             <h1><i class="fas fa-images me-2" style="color: var(--repo-verde)"></i>Repositorio de evidencias</h1>
-            <p>Fotos y videos organizados por origen: actividades, asistencias, acompañamientos, excusas e inventario.</p>
+            <p>Evidencias de actividades, asistencias, asesorías, acompañamientos, excusas e inventario.</p>
         </div>
     </div>
 
     <div class="row g-3 mb-4">
-        <div class="col-12 col-sm-6 col-xl">
+        <div class="col-12 col-sm-6 col-xl-4">
             <a href="{{ route('controlecp.instructor.repositorio.evidencias', ['categoria' => 'Actividades']) }}"
                class="summary-card summary-card--activities {{ $filtroCategoria === 'Actividades' ? 'is-active' : '' }}"
                @if($filtroCategoria === 'Actividades') aria-current="page" @endif>
@@ -442,7 +449,7 @@
                 <span class="summary-count" aria-label="{{ $totalActividades }} registros">{{ $totalActividades }}</span>
             </a>
         </div>
-        <div class="col-12 col-sm-6 col-xl">
+        <div class="col-12 col-sm-6 col-xl-4">
             <a href="{{ route('controlecp.instructor.repositorio.evidencias', ['categoria' => 'Asistencias']) }}"
                class="summary-card summary-card--attendance {{ $filtroCategoria === 'Asistencias' ? 'is-active' : '' }}"
                @if($filtroCategoria === 'Asistencias') aria-current="page" @endif>
@@ -454,7 +461,7 @@
                 <span class="summary-count" aria-label="{{ $totalAsistencias }} registros">{{ $totalAsistencias }}</span>
             </a>
         </div>
-        <div class="col-12 col-sm-6 col-xl">
+        <div class="col-12 col-sm-6 col-xl-4">
             <a href="{{ route('controlecp.instructor.repositorio.evidencias', ['categoria' => 'Excusas']) }}"
                class="summary-card summary-card--excuses {{ $filtroCategoria === 'Excusas' ? 'is-active' : '' }}"
                @if($filtroCategoria === 'Excusas') aria-current="page" @endif>
@@ -466,7 +473,7 @@
                 <span class="summary-count" aria-label="{{ $totalExcusas }} registros">{{ $totalExcusas }}</span>
             </a>
         </div>
-        <div class="col-12 col-sm-6 col-xl">
+        <div class="col-12 col-sm-6 col-xl-4">
             <a href="{{ route('controlecp.instructor.repositorio.evidencias', ['categoria' => 'Acompañamientos']) }}"
                class="summary-card summary-card--accompaniment {{ $filtroCategoria === 'Acompañamientos' ? 'is-active' : '' }}"
                @if($filtroCategoria === 'Acompañamientos') aria-current="page" @endif>
@@ -478,7 +485,19 @@
                 <span class="summary-count" aria-label="{{ $totalAcompanamientos }} registros">{{ $totalAcompanamientos }}</span>
             </a>
         </div>
-        <div class="col-12 col-sm-6 col-xl">
+        <div class="col-12 col-sm-6 col-xl-4">
+            <a href="{{ route('controlecp.instructor.repositorio.evidencias', ['categoria' => 'Asesorías']) }}"
+               class="summary-card summary-card--advisories {{ $filtroCategoria === 'Asesorías' ? 'is-active' : '' }}"
+               @if($filtroCategoria === 'Asesorías') aria-current="page" @endif>
+                <span class="summary-icon"><i class="fas fa-folder-open"></i></span>
+                <span class="summary-copy">
+                    <span class="summary-label">Evidencias de asesorías</span>
+                    <span class="summary-description">Imágenes y documentos de asesorías realizadas</span>
+                </span>
+                <span class="summary-count" aria-label="{{ $totalAsesorias }} registros">{{ $totalAsesorias }}</span>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-4">
             <a href="{{ route('controlecp.instructor.repositorio.evidencias', ['categoria' => 'Inventario']) }}"
                class="summary-card summary-card--inventory {{ $filtroCategoria === 'Inventario' ? 'is-active' : '' }}"
                @if($filtroCategoria === 'Inventario') aria-current="page" @endif>
@@ -500,7 +519,7 @@
                     <span class="welcome-eyebrow">Guía rápida del repositorio</span>
                     <h2 class="welcome-title">Explora las evidencias del instructor</h2>
                     <p class="welcome-intro">
-                        Consulta fotos y videos de actividades, asistencias y acompañamientos, además de los soportes de excusas y evidencias de inventario.
+                        Consulta fotos y videos de actividades, asistencias y acompañamientos, además de evidencias de asesorías, soportes de excusas e inventario.
                         Usa los filtros para encontrar los registros que necesitas.
                     </p>
                 </div>
@@ -543,6 +562,15 @@
                     </article>
                 </div>
                 <div class="col-12 col-sm-6 col-xl">
+                    <article class="welcome-guide-item welcome-guide-item--advisories">
+                        <div class="welcome-guide-title">
+                            <span class="welcome-guide-icon"><i class="fas fa-folder-open"></i></span>
+                            <strong>Asesorías</strong>
+                        </div>
+                        <p>Consulta las imágenes y documentos PDF adjuntos a las asesorías realizadas por ti.</p>
+                    </article>
+                </div>
+                <div class="col-12 col-sm-6 col-xl">
                     <article class="welcome-guide-item welcome-guide-item--inventory">
                         <div class="welcome-guide-title">
                             <span class="welcome-guide-icon"><i class="fas fa-boxes-stacked"></i></span>
@@ -568,19 +596,32 @@
             @if($filtroProductoId !== '')
                 <input type="hidden" name="producto_id" value="{{ $filtroProductoId }}">
             @endif
+            @if($filtroAsesoriaId !== '')
+                <input type="hidden" name="asesoria_id" value="{{ $filtroAsesoriaId }}">
+            @endif
+            @if($filtroAsistenciaDetalleId !== '')
+                <input type="hidden" name="asistencia_detalle_id" value="{{ $filtroAsistenciaDetalleId }}">
+            @endif
             <div class="filter-form-grid">
                 <div>
                     <label for="buscar" class="form-label">Buscar</label>
                     <input id="buscar" type="search" name="buscar" value="{{ $busqueda }}" class="form-control"
                         placeholder="Nombre, ficha, descripción o responsable">
                 </div>
-                <div>
-                    <label class="form-label">Tipo de evidencia</label>
-                    <div class="form-control bg-white">{{ $filtroCategoria }}</div>
-                </div>
+                @if($filtroCategoria === 'Asesorías')
+                    <div>
+                        <label for="fecha" class="form-label">Fecha</label>
+                        <input id="fecha" type="date" name="fecha" value="{{ $filtroFecha }}" class="form-control">
+                    </div>
+                @else
+                    <div>
+                        <label class="form-label">Tipo de evidencia</label>
+                        <div class="form-control bg-white">{{ $filtroCategoria }}</div>
+                    </div>
+                @endif
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-verde"><i class="fas fa-search me-1"></i>Buscar</button>
-                    <a href="{{ route('controlecp.instructor.repositorio.evidencias', ['categoria' => $filtroCategoria]) }}"
+                    <a href="{{ route('controlecp.instructor.repositorio.evidencias', ['categoria' => $filtroCategoria, 'ficha_id' => $filtroFichaId, 'asesoria_id' => $filtroAsesoriaId, 'asistencia_detalle_id' => $filtroAsistenciaDetalleId]) }}"
                        class="btn btn-outline-secondary btn-limpiar" aria-label="Limpiar búsqueda" title="Limpiar búsqueda">
                         <i class="fas fa-rotate-left"></i>
                     </a>
@@ -615,7 +656,7 @@
                     @endforeach
                 </div>
             @endif
-        @elseif($filtroFichaId === '' && $filtroCategoria !== 'Inventario')
+        @elseif($filtroFichaId === '' && $filtroCategoria !== 'Inventario' && $filtroCategoria !== 'Asesorías')
             @if($fichas->isEmpty())
                 <div class="panel empty-state">
                     <i class="fas fa-folder-open"></i>
@@ -646,24 +687,24 @@
             @if($registros->isEmpty())
                 <div class="panel empty-state">
                     <i class="fas fa-folder-open"></i>
-                    <h2 class="h5">{{ $filtroCategoria === 'Inventario' ? 'No hay evidencias de inventario para mostrar' : 'No hay evidencias para mostrar' }}</h2>
-                    <p class="mb-0">{{ $filtroCategoria === 'Inventario' ? 'No se encontraron evidencias para este producto con la búsqueda seleccionada.' : 'No se encontraron registros para esta ficha con la búsqueda seleccionada.' }}</p>
+                    <h2 class="h5">{{ $filtroCategoria === 'Inventario' ? 'No hay evidencias de inventario para mostrar' : ($filtroCategoria === 'Asesorías' ? 'No hay evidencias de asesorías para mostrar' : 'No hay evidencias para mostrar') }}</h2>
+                    <p class="mb-0">{{ $filtroCategoria === 'Inventario' ? 'No se encontraron evidencias para este producto con la búsqueda seleccionada.' : ($filtroCategoria === 'Asesorías' ? 'No se encontraron evidencias de asesorías para los filtros seleccionados.' : 'No se encontraron registros para esta ficha con la búsqueda seleccionada.') }}</p>
                     <a href="{{ route('controlecp.instructor.repositorio.evidencias', [
                         'categoria' => $filtroCategoria,
                         'buscar' => $busqueda,
                     ]) }}" class="btn btn-outline-secondary mt-3">
-                        <i class="fas fa-arrow-left me-1"></i>{{ $filtroCategoria === 'Inventario' ? 'Volver a productos' : 'Volver a fichas' }}
+                        <i class="fas fa-arrow-left me-1"></i>{{ $filtroCategoria === 'Inventario' ? 'Volver a productos' : ($filtroCategoria === 'Asesorías' ? 'Ver todas las asesorías' : 'Volver a fichas') }}
                     </a>
                 </div>
             @else
-                <section class="panel ficha-group ficha-group--{{ $filtroCategoria === 'Inventario' ? 'inventory' : ($filtroCategoria === 'Actividades' ? 'activities' : ($filtroCategoria === 'Asistencias' ? 'attendance' : ($filtroCategoria === 'Excusas' ? 'excuses' : 'accompaniment'))) }}">
+                <section class="panel ficha-group ficha-group--{{ $filtroCategoria === 'Inventario' ? 'inventory' : ($filtroCategoria === 'Actividades' ? 'activities' : ($filtroCategoria === 'Asistencias' ? 'attendance' : ($filtroCategoria === 'Excusas' ? 'excuses' : ($filtroCategoria === 'Asesorías' ? 'advisories' : 'accompaniment')))) }}">
                     <div class="ficha-group-header">
-                        <h2 class="ficha-group-heading">{{ $filtroCategoria === 'Inventario' ? 'Evidencias de ' . $productoSeleccionado['nombre'] : 'Ficha: ' . $fichaSeleccionada['codigo'] }}</h2>
+                    <h2 class="ficha-group-heading">{{ $filtroCategoria === 'Inventario' ? 'Evidencias de ' . $productoSeleccionado['nombre'] : ($filtroCategoria === 'Asesorías' ? 'Evidencias de asesorías' : 'Ficha: ' . $fichaSeleccionada['codigo']) }}</h2>
                         <a href="{{ route('controlecp.instructor.repositorio.evidencias', [
                             'categoria' => $filtroCategoria,
                             'buscar' => $busqueda,
                         ]) }}" class="small fw-semibold text-decoration-none">
-                            <i class="fas fa-arrow-left me-1"></i>{{ $filtroCategoria === 'Inventario' ? 'Volver a productos' : 'Volver a fichas' }}
+                            <i class="fas fa-arrow-left me-1"></i>{{ $filtroCategoria === 'Inventario' ? 'Volver a productos' : ($filtroCategoria === 'Asesorías' ? 'Ver todas las asesorías' : 'Volver a fichas') }}
                         </a>
                     </div>
                     <div class="row g-3">
@@ -681,6 +722,14 @@
                                                 <i class="fas fa-circle-play"></i><span>Ver video</span>
                                             </span>
                                         </button>
+                                    @elseif(!empty($registro['es_pdf']))
+                                        <a class="evidence-preview text-decoration-none" href="{{ $registro['url'] }}" target="_blank" rel="noopener"
+                                           aria-label="Abrir PDF: {{ $registro['titulo'] }}">
+                                            <span class="d-flex flex-column align-items-center gap-2">
+                                                <i class="fas fa-file-pdf preview-icon text-danger"></i>
+                                                <span>Ver documento PDF</span>
+                                            </span>
+                                        </a>
                                     @else
                                         <button type="button" class="evidence-preview border-0 w-100" style="cursor:pointer"
                                                 data-repository-image="{{ $registro['url'] }}"
@@ -714,7 +763,7 @@
         @endif
 
         @if($paginacion->hasPages())
-            <div class="panel mt-4 p-3 ficha-pagination ficha-pagination--{{ $filtroCategoria === 'Inventario' ? 'inventory' : ($filtroCategoria === 'Actividades' ? 'activities' : ($filtroCategoria === 'Asistencias' ? 'attendance' : ($filtroCategoria === 'Excusas' ? 'excuses' : 'accompaniment'))) }}">
+            <div class="panel mt-4 p-3 ficha-pagination ficha-pagination--{{ $filtroCategoria === 'Inventario' ? 'inventory' : ($filtroCategoria === 'Actividades' ? 'activities' : ($filtroCategoria === 'Asistencias' ? 'attendance' : ($filtroCategoria === 'Excusas' ? 'excuses' : ($filtroCategoria === 'Asesorías' ? 'advisories' : 'accompaniment')))) }}">
                 <nav aria-label="Paginación de resultados">
                     <ul class="pagination justify-content-center mb-0">
                         @if($paginacion->onFirstPage())

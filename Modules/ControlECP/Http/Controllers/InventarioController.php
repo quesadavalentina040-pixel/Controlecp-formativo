@@ -293,6 +293,7 @@ class InventarioController extends Controller
             'tipo_recurso_badge'     => $recurso->tipo_recurso_badge,
             'observaciones'          => $recurso->observaciones,
             'motivo_baja'            => $recurso->motivo_baja,
+            'detalle_baja'           => $recurso->detalle_baja,
             'fecha_baja'             => $recurso->fecha_baja ? $recurso->fecha_baja->format('d/m/Y H:i') : null,
             'fotos'                  => $recurso->fotos->map(fn($f) => [
                 'id'   => $f->id_recurso_foto,
@@ -322,7 +323,7 @@ class InventarioController extends Controller
 
     /**
      * 3. GUARDAR RECURSO (HU-014: Escenarios 1, 2, 3 - HU 1 y HU 2)
-     * Valida campos obligatorios, nombre único por categoría, al menos 1 foto JPG/PNG.
+     * Valida campos obligatorios y nombre único por categoría; las fotos son opcionales.
      */
     public function store(Request $request)
     {
@@ -361,8 +362,8 @@ class InventarioController extends Controller
             'umbral_regular'  => 'nullable|integer|min:0',
             'estado_fisico'   => 'required|in:Bueno,Regular,Crítico',
             'observaciones'   => 'nullable|string|min:10|max:200',
-            'fotos'           => 'required|array|min:1',
-            'fotos.*'         => 'required|image|mimes:jpeg,jpg,png|max:4096',
+            'fotos'           => 'nullable|array',
+            'fotos.*'         => 'image|mimes:jpeg,jpg,png|max:4096',
         ], [
             'id_categoria_inventario.required' => 'La categoría del recurso es obligatoria.',
             'nombre.required'                  => 'El nombre del recurso es obligatorio.',
@@ -370,8 +371,6 @@ class InventarioController extends Controller
             'cantidad_total.required'          => 'La cantidad o capacidad es obligatoria.',
             'cantidad_total.min'               => 'La cantidad debe ser mayor o igual a 1.',
             'estado_fisico.required'           => 'El estado físico es obligatorio.',
-            'fotos.required'                   => 'Debes adjuntar al menos una fotografía del recurso (formato JPG o PNG).',
-            'fotos.min'                        => 'Debes adjuntar al menos una fotografía del recurso (formato JPG o PNG).',
             'fotos.*.image'                    => 'Los archivos adjuntos deben ser imágenes válidas.',
             'fotos.*.mimes'                    => 'Solo se permiten fotografías en formato JPG o PNG.',
             'fotos.*.max'                      => 'Cada imagen no puede pesar más de 4MB.',
@@ -775,8 +774,9 @@ class InventarioController extends Controller
             'id_movimiento_entrega' => 'nullable|exists:movimientos_inventario,id_movimiento_inventario',
             'cantidad'              => 'required|integer|min:1',
             'observacion'           => 'nullable|string|min:10|max:200',
-            'foto'                  => 'nullable|image|mimes:jpeg,jpg,png|max:4096',
+            'foto'                  => 'required|image|mimes:jpeg,jpg,png|max:4096',
         ], [
+            'foto.required' => 'Adjunta una imagen de evidencia para registrar la devolución.',
             'foto.mimes' => 'La evidencia debe ser una fotografía en formato JPG o PNG.',
         ]);
 
@@ -896,7 +896,8 @@ class InventarioController extends Controller
 
             $recurso->update([
                 'estado'      => 'Inactivo',
-                'motivo_baja' => "{$validated['motivo']}: {$validated['descripcion']}",
+                'motivo_baja' => $validated['motivo'],
+                'detalle_baja' => $validated['descripcion'],
                 'fecha_baja'  => now(),
             ]);
 
@@ -1232,11 +1233,6 @@ class InventarioController extends Controller
         $foto = RecursoFoto::findOrFail($idFoto);
         $recurso = $foto->inventario;
 
-        // Validar que no se quede sin al menos 1 foto si el recurso sigue activo (Criterio 1 y 2)
-        if ($recurso->fotos()->count() <= 1) {
-            return /* Regresa a la pantalla anterior para continuar el proceso. */ back()->with('error', 'El recurso debe conservar al menos una fotografía.');
-        }
-
         // Eliminar del almacenamiento físico si existe
         $rutaRelativa = str_replace('storage/', '', $foto->ruta);
         Storage::disk('public')->delete($rutaRelativa);
@@ -1301,8 +1297,9 @@ class InventarioController extends Controller
             'fecha'         => ['required', 'date', new NotWeekendOrColombianHoliday()],
             'destino'       => 'nullable|string|max:255',
             'observacion'   => 'nullable|string|min:10|max:200',
-            'foto'          => 'nullable|image|mimes:jpeg,jpg,png|max:4096',
+            'foto'          => 'required|image|mimes:jpeg,jpg,png|max:4096',
         ], [
+            'foto.required' => 'Adjunta una imagen de evidencia para registrar el movimiento.',
             'foto.mimes' => 'La evidencia debe ser una fotografía en formato JPG o PNG.',
         ]);
 

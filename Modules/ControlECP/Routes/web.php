@@ -16,6 +16,7 @@ use Modules\ControlECP\Http\Controllers\AprendizCertificadoController;
 use Modules\ControlECP\Http\Controllers\InstructorInventarioController;
 use Modules\ControlECP\Http\Controllers\AcompanamientoInstructorController;
 use Modules\ControlECP\Http\Controllers\ControlECPController;
+use Modules\ControlECP\Http\Controllers\DisponibilidadCronogramaController;
 use Modules\ControlECP\Http\Controllers\ElementoController;
 use Modules\ControlECP\Http\Controllers\EncuestaController;
 use Modules\ControlECP\Http\Controllers\NotificacionController;
@@ -171,10 +172,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // --- Cronograma, asistencia y certificados ---
     Route::get('/control-ecp/administrador/cronograma', [CronogramaController::class, 'index'])
         ->name('controlecp.administrador.cronograma');
+    Route::post('/control-ecp/administrador/cronograma/disponibilidad', [DisponibilidadCronogramaController::class, 'store'])
+        ->name('controlecp.administrador.cronograma.disponibilidad.store');
+    Route::put('/control-ecp/administrador/cronograma/disponibilidad/{id}', [DisponibilidadCronogramaController::class, 'update'])
+        ->whereNumber('id')
+        ->name('controlecp.administrador.cronograma.disponibilidad.update');
+    Route::put('/control-ecp/administrador/cronograma/disponibilidad/{id}/estado', [DisponibilidadCronogramaController::class, 'cambiarEstado'])
+        ->whereNumber('id')
+        ->name('controlecp.administrador.cronograma.disponibilidad.estado');
     Route::get('/control-ecp/administrador/cronograma/eventos', [CronogramaController::class, 'getEventos'])
         ->name('controlecp.administrador.cronograma.eventos');
     Route::post('/control-ecp/administrador/cronograma/verificar-disponibilidad', [CronogramaController::class, 'verificarDisponibilidad'])
         ->name('controlecp.administrador.cronograma.verificar_disponibilidad');
+    Route::post('/control-ecp/administrador/cronograma/instructores-disponibles', [CronogramaController::class, 'instructoresDisponibles'])
+        ->name('controlecp.administrador.cronograma.instructores_disponibles');
     Route::post('/control-ecp/administrador/cronograma', [CronogramaController::class, 'store'])
         ->name('controlecp.administrador.cronograma.store');
     Route::get('/control-ecp/administrador/cronograma/{id}', [CronogramaController::class, 'show'])
@@ -209,16 +220,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('controlecp.administrador.certificados.certificar');
     Route::get('/control-ecp/administrador/certificados/{fichaId}/constancia', [CertificacionController::class, 'descargarConstancia'])
         ->name('controlecp.administrador.certificados.constancia');
+    Route::get('/control-ecp/administrador/certificados/{fichaId}/{momentoId}/constancia', [CertificacionController::class, 'descargarConstanciaMomento'])
+        ->whereNumber(['fichaId', 'momentoId'])
+        ->name('controlecp.administrador.certificados.momento.constancia');
 
     // --- Reportes consolidados HU-016 ---
     Route::get('/control-ecp/administrador/reportes/pdf', [ReporteController::class, 'exportarPdf'])
         ->name('controlecp.administrador.reportes.pdf');
+    Route::get('/control-ecp/administrador/reportes/excel', [ReporteController::class, 'exportarExcel'])
+        ->name('controlecp.administrador.reportes.excel');
     Route::get('/control-ecp/administrador/reportes', [ReporteController::class, 'index'])
         ->name('controlecp.administrador.reportes');
 
     // --- Gestión de Asesorías (Administrador) ---
     Route::prefix('control-ecp/administrador/asesorias')->name('controlecp.administrador.asesorias.')->group(function () {
         Route::get('/',                              [AsesoriaController::class, 'index'])                ->name('index');
+        Route::get('/historial',                     [AsesoriaController::class, 'historial'])            ->name('historial');
         Route::get('/instructores-disponibles',      [AsesoriaController::class, 'instructoresDisponibles'])->name('instructores-disponibles');
         Route::get('/reporte',                       [AsesoriaController::class, 'reporte'])              ->name('reporte');
         Route::post('/mi-disponibilidad',             [AsesoriaController::class, 'guardarDisponibilidad'])->name('mi-disponibilidad.guardar');
@@ -231,6 +248,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/categorias/{id}',               [AsesoriaController::class, 'updateCategoria'])      ->name('categorias.update');
         Route::put('/categorias/{id}/estado',        [AsesoriaController::class, 'toggleCategoriaEstado'])->name('categorias.estado');
         Route::put('/seguimiento/{id}',              [AsesoriaController::class, 'corregirSeguimiento'])  ->name('seguimiento.corregir');
+        Route::get('/{id}/evidencia',                [AsesoriaController::class, 'evidencia'])->whereNumber('id')->name('evidencia');
         Route::put('/solicitudes/{id}/aceptar', [InstructorAsesoriaController::class, 'aceptarSolicitudInstructor'])
             ->whereNumber('id')->name('solicitudes.aceptar');
         Route::put('/solicitudes/{id}/rechazar', [InstructorAsesoriaController::class, 'rechazarSolicitudInstructor'])
@@ -346,6 +364,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('controlecp.instructor.inicio');
     Route::get('/control-ecp/instructor/cronograma', [ControlECPController::class, 'cronogramaInstructor'])
         ->name('controlecp.instructor.cronograma');
+    Route::post('/control-ecp/instructor/cronograma/disponibilidad', [DisponibilidadCronogramaController::class, 'store'])
+        ->name('controlecp.instructor.cronograma.disponibilidad.store');
+    Route::put('/control-ecp/instructor/cronograma/disponibilidad/{id}', [DisponibilidadCronogramaController::class, 'update'])
+        ->whereNumber('id')
+        ->name('controlecp.instructor.cronograma.disponibilidad.update');
+    Route::put('/control-ecp/instructor/cronograma/disponibilidad/{id}/estado', [DisponibilidadCronogramaController::class, 'cambiarEstado'])
+        ->whereNumber('id')
+        ->name('controlecp.instructor.cronograma.disponibilidad.estado');
     Route::post('/control-ecp/instructor/cronograma/{id}/posponer', [ControlECPController::class, 'posponerCronogramaInstructor'])
         ->name('controlecp.instructor.cronograma.posponer');
     Route::get('/control-ecp/instructor/momentos', [ControlECPController::class, 'momentosInstructor'])
@@ -366,6 +392,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('controlecp.instructor.asistencia');
     Route::get('/control-ecp/instructor/asesorias', [InstructorAsesoriaController::class, 'indexInstructor'])
         ->name('controlecp.instructor.asesorias');
+    Route::get('/control-ecp/instructor/asesorias/historial', [InstructorAsesoriaController::class, 'historialInstructor'])
+        ->name('controlecp.instructor.asesorias.historial');
     Route::post('/control-ecp/instructor/asesorias/disponibilidad', [InstructorAsesoriaController::class, 'guardarDisponibilidad'])
         ->name('controlecp.instructor.asesorias.disponibilidad');
     Route::post('/control-ecp/instructor/asesorias/disponibilidad/franjas', [InstructorAsesoriaController::class, 'guardarFranjaDisponibilidad'])
@@ -394,6 +422,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('controlecp.instructor.asesorias.cancelar');
     Route::post('/control-ecp/instructor/asesorias/{id}/seguimiento', [InstructorAsesoriaController::class, 'guardarSeguimiento'])
         ->name('controlecp.instructor.asesorias.seguimiento');
+    Route::get('/control-ecp/instructor/asesorias/{id}/evidencia', [InstructorAsesoriaController::class, 'evidencia'])
+        ->whereNumber('id')->name('controlecp.instructor.asesorias.evidencia');
     Route::put('/control-ecp/instructor/asesorias/seguimientos/{seguimientoId}', [InstructorAsesoriaController::class, 'corregirSeguimiento'])
         ->name('controlecp.instructor.asesorias.seguimiento.corregir');
     Route::post('/control-ecp/instructor/asesorias/{id}/recursos', [InstructorAsesoriaController::class, 'agregarRecurso'])
@@ -404,6 +434,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('controlecp.instructor.certificados.certificar');
     Route::get('/control-ecp/instructor/certificados/{fichaId}/constancia', [InstructorCertificacionController::class, 'descargarConstancia'])
         ->name('controlecp.instructor.certificados.constancia');
+    Route::get('/control-ecp/instructor/certificados/{fichaId}/{momentoId}/constancia', [InstructorCertificacionController::class, 'descargarConstanciaMomento'])
+        ->whereNumber(['fichaId', 'momentoId'])
+        ->name('controlecp.instructor.certificados.momento.constancia');
     Route::get('/control-ecp/instructor/poe', [ControlECPController::class, 'poeInstructor'])
         ->name('controlecp.instructor.poe');
     Route::get('/control-ecp/instructor/reportes/pdf', [InstructorReporteController::class, 'exportarPdf'])
@@ -503,6 +536,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/control-ecp/aprendiz/mi-certificado/{fichaId}/descargar', [AprendizCertificadoController::class, 'descargar'])
         ->whereNumber('fichaId')
         ->name('controlecp.aprendiz.certificado.descargar');
+    Route::get('/control-ecp/aprendiz/mi-certificado/{fichaId}/{momentoId}/descargar', [AprendizCertificadoController::class, 'descargarMomento'])
+        ->whereNumber(['fichaId', 'momentoId'])
+        ->name('controlecp.aprendiz.certificado.descargar_momento');
     Route::get('/control-ecp/aprendiz/encuesta', [AprendizEncuestaController::class, 'index'])
         ->name('controlecp.aprendiz.encuesta');
     Route::get('/control-ecp/aprendiz/encuesta/compartida/{encuestaId}', [AprendizEncuestaController::class, 'showCompartida'])

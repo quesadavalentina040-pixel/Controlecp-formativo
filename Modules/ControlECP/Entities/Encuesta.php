@@ -11,7 +11,8 @@ class Encuesta extends Model
 {
     protected $table = 'encuestas';
     protected $primaryKey = 'id_encuesta';
-    public $timestamps = false;
+    public const CREATED_AT = 'fecha_creacion';
+    public const UPDATED_AT = 'updated_at';
 
     protected $fillable = [
         'id_usuario',
@@ -23,6 +24,7 @@ class Encuesta extends Model
 
     protected $casts = [
         'fecha_creacion' => 'datetime',
+        'updated_at' => 'datetime',
     ];
 
     /**
@@ -83,13 +85,13 @@ class Encuesta extends Model
      */
     public function tieneRespuestas(): bool
     {
-        $actividadesIds = $this->actividades()->pluck('id');
+        $actividadesIds = $this->actividades()->pluck('id_actividades');
         if ($actividadesIds->isEmpty()) {
             return false;
         }
 
         $cronogramasIds = DB::table('cronograma')
-            ->whereIn('id_actividad', $actividadesIds)
+            ->whereIn('id_actividades', $actividadesIds)
             ->pluck('id_cronograma');
 
         if ($cronogramasIds->isEmpty()) {
@@ -106,13 +108,13 @@ class Encuesta extends Model
      */
     public function totalRespuestas(): int
     {
-        $actividadesIds = $this->actividades()->pluck('id');
+        $actividadesIds = $this->actividades()->pluck('id_actividades');
         if ($actividadesIds->isEmpty()) {
             return 0;
         }
 
         $cronogramasIds = DB::table('cronograma')
-            ->whereIn('id_actividad', $actividadesIds)
+            ->whereIn('id_actividades', $actividadesIds)
             ->pluck('id_cronograma');
 
         if ($cronogramasIds->isEmpty()) {
@@ -153,13 +155,13 @@ class Encuesta extends Model
      */
     public function tieneProgramacionesPendientes(): bool
     {
-        $actividadesIds = $this->actividades()->pluck('id');
+        $actividadesIds = $this->actividades()->pluck('id_actividades');
         if ($actividadesIds->isEmpty()) {
             return false;
         }
 
         return DB::table('cronograma')
-            ->whereIn('id_actividad', $actividadesIds)
+            ->whereIn('id_actividades', $actividadesIds)
             ->where(function ($q) {
                 $q->whereIn('estado', ['Pendiente', 'En proceso'])
                   ->orWhere(function ($sub) {
@@ -175,13 +177,13 @@ class Encuesta extends Model
      */
     public function nombresActividadesConProgramacionesPendientes()
     {
-        $actividadesIds = $this->actividades()->pluck('id');
+        $actividadesIds = $this->actividades()->pluck('id_actividades');
         if ($actividadesIds->isEmpty()) {
             return collect();
         }
 
         $pendientesIds = DB::table('cronograma')
-            ->whereIn('id_actividad', $actividadesIds)
+            ->whereIn('id_actividades', $actividadesIds)
             ->where(function ($q) {
                 $q->whereIn('estado', ['Pendiente', 'En proceso'])
                   ->orWhere(function ($sub) {
@@ -189,9 +191,9 @@ class Encuesta extends Model
                           ->whereNotIn('estado', ['Finalizada', 'Cancelada']);
                   });
             })
-            ->pluck('id_actividad')
+            ->pluck('id_actividades')
             ->unique();
 
-        return $this->actividades()->whereIn('id', $pendientesIds)->pluck('nombre');
+        return $this->actividades()->whereIn('id_actividades', $pendientesIds)->pluck('nombre');
     }
 }

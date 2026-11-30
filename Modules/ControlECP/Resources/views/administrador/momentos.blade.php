@@ -57,7 +57,7 @@
 
     /* ── Actividad item en el listado del modal ── */
     .act-list-item {
-        border-left: 4px solid #e0ece4;
+        border-left: 4px solid var(--ecp-green);
         background: #f8faf9;
         border-radius: 8px;
         padding: .55rem .85rem;
@@ -69,14 +69,13 @@
         border-left-color: var(--ecp-green);
     }
     .act-list-item.inactiva {
-        opacity: .6;
         background: #f5f5f5;
-        border-left-color: #ccc;
+        border-left-color: #dc3545;
     }
 
     /* ── Badge estado ── */
     .badge-activo   { background: #e8f8e8; color: #1e7000; border: 1px solid #c2eec2; }
-    .badge-inactivo { background: #f5f5f5; color: #666;    border: 1px solid #ddd; }
+    .badge-inactivo { background: #fff0f0; color: #b42332; border: 1px solid #f3c7c7; }
 
     /* ── Colores del formulario ── */
     .color-swatch {
@@ -715,10 +714,10 @@
                                 </div>
                                 <div class="d-flex flex-column align-items-end gap-1 flex-shrink-0">
                                     <span class="badge rounded-pill" style="font-size:.68rem;
-                                          background: ${a.estado==='Activo'?'#e8f8e8':'#f5f5f5'};
-                                          color: ${a.estado==='Activo'?'#1e7000':'#666'};
-                                          border: 1px solid ${a.estado==='Activo'?'#c2eec2':'#ddd'};">
-                                        ${a.estado === 'Activo' ? '<i class="fas fa-circle-check me-1"></i>' : '<i class="fas fa-ban me-1"></i>'}
+                                          background: ${a.estado === 'Activo' ? '#e8f8e8' : a.estado === 'Inactivo' ? '#fff0f0' : '#e8f0fe'};
+                                          color: ${a.estado === 'Activo' ? '#1e7000' : a.estado === 'Inactivo' ? '#b42332' : '#3949ab'};
+                                          border: 1px solid ${a.estado === 'Activo' ? '#c2eec2' : a.estado === 'Inactivo' ? '#f3c7c7' : '#c5cae9'};">
+                                        ${a.estado === 'Activo' ? '<i class="fas fa-circle-check me-1"></i>' : a.estado === 'Inactivo' ? '<i class="fas fa-ban me-1"></i>' : '<i class="fas fa-flag-checkered me-1"></i>'}
                                         ${escaparHtml(a.estado)}
                                     </span>
                                 </div>

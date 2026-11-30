@@ -83,27 +83,22 @@ class ActividadController extends Controller
 
         // HU2 — Validar campos obligatorios
         $request->validate([
-            'momento_id'  => 'required|exists:controlecp_momentos,id',
+            'id_momentos'  => 'required|exists:momentos,id_momentos',
             'nombre'      => 'required|string|max:200',
-            'descripcion' => 'nullable|string|min:10|max:200',
             'objetivo'    => 'required|string|min:10|max:200',
-            'duracion'    => 'required|string|max:30',
-            'duracion_min'=> 'required|integer|min:15',
         ], [
-            'momento_id.required'  => 'Debes seleccionar un momento.',
+            'id_momentos.required'  => 'Debes seleccionar un momento.',
             'nombre.required'      => 'El nombre de la actividad es obligatorio.',
             'objetivo.required'    => 'El objetivo pedagógico es obligatorio.',
             'objetivo.min'         => 'El objetivo pedagógico debe tener al menos 10 caracteres.',
-            'duracion.required'    => 'La duración es obligatoria.',
-            'duracion_min.required'=> 'La duración en minutos es obligatoria.',
         ]);
 
-        if (!Momento::whereKey($request->momento_id)->where('estado', 'Activo')->exists()) {
+        if (!Momento::whereKey($request->id_momentos)->where('estado', 'Activo')->exists()) {
             return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json(['success' => false, 'message' => 'Debes seleccionar un momento activo.'], 422);
         }
 
         // HU2 — Nombre no repetido en el mismo momento
-        $existe = ActividadEcp::where('momento_id', $request->momento_id)
+        $existe = ActividadEcp::where('id_momentos', $request->id_momentos)
             ->whereRaw('LOWER(TRIM(nombre)) = ?', [mb_strtolower(trim($request->nombre))])
             ->exists();
         if ($existe) {
@@ -115,19 +110,15 @@ class ActividadController extends Controller
         }
 
         // Número de orden automático dentro del momento
-        $maxNumero = ActividadEcp::where('momento_id', $request->momento_id)->count();
+        $maxNumero = ActividadEcp::where('id_momentos', $request->id_momentos)->count();
         $numero    = str_pad($maxNumero + 1, 2, '0', STR_PAD_LEFT);
 
         // HU1 — Registrar con estado Activo
         $actividad = ActividadEcp::create([
-            'momento_id'       => $request->momento_id,
+            'id_momentos'       => $request->id_momentos,
             'numero'           => $numero,
             'nombre'           => trim($request->nombre),
-            'descripcion'      => trim($request->descripcion ?? ''),
             'objetivo'         => trim($request->objetivo),
-            'duracion'         => $request->duracion,
-            'duracion_min'     => (int) $request->duracion_min,
-            'metodologia'      => trim($request->metodologia ?? ''),
             'estado'           => 'Activo',
             'tiene_asistencia' => true,
             'id_encuesta'      => null,
@@ -156,26 +147,23 @@ class ActividadController extends Controller
 
         $request->validate([
             'nombre'      => 'required|string|max:200',
-            'descripcion' => 'nullable|string|min:10|max:200',
             'objetivo'    => 'required|string|min:10|max:200',
-            'duracion'    => 'required|string|max:30',
-            'duracion_min'=> 'required|integer|min:15',
-            'momento_id'  => 'required|exists:controlecp_momentos,id',
+            'id_momentos'  => 'required|exists:momentos,id_momentos',
         ], [
             'nombre.required'  => 'El nombre de la actividad es obligatorio.',
             'objetivo.required'=> 'El objetivo pedagógico es obligatorio.',
             'objetivo.min'     => 'El objetivo pedagógico debe tener al menos 10 caracteres.',
         ]);
 
-        $momentoId = (int) $request->momento_id;
+        $momentoId = (int) $request->id_momentos;
         if (!Momento::whereKey($momentoId)->where('estado', 'Activo')->exists()) {
             return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json(['success' => false, 'message' => 'Debes seleccionar un momento activo.'], 422);
         }
 
         // HU2 — Nombre no repetido en el mismo momento (excluye la propia actividad)
-        $existe = ActividadEcp::where('momento_id', $momentoId)
+        $existe = ActividadEcp::where('id_momentos', $momentoId)
             ->whereRaw('LOWER(TRIM(nombre)) = ?', [mb_strtolower(trim($request->nombre))])
-            ->where('id', '!=', $id)
+            ->where('id_actividades', '!=', $id)
             ->exists();
         if ($existe) {
             return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json([
@@ -186,17 +174,9 @@ class ActividadController extends Controller
         }
 
         $actividad->update([
-            'momento_id'       => $momentoId,
+            'id_momentos'       => $momentoId,
             'nombre'           => trim($request->nombre),
-            'descripcion'      => $request->has('descripcion')
-                ? trim($request->descripcion)
-                : $actividad->descripcion,
             'objetivo'         => trim($request->objetivo),
-            'duracion'         => $request->duracion,
-            'duracion_min'     => (int) $request->duracion_min,
-            'metodologia'      => $request->has('metodologia')
-                ? trim($request->metodologia)
-                : $actividad->metodologia,
             'tiene_asistencia' => true,
             'id_encuesta'      => $actividad->id_encuesta,
             'tiene_evidencia'  => true,
@@ -248,13 +228,13 @@ class ActividadController extends Controller
         }
 
         $actividad = ActividadEcp::with('momento')->findOrFail($id);
-        $nuevoMomentoId = $request->input('momento_id');
+        $nuevoMomentoId = $request->input('id_momentos');
 
         $nuevoMomento = Momento::whereKey($nuevoMomentoId)
             ->where('estado', 'Activo')
             ->firstOrFail();
 
-        if ($actividad->momento_id == $nuevoMomentoId) {
+        if ($actividad->id_momentos == $nuevoMomentoId) {
             return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json([
                 'success' => false,
                 'message' => 'La actividad ya pertenece a ese momento.',
@@ -262,12 +242,12 @@ class ActividadController extends Controller
         }
 
         // Recalcular número de orden en el nuevo momento
-        $maxNumero = ActividadEcp::where('momento_id', $nuevoMomentoId)->count();
+        $maxNumero = ActividadEcp::where('id_momentos', $nuevoMomentoId)->count();
         $numero    = str_pad($maxNumero + 1, 2, '0', STR_PAD_LEFT);
 
         $momentoAnterior = $actividad->momento->nombre;
         $actividad->update([
-            'momento_id' => $nuevoMomentoId,
+            'id_momentos' => $nuevoMomentoId,
             'numero'     => $numero,
         ]);
 
@@ -287,7 +267,7 @@ class ActividadController extends Controller
 
         return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json([
             'success'          => true,
-            'actividad_id'     => $actividad->id,
+            'id_actividades'     => $actividad->id,
             'actividad_nombre' => $actividad->nombre,
             'momento'          => $actividad->momento?->nombre,
             'estado'           => $actividad->estado,
@@ -300,7 +280,7 @@ class ActividadController extends Controller
                 ],
                 'encuesta' => [
                     'activo'       => !is_null($actividad->id_encuesta),
-                    'encuesta_id'  => $actividad->id_encuesta,
+                    'id_encuesta'  => $actividad->id_encuesta,
                     'encuesta'     => $actividad->encuesta?->titulo ?? $actividad->encuesta?->nombre,
                     'descripcion'  => 'Encuesta del repositorio asociada a esta actividad.',
                     'icono'        => 'fa-clipboard-question',
@@ -338,7 +318,7 @@ class ActividadController extends Controller
 
         // HU11 — No desactivar si tiene sesiones pendientes o en proceso.
         $programacionesPendientes = DB::table('cronograma')
-            ->where('id_actividad', $id)
+            ->where('id_actividades', $id)
             ->whereIn('estado', ['Pendiente', 'En proceso'])
             ->count();
         if ($programacionesPendientes > 0) {
@@ -409,7 +389,7 @@ class ActividadController extends Controller
                 && Schema::hasColumn('asistencias', 'id_cronograma')
                 && DB::table('asistencias')
                     ->join('cronograma', 'cronograma.id_cronograma', '=', 'asistencias.id_cronograma')
-                    ->where('cronograma.id_actividad', $id)
+                    ->where('cronograma.id_actividades', $id)
                     ->exists();
             if (!$tieneAsistencia) {
                 return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json([
@@ -482,9 +462,9 @@ class ActividadController extends Controller
             );
 
             $evidencia = EvidenciaEcp::create([
-                'actividad_id'   => $actividad->id,
-                'course_id'      => $request->course_id,
-                'user_id'        => $usuario->id,
+                'id_actividades'   => $actividad->id,
+                'id_courses'      => $request->course_id,
+                'id_users'        => $usuario->id,
                 'tipo'           => 'foto',
                 'origen'         => 'actividad',
                 'archivo'        => $path,
@@ -503,9 +483,9 @@ class ActividadController extends Controller
             ]);
 
             $evidencia = EvidenciaEcp::create([
-                'actividad_id'   => $actividad->id,
-                'course_id'      => $request->course_id,
-                'user_id'        => $usuario->id,
+                'id_actividades'   => $actividad->id,
+                'id_courses'      => $request->course_id,
+                'id_users'        => $usuario->id,
                 'tipo'           => 'video',
                 'origen'         => 'actividad',
                 'enlace'         => $request->enlace,
@@ -546,7 +526,7 @@ class ActividadController extends Controller
         $actividad = ActividadEcp::with('momento')->findOrFail($id);
 
         $evidencias = EvidenciaEcp::with(['ficha.program', 'registradoPor.person'])
-            ->where('actividad_id', $id)
+            ->where('id_actividades', $id)
             ->orderByDesc('fecha_registro')
             ->get()
             ->map(fn($e) => [
@@ -561,7 +541,7 @@ class ActividadController extends Controller
 
         return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json([
             'success'            => true,
-            'actividad_id'       => $actividad->id,
+            'id_actividades'       => $actividad->id,
             'actividad_nombre'   => $actividad->nombre,
             'total_evidencias'   => $evidencias->count(),
             'evidencias'         => $evidencias,
@@ -577,7 +557,7 @@ class ActividadController extends Controller
         $actividad = ActividadEcp::with('momento')->findOrFail($id);
 
         $calificaciones = CalificacionEcp::with(['aprendiz.person', 'ficha.program'])
-            ->where('actividad_id', $id)
+            ->where('id_actividades', $id)
             ->orderByDesc('created_at')
             ->get();
 
@@ -596,7 +576,7 @@ class ActividadController extends Controller
 
         return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json([
             'success'          => true,
-            'actividad_id'     => $actividad->id,
+            'id_actividades'     => $actividad->id,
             'actividad_nombre' => $actividad->nombre,
             'total'            => $calificaciones->count(),
             'promedio'         => round($promedio, 1),
@@ -622,17 +602,13 @@ class ActividadController extends Controller
             'id'               => $a->id,
             'numero'           => $a->numero,
             'nombre'           => $a->nombre,
-            'descripcion'      => $a->descripcion,
             'objetivo'         => $a->objetivo,
-            'duracion'         => $a->duracion,
-            'duracion_min'     => $a->duracion_min,
-            'metodologia'      => $a->metodologia,
             'estado'           => $a->estado,
             'tiene_asistencia' => $a->tiene_asistencia,
-            'encuesta_id'      => $a->id_encuesta,
+            'id_encuesta'      => $a->id_encuesta,
             'encuesta'         => $a->encuesta?->titulo ?? $a->encuesta?->nombre,
             'tiene_evidencia'  => $a->tiene_evidencia,
-            'momento_id'       => $a->momento_id,
+            'id_momentos'       => $a->id_momentos,
             'momento_nombre'   => $a->momento?->nombre,
             'momento_color'    => $a->momento?->color,
             'momento_icono'    => $a->momento?->icono,

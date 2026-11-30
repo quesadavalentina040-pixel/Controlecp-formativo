@@ -554,7 +554,7 @@
                                         <img src="{{ asset($foto->ruta) }}" alt="{{ $recurso->nombre }}" class="rounded-3 shadow-sm border" style="width: 44px; height: 44px; object-fit: cover;">
                                     @else
                                         <div class="rounded-3 bg-light d-flex align-items-center justify-content-center text-muted border" style="width: 44px; height: 44px;">
-                                            <i class="fas fa-box text-secondary"></i>
+                                            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white" style="width:18px;height:18px;font-size:10px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>
                                         </div>
                                     @endif
                                 </td>
@@ -592,6 +592,9 @@
                                         <div class="small fw-semibold text-danger">
                                             <i class="fas fa-ban me-1"></i>{{ $recurso->motivo_baja ?: 'Inactivado' }}
                                         </div>
+                                        @if($recurso->detalle_baja)
+                                            <div class="small text-muted mt-1">{{ $recurso->detalle_baja }}</div>
+                                        @endif
                                     </td>
 
                                     <!-- HU 18: Fecha de baja -->
@@ -795,14 +798,16 @@
                 <textarea name="observaciones" id="drawerObs" rows="2" class="form-control rounded-3" placeholder="Observaciones adicionales"></textarea>
             </div>
             <div class="mb-4">
-                <label class="form-label small fw-semibold text-dark">Fotografías (JPG o PNG) <span class="text-danger">*</span></label>
+                <label class="form-label small fw-semibold text-dark">Fotografías (JPG o PNG) <span class="text-muted fw-normal">(opcional)</span></label>
                 <div class="drag-drop-box" id="dropAreaDrawer" onclick="document.getElementById('fotosDrawerInput').click()">
                     <i class="fas fa-cloud-arrow-up fa-2x mb-1" style="color: #39A900;"></i>
-                    <div class="small fw-semibold text-dark">Haz clic para subir una imagen o arrástrala aquí</div>
+                    <div class="small fw-semibold text-dark">Si quieres, sube una imagen o arrástrala aquí</div>
                     <div class="text-muted" style="font-size: 0.72rem;">Formatos: JPG o PNG (máx. 5MB)</div>
-                    <input type="file" name="fotos[]" id="fotosDrawerInput" class="d-none" multiple accept="image/jpeg,image/png" required onchange="previewDrawerFotos(this.files)">
+                    <input type="file" name="fotos[]" id="fotosDrawerInput" class="d-none" multiple accept="image/jpeg,image/png" onchange="previewDrawerFotos(this.files)">
                 </div>
-                <div id="previewDrawerContainer" class="row g-2 mt-2"></div>
+                <div id="previewDrawerContainer" class="row g-2 mt-2">
+                    <div class="col-12 text-center small text-muted"><span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white me-1" style="width:18px;height:18px;font-size:10px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>Sin imagen; se mostrará una paloma.</div>
+                </div>
             </div>
             <div class="d-flex justify-content-end gap-2 pt-3 border-top">
                 <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="offcanvas">Cancelar</button>
@@ -828,7 +833,10 @@
                 <div class="row g-4">
                     <div class="col-12 col-lg-5">
                         <div class="card border-0 shadow-sm p-3 rounded-4 bg-light">
-                            <img src="" id="detFotoPrincipal" class="recurso-detalle-img mb-3 shadow-sm">
+                            <img src="" id="detFotoPrincipal" class="recurso-detalle-img mb-3 shadow-sm d-none">
+                            <div id="detFotoSinImagen" class="recurso-detalle-img mb-3 bg-white d-flex align-items-center justify-content-center text-success border rounded-3 d-none">
+                                <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white" style="width:72px;height:72px;font-size:40px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>
+                            </div>
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h4 class="h5 fw-bold mb-0 text-dark" id="detNombre">Cargando...</h4>
                                 <span class="badge rounded-pill px-3 py-2 small" id="detBadgeSemaforo">Disponible</span>
@@ -1291,7 +1299,7 @@
                         <div class="mb-3">
                             <label for="adminFotoEntrega" class="form-label small fw-semibold">Foto de evidencia <span class="text-danger">*</span></label>
                             <input id="adminFotoEntrega" type="file" name="foto" class="form-control rounded-3"
-                                   accept="image/jpeg,image/png">
+                                   accept="image/jpeg,image/png" required>
                             <div class="form-text">JPG o PNG, máximo 4 MB.</div>
                         </div>
                         <div class="mb-3">
@@ -1354,8 +1362,8 @@
                         <textarea name="observacion" id="movObservacion" class="form-control rounded-3" rows="2" placeholder="Observaciones del movimiento"></textarea>
                     </div>
                     <div class="mb-3">
-                        <label for="movFoto" class="form-label small fw-semibold text-dark">Adjuntar foto <span class="text-muted fw-normal">(opcional)</span></label>
-                        <input type="file" name="foto" id="movFoto" class="form-control rounded-3" accept="image/jpeg,image/png">
+                        <label for="movFoto" class="form-label small fw-semibold text-dark">Adjuntar foto de evidencia <span class="text-danger">*</span></label>
+                        <input type="file" name="foto" id="movFoto" class="form-control rounded-3" accept="image/jpeg,image/png" required>
                     </div>
                     <div class="alert alert-warning py-2 small mb-0 d-flex align-items-center gap-2" data-system-alert-ignore>
                         <i class="fas fa-triangle-exclamation text-danger"></i>
@@ -1578,11 +1586,14 @@ function abrirDetalleModal(id) {
             document.getElementById('detObservacion').innerText = data.observaciones || 'Sin observaciones adicionales.';
 
             const imgEl = document.getElementById('detFotoPrincipal');
+            const imgFallback = document.getElementById('detFotoSinImagen');
             if (data.fotos.length > 0) {
                 imgEl.src = data.fotos[0].ruta;
                 imgEl.classList.remove('d-none');
+                imgFallback.classList.add('d-none');
             } else {
                 imgEl.classList.add('d-none');
+                imgFallback.classList.remove('d-none');
             }
 
             const semBadge = document.getElementById('detBadgeSemaforo');
@@ -1691,7 +1702,10 @@ function editarCategoriaModal(id, nombre, estado) {
 function previewDrawerFotos(files) {
     const cont = document.getElementById('previewDrawerContainer');
     cont.innerHTML = '';
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0) {
+        cont.innerHTML = '<div class="col-12 text-center small text-muted"><span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white me-1" style="width:18px;height:18px;font-size:10px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>Sin imagen; se mostrará una paloma.</div>';
+        return;
+    }
     Array.from(files).forEach((file, idx) => {
         const reader = new FileReader();
         reader.onload = function(e) {

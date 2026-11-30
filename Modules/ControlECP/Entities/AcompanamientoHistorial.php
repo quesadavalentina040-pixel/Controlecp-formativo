@@ -8,12 +8,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AcompanamientoHistorial extends Model
 {
-    protected $table = 'controlecp_acompanamiento_historial';
+    protected $table = 'acompanamiento_historial';
+    protected $primaryKey = 'id_acompanamiento_historial';
+
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
 
     protected $fillable = [
-        'acompanamiento_id',
-        'sesion_id',
-        'usuario_id',
+        'id_acompanamientos',
+        'id_acompanamiento_sesiones',
+        'id_users',
         'accion',
         'motivo',
         'datos',
@@ -25,16 +31,16 @@ class AcompanamientoHistorial extends Model
 
     public function acompanamiento(): BelongsTo
     {
-        return $this->belongsTo(AcompanamientoPedagogico::class, 'acompanamiento_id');
+        return $this->belongsTo(AcompanamientoPedagogico::class, 'id_acompanamientos', 'id_acompanamientos');
     }
 
     public function sesion(): BelongsTo
     {
-        return $this->belongsTo(AcompanamientoSesion::class, 'sesion_id');
+        return $this->belongsTo(AcompanamientoSesion::class, 'id_acompanamiento_sesiones', 'id_acompanamiento_sesiones');
     }
 
     public function usuario(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'usuario_id');
+        return $this->belongsTo(User::class, 'id_users');
     }
 }

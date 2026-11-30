@@ -273,8 +273,8 @@
     <div class="certificacion-filtros-card mb-4 no-imprimir">
             <form method="GET" action="{{ route('controlecp.administrador.certificados') }}" class="certificacion-filtros">
                 <div class="certificacion-filtro-campo"><label for="filtroFicha">Ficha</label><input id="filtroFicha" name="ficha" value="{{ request('ficha') }}" list="fichasCertificacion" placeholder="Número de ficha"><datalist id="fichasCertificacion">@foreach($fichas as $ficha)<option value="{{ $ficha->code }}">@endforeach</datalist></div>
-                <div class="certificacion-filtro-campo"><label for="filtroMomento">Momento</label><select id="filtroMomento" name="momento_id"><option value="">Todos</option>@foreach($momentos as $momento)<option value="{{ $momento->id }}" @selected(request('momento_id') == $momento->id)>{{ $momento->nombre }}</option>@endforeach</select></div>
-                <div class="certificacion-filtro-campo"><label for="filtroResponsable">Responsable</label><select id="filtroResponsable" name="responsable_id"><option value="">Todos</option>@foreach($responsables as $responsable)<option value="{{ $responsable->id }}" @selected(request('responsable_id') == $responsable->id)>{{ $responsable->nickname ?: $responsable->name }}</option>@endforeach</select></div>
+                <div class="certificacion-filtro-campo"><label for="filtroMomento">Momento</label><select id="filtroMomento" name="id_momentos"><option value="">Todos</option>@foreach($momentos as $momento)<option value="{{ $momento->id_momentos }}" @selected(request('id_momentos') == $momento->id_momentos)>{{ $momento->nombre }}</option>@endforeach</select></div>
+                <div class="certificacion-filtro-campo"><label for="filtroResponsable">Responsable</label><select id="filtroResponsable" name="id_users_responsable"><option value="">Todos</option>@foreach($responsables as $responsable)<option value="{{ $responsable->id }}" @selected(request('id_users_responsable') == $responsable->id)>{{ $responsable->nickname ?: $responsable->name }}</option>@endforeach</select></div>
                 <div class="certificacion-filtro-campo"><label for="filtroEstado">Estado</label><select id="filtroEstado" name="estado"><option value="">Todos</option>@foreach(['Pendiente de certificar','Certificada','En progreso'] as $estado)<option value="{{ $estado }}" @selected(request('estado') === $estado)>{{ $estado }}</option>@endforeach</select></div>
                 <div class="certificacion-filtro-campo"><label for="fechaDesde">Desde</label><input id="fechaDesde" type="date" name="fecha_desde" value="{{ request('fecha_desde') }}"></div>
                 <div class="certificacion-filtro-campo"><label for="fechaHasta">Hasta</label><input id="fechaHasta" type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}"></div>
@@ -284,12 +284,6 @@
                 </div>
             </form>
     </div>
-
-    @if($momentos->count() < 3)
-        <div class="alert alert-info">
-            Hay {{ $momentos->count() }} momentos configurados. Cuando agregues el tercero, aparecerá aquí y deberá certificarse después de los anteriores. La constancia PDF se habilitará al completar los tres momentos.
-        </div>
-    @endif
 
     @if(request()->boolean('reporte'))
         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -305,11 +299,11 @@
         @foreach($momentos as $momentoTab)
             <li class="nav-item" role="presentation">
                 <button class="nav-link {{ $loop->first ? 'active' : '' }} rounded-pill px-4"
-                        id="tab-admin-momento-{{ $momentoTab->id }}"
+                        id="tab-admin-momento-{{ $momentoTab->id_momentos }}"
                         data-bs-toggle="pill"
-                        data-bs-target="#contenido-admin-momento-{{ $momentoTab->id }}"
+                        data-bs-target="#contenido-admin-momento-{{ $momentoTab->id_momentos }}"
                         type="button" role="tab"
-                        aria-controls="contenido-admin-momento-{{ $momentoTab->id }}"
+                        aria-controls="contenido-admin-momento-{{ $momentoTab->id_momentos }}"
                         aria-selected="{{ $loop->first ? 'true' : 'false' }}">
                     Momento {{ $momentoTab->orden }}
                 </button>
@@ -320,9 +314,9 @@
     <div class="tab-content certificacion-momento-tab-content" id="certificadosAdminMomentosContenido">
         @foreach($momentos as $momentoTabla)
             <div class="tab-pane fade {{ $loop->first ? 'show active' : '' }}"
-                 id="contenido-admin-momento-{{ $momentoTabla->id }}"
+                 id="contenido-admin-momento-{{ $momentoTabla->id_momentos }}"
                  role="tabpanel"
-                 aria-labelledby="tab-admin-momento-{{ $momentoTabla->id }}">
+                 aria-labelledby="tab-admin-momento-{{ $momentoTabla->id_momentos }}">
                 <section class="card border-0 shadow-sm rounded-4 mb-4">
                     <div class="card-header border-0 bg-white p-4">
                         <h5 class="fw-bold mb-0">Momento {{ $momentoTabla->orden }} · {{ $momentoTabla->nombre }}</h5>
@@ -335,7 +329,7 @@
                             <tbody>
                             @forelse($registros as $fila)
                                 @php
-                                    $momentoFila = $fila['momentos']->firstWhere('momento_id', $momentoTabla->id);
+                                    $momentoFila = $fila['momentos']->firstWhere('id_momentos', $momentoTabla->id_momentos);
                                     $responsablesMomento = $momentoFila['certificaciones']->map(
                                         fn ($certificacion) => $certificacion->nickname . ' (' . ($certificacion->responsable_tipo === 'instructor' ? 'Instructor' : 'Administrador') . ')'
                                     )->unique()->implode(', ');
@@ -353,21 +347,18 @@
                                     <td>{{ $responsablesMomento ?: '—' }}</td>
                                     <td>
                                         <span class="certificacion-estado certificacion-estado--{{ $estadoClase }}">{{ $momentoFila['estado'] }}</span>
-                                        @if($momentoFila['bloqueado_por_secuencia'])
-                                            <div class="small text-muted mt-1">Primero certifica el momento anterior.</div>
-                                        @endif
                                     </td>
                                     <td class="text-end no-imprimir">
                                         <div class="certificacion-row-actions">
-                                            <button type="button" class="btn certificacion-row-action certificacion-row-action--view" data-bs-toggle="modal" data-bs-target="#detalleFicha{{ $fila['course_id'] }}" title="Ver progreso" aria-label="Ver progreso"><i class="fas fa-eye"></i></button>
+                                            <button type="button" class="btn certificacion-row-action certificacion-row-action--view" data-bs-toggle="modal" data-bs-target="#detalleFicha{{ $fila['course_id'] }}-{{ $momentoFila['id_momentos'] }}" title="Ver progreso del momento" aria-label="Ver progreso del momento {{ $momentoFila['momento'] }}"><i class="fas fa-eye"></i></button>
                                             <button type="button" class="btn certificacion-row-action certificacion-row-action--history" data-bs-toggle="modal" data-bs-target="#historialFicha{{ $fila['course_id'] }}" title="Historial" aria-label="Historial"><i class="fas fa-clock-rotate-left"></i></button>
                                             @if($momentoFila['puede_certificar'])
-                                                <form method="POST" action="{{ route('controlecp.administrador.certificados.certificar', [$fila['course_id'], $momentoFila['momento_id']]) }}" class="d-inline" onsubmit="return confirm('¿Confirmas certificar el momento {{ $momentoFila['momento'] }}?')">
+                                                <form method="POST" action="{{ route('controlecp.administrador.certificados.certificar', [$fila['course_id'], $momentoFila['id_momentos']]) }}" class="d-inline" onsubmit="return confirm('¿Confirmas certificar el momento {{ $momentoFila['momento'] }}?')">
                                                     @csrf<button class="btn certificacion-row-action certificacion-row-action--certify" title="Certificar {{ $momentoFila['momento'] }}" aria-label="Certificar {{ $momentoFila['momento'] }}"><i class="fas fa-certificate" aria-hidden="true"></i></button>
                                                 </form>
                                             @endif
-                                            @if($fila['certificado_completo'] && $momentoTabla->id === $momentos->last()->id)
-                                                <a class="btn certificacion-row-action certificacion-row-action--certify" href="{{ route('controlecp.administrador.certificados.constancia', $fila['course_id']) }}" title="Descargar constancia PDF" aria-label="Descargar constancia PDF"><i class="fas fa-file-pdf" aria-hidden="true"></i></a>
+                                            @if($momentoFila['certificaciones']->isNotEmpty())
+                                                <a class="btn certificacion-row-action certificacion-row-action--certify" href="{{ route('controlecp.administrador.certificados.momento.constancia', [$fila['course_id'], $momentoFila['id_momentos']]) }}" title="Descargar comprobante del momento" aria-label="Descargar comprobante del momento"><i class="fas fa-file-pdf" aria-hidden="true"></i></a>
                                             @endif
                                         </div>
                                     </td>
@@ -384,23 +375,23 @@
     </div>
 
     @foreach($registros as $fila)
-            <div class="modal fade no-imprimir" id="detalleFicha{{ $fila['course_id'] }}" tabindex="-1" aria-hidden="true">
+        @foreach($fila['momentos'] as $momentoFila)
+            <div class="modal fade no-imprimir" id="detalleFicha{{ $fila['course_id'] }}-{{ $momentoFila['id_momentos'] }}" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
-                    <div class="modal-header"><h5 class="modal-title">Progreso · Ficha {{ $fila['ficha'] }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-header"><h5 class="modal-title">Progreso · Ficha {{ $fila['ficha'] }} · Momento {{ $momentoFila['momento'] }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                     <div class="modal-body">
-                        <p><strong>Programa:</strong> {{ $fila['programa'] }} · <strong>Avance general:</strong> {{ $fila['completadas'] }}/{{ $fila['total'] }} ({{ $fila['porcentaje'] }}%)</p>
-                        @foreach($fila['momentos'] as $momentoFila)
-                            <hr>
-                            <h6 class="fw-bold">{{ $momentoFila['momento'] }} · {{ $momentoFila['estado'] }}</h6>
-                            <p class="small text-muted">{{ $momentoFila['completadas'] }}/{{ $momentoFila['total'] }} actividades ({{ $momentoFila['porcentaje'] }}%)</p>
-                            <h6 class="text-success">Actividades finalizadas</h6>
-                            <ul>@forelse($momentoFila['finalizadas'] as $actividad)<li>{{ $actividad->numero }} - {{ $actividad->nombre }}</li>@empty<li>No hay actividades finalizadas.</li>@endforelse</ul>
-                            <h6 class="text-warning">Actividades pendientes</h6>
-                            <ul>@forelse($momentoFila['pendientes'] as $actividad)<li>{{ $actividad->numero }} - {{ $actividad->nombre }}</li>@empty<li>No hay actividades pendientes.</li>@endforelse</ul>
-                        @endforeach
+                        <p><strong>Programa:</strong> {{ $fila['programa'] }}</p>
+                        <h6 class="fw-bold">{{ $momentoFila['estado'] }}</h6>
+                        <p class="small text-muted">{{ $momentoFila['completadas'] }}/{{ $momentoFila['total'] }} actividades ({{ $momentoFila['porcentaje'] }}%)</p>
+                        <div class="certificacion-progreso mb-3"><span style="width:{{ $momentoFila['porcentaje'] }}%"></span></div>
+                        <h6 class="text-success">Actividades finalizadas</h6>
+                        <ul>@forelse($momentoFila['finalizadas'] as $actividad)<li>{{ $actividad->numero }} - {{ $actividad->nombre }}</li>@empty<li>No hay actividades finalizadas.</li>@endforelse</ul>
+                        <h6 class="text-warning">Actividades pendientes</h6>
+                        <ul>@forelse($momentoFila['pendientes'] as $actividad)<li>{{ $actividad->numero }} - {{ $actividad->nombre }}</li>@empty<li>No hay actividades pendientes.</li>@endforelse</ul>
                     </div>
                 </div></div>
             </div>
+        @endforeach
             <div class="modal fade no-imprimir" id="historialFicha{{ $fila['course_id'] }}" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-lg"><div class="modal-content">
                     <div class="modal-header"><h5 class="modal-title">Historial · Ficha {{ $fila['ficha'] }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>

@@ -27,6 +27,7 @@ class Inventario extends Model
         'observaciones',
         'estado',
         'motivo_baja',
+        'detalle_baja',
         'fecha_baja',
     ];
 

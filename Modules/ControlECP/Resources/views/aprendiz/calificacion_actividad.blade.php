@@ -288,13 +288,13 @@
                             <p class="text-muted mb-3">Comparte cómo fue tu experiencia en esta actividad.</p>
                             <form method="POST" action="{{ route('controlecp.aprendiz.calificacion_actividad.store', $cronograma->id_cronograma) }}">
                                 @csrf
-                                <input type="hidden" name="cronograma_id" value="{{ $cronograma->id_cronograma }}">
+                                <input type="hidden" name="id_cronograma" value="{{ $cronograma->id_cronograma }}">
                                 <fieldset class="mb-3">
                                     <legend class="form-label fw-semibold mb-2">Tu calificación <span class="text-danger">*</span></legend>
                                     <div class="apr-calif-stars" role="radiogroup" aria-label="Selecciona de 1 a 5 estrellas">
                                         @for($estrella = 1; $estrella <= 5; $estrella++)
                                             <input id="estrella-{{ $cronograma->id_cronograma }}-{{ $estrella }}" type="radio" name="estrellas" value="{{ $estrella }}" required
-                                                @checked((int) old('cronograma_id') === (int) $cronograma->id_cronograma && old('estrellas') == $estrella)>
+                                                @checked((int) old('id_cronograma') === (int) $cronograma->id_cronograma && old('estrellas') == $estrella)>
                                             <label for="estrella-{{ $cronograma->id_cronograma }}-{{ $estrella }}" title="{{ $estrella }} {{ $estrella === 1 ? 'estrella' : 'estrellas' }}">
                                                 <i class="fas fa-star" aria-hidden="true"></i>
                                                 <span class="visually-hidden">{{ $estrella }} {{ $estrella === 1 ? 'estrella' : 'estrellas' }}</span>
@@ -304,7 +304,7 @@
                                 </fieldset>
                                 <div class="mb-3">
                                     <label class="form-label fw-semibold" for="comentario-{{ $cronograma->id_cronograma }}">Comentario <span class="text-muted fw-normal">(opcional)</span></label>
-                                    <textarea class="form-control" id="comentario-{{ $cronograma->id_cronograma }}" name="comentario" rows="3" maxlength="2000" placeholder="Comparte brevemente tu opinión">{{ (int) old('cronograma_id') === (int) $cronograma->id_cronograma ? old('comentario') : '' }}</textarea>
+                                    <textarea class="form-control" id="comentario-{{ $cronograma->id_cronograma }}" name="comentario" rows="3" maxlength="2000" placeholder="Comparte brevemente tu opinión">{{ (int) old('id_cronograma') === (int) $cronograma->id_cronograma ? old('comentario') : '' }}</textarea>
                                 </div>
                                 <div class="d-flex justify-content-end">
                                     <button class="btn btn-success rounded-pill px-4" type="submit"><i class="fas fa-paper-plane me-1"></i>Enviar calificación</button>
@@ -325,10 +325,10 @@
 @endsection
 
 @push('scripts')
-@if(old('cronograma_id'))
+@if(old('id_cronograma'))
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const modal = document.getElementById(@json('calificarActividad' . (int) old('cronograma_id')));
+            const modal = document.getElementById(@json('calificarActividad' . (int) old('id_cronograma')));
             if (modal) bootstrap.Modal.getOrCreateInstance(modal).show();
         });
     </script>

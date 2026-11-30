@@ -185,7 +185,7 @@
                     </p>
                 </div>
                 <div class="card-body px-4 pb-4">
-                    <form action="{{ route('controlecp.administrador.pqr.responder', $pqr->id_pqrs) }}"
+                    <form action="{{ route('controlecp.administrador.pqr.responder', $pqr->id_pqrs_control) }}"
                           method="POST">
                         @csrf
                         @method('PUT')
@@ -356,7 +356,7 @@
                     <p class="small text-muted mb-3">
                         Esta acción elimina permanentemente la PQRS del sistema.
                     </p>
-                    <form action="{{ route('controlecp.administrador.pqr.destroy', $pqr->id_pqrs) }}"
+                    <form action="{{ route('controlecp.administrador.pqr.destroy', $pqr->id_pqrs_control) }}"
                           method="POST"
                           onsubmit="return confirm('¿Eliminar definitivamente la PQRS {{ $pqr->radicado }}? Esta acción no se puede deshacer.');">
                         @csrf

@@ -13,8 +13,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('controlecp_momentos', function (Blueprint $table) {
-            $table->id();
+        Schema::create('momentos', function (Blueprint $table) {
+            $table->id('id_momentos');
             $table->string('nombre', 120);
             $table->text('descripcion')->nullable();
             $table->string('icono', 80)->default('fa-star')
@@ -31,6 +31,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('controlecp_momentos');
+        Schema::dropIfExists('momentos');
     }
 };

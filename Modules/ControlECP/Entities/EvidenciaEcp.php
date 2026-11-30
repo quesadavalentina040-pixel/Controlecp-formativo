@@ -11,12 +11,18 @@ class EvidenciaEcp extends Model
 {
     use SoftDeletes;
 
-    protected $table = 'controlecp_evidencias';
+    protected $table = 'evidencias';
+    protected $primaryKey = 'id_evidencias';
+
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
 
     protected $fillable = [
-        'actividad_id',
-        'course_id',
-        'user_id',
+        'id_actividades',
+        'id_courses',
+        'id_users',
         'tipo',
         'origen',
         'archivo',
@@ -31,17 +37,17 @@ class EvidenciaEcp extends Model
 
     public function actividad()
     {
-        return $this->belongsTo(ActividadEcp::class, 'actividad_id');
+        return $this->belongsTo(ActividadEcp::class, 'id_actividades');
     }
 
     public function ficha()
     {
-        return $this->belongsTo(Course::class, 'course_id');
+        return $this->belongsTo(Course::class, 'id_courses');
     }
 
     public function registradoPor()
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'id_users');
     }
 
     // Devuelve la URL pública del archivo o el enlace

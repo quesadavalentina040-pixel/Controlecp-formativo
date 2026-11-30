@@ -8,13 +8,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('controlecp_calificaciones_asesoria', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('asesoria_id')
+        Schema::create('calificaciones_asesoria', function (Blueprint $table) {
+            $table->id('id_calificaciones_asesoria');
+            $table->foreignId('id_asesoria')
                 ->unique()
                 ->constrained('asesorias', 'id_asesoria')
                 ->cascadeOnDelete();
-            $table->foreignId('user_id')
+            $table->foreignId('id_users')
                 ->constrained('users')
                 ->cascadeOnDelete();
             $table->unsignedTinyInteger('estrellas');
@@ -25,6 +25,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('controlecp_calificaciones_asesoria');
+        Schema::dropIfExists('calificaciones_asesoria');
     }
 };

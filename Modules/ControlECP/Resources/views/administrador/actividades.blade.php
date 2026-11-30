@@ -93,7 +93,7 @@
 
     /* Badge estado */
     .badge-activo     { background:#e8f8e8; color:#1e7000; border:1px solid #c2eec2; }
-    .badge-inactivo   { background:#f5f5f5; color:#666; border:1px solid #ddd; }
+    .badge-inactivo   { background:#fff0f0; color:#b42332; border:1px solid #f3c7c7; }
     .badge-finalizado { background:#e8f0fe; color:#3949ab; border:1px solid #c5cae9; }
 
     .comp-badge {
@@ -531,14 +531,10 @@
                                 $datosActividad = [
                                     'id'               => $a->id,
                                     'nombre'           => $a->nombre,
-                                    'descripcion'      => $a->descripcion,
                                     'objetivo'         => $a->objetivo,
-                                    'duracion'         => $a->duracion,
-                                    'duracion_min'     => $a->duracion_min,
-                                    'metodologia'      => $a->metodologia,
-                                    'momento_id'       => $a->momento_id,
+                                    'id_momentos'       => $a->id_momentos,
                                     'tiene_asistencia' => $a->tiene_asistencia,
-                                    'encuesta_id'      => $a->id_encuesta,
+                                    'id_encuesta'      => $a->id_encuesta,
                                     'tiene_evidencia'  => $a->tiene_evidencia,
                                 ];
                                 $datosDetalleActividad = array_merge($datosActividad, [
@@ -549,6 +545,7 @@
                                     'tiene_encuesta'   => (bool) $a->id_encuesta,
                                     'tiene_evidencia'  => (bool) $a->tiene_evidencia,
                                 ]);
+                                $accionEstado = $a->estado === 'Activo' ? 'desactivar' : 'activar';
                             @endphp
                             <div class="act-card estado-{{ strtolower($a->estado) }}"
                                  style="border: 2px solid {{ $momento->color }}44; border-top: 4px solid {{ $momento->color }}; border-radius: 20px;"
@@ -580,7 +577,7 @@
                                               style="color:#6A1B9A; border-color:#e1bee7;">
                                             <i class="fas fa-clipboard-list"></i> Asistencia
                                         </button>
-                                        <button type="button" class="comp-badge comp-{{ $a->encuesta_id ? 'on' : 'off' }} comp-encuesta"
+                                        <button type="button" class="comp-badge comp-{{ $a->id_encuesta ? 'on' : 'off' }} comp-encuesta"
                                               onclick="abrirModalComponente('encuesta', {{ $a->id }}, @js($a->nombre), @js($a->id_encuesta))"
                                               >
                                             <i class="fas fa-clipboard-question"></i> Encuesta
@@ -603,6 +600,16 @@
                                                 onclick="verCalificaciones({{ $a->id }}, @js($a->nombre))">
                                             <i class="fas fa-star" aria-hidden="true"></i>
                                         </button>
+                                        @if($a->estado !== 'Finalizado')
+                                            <button class="btn btn-sm {{ $a->estado === 'Activo' ? 'btn-outline-danger' : 'btn-outline-success' }} rounded-circle d-inline-flex align-items-center justify-content-center"
+                                                    style="width:34px;height:34px;"
+                                                    type="button"
+                                                    title="{{ $a->estado === 'Activo' ? 'Desactivar actividad' : 'Activar actividad' }}"
+                                                    aria-label="{{ $a->estado === 'Activo' ? 'Desactivar actividad' : 'Activar actividad' }}"
+                                                    onclick="confirmarEstado({{ $a->id }}, @js($accionEstado), @js($a->nombre))">
+                                                <i class="fas {{ $a->estado === 'Activo' ? 'fa-ban' : 'fa-circle-check' }}" aria-hidden="true"></i>
+                                            </button>
+                                        @endif
                                         <button class="btn btn-sm btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center"
                                                 style="width:34px;height:34px;"
                                                 type="button" title="Editar actividad" aria-label="Editar actividad"
@@ -1099,7 +1106,7 @@ function abrirModalEditar(data) {
     document.getElementById('formActId').value              = data.id;
     document.getElementById('formActNombre').value          = data.nombre;
     document.getElementById('formActObjetivo').value        = data.objetivo ?? '';
-    document.getElementById('formActMomento').value         = data.momento_id;
+    document.getElementById('formActMomento').value         = data.id_momentos;
     document.getElementById('formActAlert').classList.add('d-none');
     document.getElementById('formActModalTitle').textContent = 'Editar Actividad';
     new bootstrap.Modal(document.getElementById('modalFormActividad')).show();
@@ -1128,8 +1135,7 @@ async function guardarActividad() {
             method,
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': actividadesCsrfToken, 'Accept': 'application/json' },
             body: JSON.stringify({
-                nombre, momento_id: momentoId, objetivo,
-                duracion: '2 Horas', duracion_min: 120,
+                nombre, id_momentos: momentoId, objetivo,
                 tiene_evidencia: true,
                 id_encuesta: null,
             }),
@@ -1172,7 +1178,7 @@ async function ejecutarCambiarMomento() {
         const resp = await fetch(`${BASE_URL}/${actId}/cambiar-momento`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': actividadesCsrfToken, 'Accept': 'application/json' },
-            body: JSON.stringify({ momento_id: momentoId }),
+            body: JSON.stringify({ id_momentos: momentoId }),
         });
         const data = await resp.json();
         if (data.success) {

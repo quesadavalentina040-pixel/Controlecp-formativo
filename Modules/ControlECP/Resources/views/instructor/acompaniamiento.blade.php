@@ -728,7 +728,7 @@
                                 <div class="col-md-6"><div class="acom-session-detail-card"><span class="acom-session-detail-label">Compromisos</span><p class="acom-session-detail-text">{{ $session->compromisos ?: 'Sin compromisos registrados.' }}</p></div></div>
                                 @php
                                     $sessionCorrections = $acompanamiento->historial
-                                        ->where('sesion_id', $session->id)
+                                        ->where('id_acompanamiento_sesiones', $session->id)
                                         ->where('accion', 'Registro corregido');
                                 @endphp
                                 @if($sessionCorrections->isNotEmpty())

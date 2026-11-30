@@ -651,7 +651,7 @@
                         </div>
                         <div class="col-md-6">
                             <label for="nuevaActividad" class="form-label">Actividad *</label>
-                            <select id="nuevaActividad" name="cronograma_id" class="form-select" required disabled>
+                            <select id="nuevaActividad" name="id_cronograma" class="form-select" required disabled>
                                 <option value="">Primero selecciona una ficha</option>
                             </select>
                         </div>
@@ -663,7 +663,7 @@
                     <p id="aprendicesEstado" class="small text-muted mb-2" aria-live="polite">Selecciona una ficha para cargar sus aprendices.</p>
                     <div class="register-roster-wrap">
                         <table class="table table-hover align-middle register-roster-table">
-                            <thead><tr><th>Documento</th><th>Aprendiz</th><th class="text-center">Presente</th><th class="text-center">Excusa</th><th>Motivo y soporte de excusa</th></tr></thead>
+                            <thead><tr><th>Documento</th><th>Aprendiz</th><th class="text-center">Presente</th><th class="text-center">Excusa</th><th>Motivo y soporte opcional</th></tr></thead>
                             <tbody id="nuevosAprendices"></tbody>
                         </table>
                     </div>
@@ -726,8 +726,8 @@
     <div class="asistencia-filter-card mb-4">
             <form method="GET" class="asistencia-filters">
                 <div><label class="form-label small" for="filtroEstado">Estado</label><select id="filtroEstado" name="estado" class="form-select"><option value="">Todos</option>@foreach(['Registrada','Anulada','Pendiente','Sin asistencia registrada'] as $estado)<option value="{{ $estado }}" @selected(request('estado') === $estado)>{{ $estado }}</option>@endforeach</select></div>
-                <div><label class="form-label small">Instructor</label><select name="instructor_id" class="form-select"><option value="">Todos</option>@foreach($instructores as $instructor)<option value="{{ $instructor->id }}" @selected(request('instructor_id') == $instructor->id)>{{ $instructor->person?->full_name ?: $instructor->nickname }}</option>@endforeach</select></div>
-                <div><label class="form-label small">Actividad</label><select name="actividad_id" class="form-select"><option value="">Todas</option>@foreach($actividades as $actividad)<option value="{{ $actividad->id }}" @selected(request('actividad_id') == $actividad->id)>{{ $actividad->numero }} - {{ $actividad->nombre }}</option>@endforeach</select></div>
+                <div><label class="form-label small">Instructor</label><select name="id_users_instructor" class="form-select"><option value="">Todos</option>@foreach($instructores as $instructor)<option value="{{ $instructor->id }}" @selected(request('id_users_instructor') == $instructor->id)>{{ $instructor->person?->full_name ?: $instructor->nickname }}</option>@endforeach</select></div>
+                <div><label class="form-label small">Actividad</label><select name="id_actividades" class="form-select"><option value="">Todas</option>@foreach($actividades as $actividad)<option value="{{ $actividad->id_actividades }}" @selected(request('id_actividades') == $actividad->id_actividades)>{{ $actividad->numero }} - {{ $actividad->nombre }}</option>@endforeach</select></div>
                 <div><label class="form-label small">Desde</label><input type="date" name="fecha_desde" value="{{ request('fecha_desde') }}" class="form-control"></div>
                 <div><label class="form-label small">Hasta</label><input type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}" class="form-control"></div>
                 <div class="asistencia-filter-actions">
@@ -743,7 +743,16 @@
             <thead class="table-light"><tr><th>Fecha</th><th>Ficha</th><th>Actividad</th><th>Instructor</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
             <tbody>
             @forelse($cronogramas as $sesion)
-                @php $registro = $sesion->asistencia; $nombreInstructor = $sesion->instructor?->person?->full_name ?: $sesion->instructor?->nickname; $vencida = $sesion->fecha && $sesion->fecha->isPast(); @endphp
+                @php
+                    $registro = $sesion->asistencia;
+                    $nombreInstructor = $sesion->instructor?->person?->full_name ?: $sesion->instructor?->nickname;
+                    $fechaActividad = $sesion->fecha ? \Carbon\Carbon::parse($sesion->fecha)->startOfDay() : null;
+                    $hoy = today();
+                    $vencida = $fechaActividad && $fechaActividad->lessThan($hoy);
+                    $fueraDePlazo = $fechaActividad && $hoy->greaterThan($fechaActividad->copy()->addDays(7));
+                    $puedeRegistrar = $sesion->actividad
+                        && \Modules\ControlECP\Services\VentanaRegistroAsistencia::estaAbierta($fechaActividad);
+                @endphp
                 <tr>
                     <td>{{ optional($sesion->fecha)->format('d/m/Y') }}</td><td>{{ $sesion->ficha?->code ?: 'Sin ficha' }}</td><td>{{ $sesion->actividad?->nombre ?: 'Actividad eliminada' }}</td><td>{{ $nombreInstructor ?: 'Sin instructor' }}</td>
                     <td>
@@ -758,6 +767,8 @@
                             @endif
                         @elseif($registro?->estado === 'Anulada')
                             <span class="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">Anulada</span>
+                        @elseif($fueraDePlazo)
+                            <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1">Plazo de registro vencido</span>
                         @elseif($vencida)
                             <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">Sin asistencia registrada</span>
                         @else
@@ -775,8 +786,13 @@
                                     @csrf<button type="submit" class="btn asistencia-row-action asistencia-row-action--finish" title="Finalizar actividad para esta ficha" aria-label="Finalizar actividad para esta ficha"><i class="fas fa-check" aria-hidden="true"></i></button>
                                 </form>
                             @endif
-                        @elseif($sesion->actividad)
+                        @elseif($sesion->actividad && $puedeRegistrar)
                             <button type="button" class="btn asistencia-row-action asistencia-row-action--register" data-bs-toggle="modal" data-bs-target="#formAsistencia{{ $sesion->id_cronograma }}" title="Registrar asistencia"><i class="fas fa-clipboard-check me-1"></i>Registrar</button>
+                        @elseif($sesion->actividad)
+                            <button type="button" class="btn asistencia-row-action asistencia-row-action--register" disabled
+                                    title="{{ $fechaActividad && $fechaActividad->greaterThan($hoy) ? 'Podrás registrar la asistencia el día de la actividad.' : 'El plazo para registrar asistencia es hasta 7 días después de la actividad.' }}">
+                                <i class="fas fa-clipboard-check me-1"></i>Registrar
+                            </button>
                         @endif
                         </div>
                     </td>
@@ -825,10 +841,10 @@
     @php
         $registro = $sesion->asistencia;
         $editando = $registro?->estado === 'Registrada';
-        $detalles = $registro?->detalles?->keyBy('aprendiz_id') ?: collect();
+        $detalles = $registro?->detalles?->keyBy('id_apprentices') ?: collect();
         $aprendices = $aprendicesPorFicha->get($sesion->id_ficha, collect());
     @endphp
-    @if($sesion->actividad)
+    @if($sesion->actividad && ($editando || \Modules\ControlECP\Services\VentanaRegistroAsistencia::estaAbierta($sesion->fecha ? \Carbon\Carbon::parse($sesion->fecha) : null)))
         <div class="modal fade {{ $editando ? 'asistencia-admin-edit-modal' : '' }}" id="formAsistencia{{ $sesion->id_cronograma }}" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable asistencia-modal-dialog"><div class="modal-content {{ $editando ? '' : 'asistencia-register-modal' }}">
                 @if($editando)
@@ -894,8 +910,8 @@
                         </div>
                     @else
                         <div class="modal-body">
-                            <div class="register-hint"><i class="fas fa-circle-info" aria-hidden="true"></i><span>Todos los aprendices aparecen presentes por defecto. Desmarca la asistencia para registrar una ausencia y, si corresponde, agrega la excusa y su soporte.</span></div>
-                            <div class="register-roster-wrap"><table class="table table-hover align-middle register-roster-table"><thead><tr><th>Documento</th><th>Aprendiz</th><th class="text-center">Presente</th><th class="text-center">Excusa</th><th>Motivo y soporte de excusa</th></tr></thead><tbody>
+                            <div class="register-hint"><i class="fas fa-circle-info" aria-hidden="true"></i><span>Todos los aprendices aparecen presentes por defecto. Desmarca la asistencia para registrar una ausencia, escribe el motivo y adjunta una imagen si la tienes.</span></div>
+                            <div class="register-roster-wrap"><table class="table table-hover align-middle register-roster-table"><thead><tr><th>Documento</th><th>Aprendiz</th><th class="text-center">Presente</th><th class="text-center">Excusa</th><th>Motivo y soporte opcional</th></tr></thead><tbody>
                             @forelse($aprendices as $aprendiz)
                                 @php $detalle = $detalles->get($aprendiz->id); @endphp
                                 <tr>
@@ -912,7 +928,7 @@
                                     <td>
                                         <div class="asistencia-excusa-detalles {{ $detalle?->justificada ? '' : 'd-none' }}">
                                             <input class="form-control form-control-sm asistencia-observacion mb-2" name="asistencia[{{ $aprendiz->id }}][observacion]" value="{{ $detalle?->observacion }}" maxlength="1000" placeholder="Escribe el motivo de la excusa">
-                                            <input type="file" class="form-control form-control-sm asistencia-excusa-imagen" name="asistencia[{{ $aprendiz->id }}][excusa_imagen]" accept="image/jpeg,image/png" data-has-existing-image="{{ $detalle?->excusa_imagen ? 'true' : 'false' }}" @required($detalle?->justificada && !$detalle?->excusa_imagen)>
+                                            <input type="file" class="form-control form-control-sm asistencia-excusa-imagen" name="asistencia[{{ $aprendiz->id }}][excusa_imagen]" accept="image/jpeg,image/png" data-has-existing-image="{{ $detalle?->excusa_imagen ? 'true' : 'false' }}">
                                             @if($detalle?->excusa_imagen)
                                                 <a class="small d-inline-block mt-1" href="{{ asset('storage/' . $detalle->excusa_imagen) }}" target="_blank" rel="noopener">Ver imagen de soporte</a>
                                             @endif
@@ -951,7 +967,7 @@
                                     @if($detalle?->excusa_imagen)
                                         <small class="text-primary"><i class="fas fa-circle-check me-1" aria-hidden="true"></i>Ya hay una evidencia guardada; se conservará si mantienes la excusa.</small>
                                     @endif
-                                    <small class="text-muted asistencia-admin-excuse-file-status" data-default-text="Adjunta una imagen JPG o PNG como evidencia de la excusa.">Adjunta una imagen JPG o PNG como evidencia de la excusa.</small>
+                                    <small class="text-muted asistencia-admin-excuse-file-status" data-default-text="La imagen es opcional; si la adjuntas, debe ser JPG o PNG.">La imagen es opcional; si la adjuntas, debe ser JPG o PNG.</small>
                                 </div>
                             </div>
                             <div class="modal-footer"><button type="button" class="btn btn-success rounded-pill px-4" data-bs-dismiss="modal">Listo</button></div>
@@ -975,7 +991,7 @@
                         <td>{{ $detalle->observacion ?: '—' }}</td>
                         <td>
                             @if($detalle->excusa_imagen)
-                                <a class="asistencia-support-link" href="{{ asset('storage/' . $detalle->excusa_imagen) }}" target="_blank" rel="noopener" title="Ver imagen de soporte" aria-label="Ver imagen de soporte"><i class="fas fa-folder-open" aria-hidden="true"></i></a>
+                                <a class="asistencia-support-link" href="{{ route('controlecp.administrador.repositorio.evidencias', ['categoria' => 'Excusas', 'ficha_id' => $sesion->id_ficha, 'asistencia_detalle_id' => $detalle->id_asistencia_detalles]) }}" title="Ver evidencia en el repositorio de asistencia" aria-label="Ver evidencia de {{ $aprendiz?->person?->full_name ?? 'aprendiz' }} en el repositorio"><i class="fas fa-folder-open" aria-hidden="true"></i></a>
                             @else
                                 <span class="text-muted">—</span>
                             @endif
@@ -1179,7 +1195,7 @@
         }
         detallesExcusa.classList.toggle('d-none', !excusa.checked);
         observacion.required = excusa.checked;
-        imagen.required = excusa.checked && imagen.dataset.hasExistingImage !== 'true';
+        imagen.required = false;
     }
 
     document.querySelectorAll('#nuevaAsistenciaForm tbody tr, [id^="formAsistencia"] tbody tr')
@@ -1188,7 +1204,7 @@
     document.addEventListener('change', event => {
         if (event.target.matches('.asistencia-justificada')) {
             const excusa = event.target;
-            if (excusa.checked && !window.confirm('¿Confirmas que esta ausencia tiene excusa? Deberás escribir el motivo y adjuntar una imagen de soporte.')) {
+            if (excusa.checked && !window.confirm('¿Confirmas que esta ausencia tiene excusa? Deberás escribir el motivo; puedes adjuntar una imagen si la tienes.')) {
                 excusa.checked = false;
             }
             actualizarCamposExcusa(excusa.closest('tr'));

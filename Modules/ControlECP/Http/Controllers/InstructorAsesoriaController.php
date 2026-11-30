@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Modules\ControlECP\Entities\Asesoria;
@@ -21,6 +22,9 @@ use Modules\ControlECP\Entities\Inventario;
 use Modules\ControlECP\Entities\MovimientoInventario;
 use Modules\ControlECP\Entities\Notificacion;
 use Modules\ControlECP\Rules\NotWeekendOrColombianHoliday;
+use Modules\ControlECP\Services\AsesoriaEstadoService;
+use Modules\ControlECP\Services\AsesoriaHistorialExcelExport;
+use Modules\ControlECP\Services\AsesoriaHistorialService;
 use Modules\SICA\Entities\Apprentice;
 
 class InstructorAsesoriaController extends Controller
@@ -169,8 +173,10 @@ class InstructorAsesoriaController extends Controller
         $recursos = Inventario::query()->where('estado', 'Disponible')
             ->where('cantidad_disponible', '>', 0)->orderBy('nombre')->get();
         $stats = [
+            'solicitadas' => $this->instructorVisibleAppointments()->where('estado', 'Solicitada')->count(),
             'programadas' => $this->instructorVisibleAppointments()->where('estado', 'Programada')->count(),
             'realizadas' => $this->instructorVisibleAppointments()->where('estado', 'Realizada')->count(),
+            'rechazadas' => $this->instructorVisibleAppointments()->where('estado', 'Rechazada')->count(),
             'canceladas' => $this->instructorVisibleAppointments()->where('estado', 'Cancelada')->count(),
         ];
         return view('controlecp::instructor.asesorias', compact(
@@ -179,6 +185,68 @@ class InstructorAsesoriaController extends Controller
             'stats', 'filters', 'calendarDays', 'calendarAppointments', 'calendarTitle',
             'calendarMonth', 'calendarPreviousMonth', 'calendarNextMonth', 'calendarCurrentMonth'
         ));
+    }
+
+    public function historialInstructor(Request $request, AsesoriaHistorialService $historialService)
+    {
+        if ($response = $this->authorizeRole('controlecp.instructor')) return $response;
+
+        $filtros = $request->validate([
+            'categoria_id' => ['nullable', 'integer', 'exists:categorias_asesoria,id_categoria_asesoria'],
+            'estado' => ['nullable', 'in:Solicitada,Programada,Rechazada,Realizada,Cancelada'],
+            'ficha_id' => ['nullable', 'integer', 'exists:courses,id'],
+            'ficha' => ['nullable', 'string', 'max:100'],
+            'periodo' => ['nullable', 'in:dia,semana,mes'],
+            'fecha' => ['nullable', 'date'],
+            'agrupar_por' => ['nullable', 'in:dia,semana,mes,ficha'],
+        ]);
+
+        if ($request->boolean('exportar_excel') || $request->boolean('modal')) {
+            $datos = $historialService->buscar(
+                $this->instructorVisibleAppointments(),
+                $filtros,
+                $request->boolean('exportar_excel')
+            );
+            $datosModal = $historialService->prepararDatosModal(
+                array_merge($datos, ['filtros' => $filtros]),
+                'controlecp.instructor.asesorias.evidencia',
+                'controlecp.instructor.repositorio.evidencias'
+            );
+
+            if ($request->boolean('exportar_excel')) {
+                return app(AsesoriaHistorialExcelExport::class)->descargar(
+                    $datosModal,
+                    'historial_asesorias_' . now()->format('Ymd_His') . '.xlsx'
+                );
+            }
+
+            return response()->json($datosModal);
+        }
+
+        return redirect()->route('controlecp.instructor.asesorias');
+    }
+
+    public function evidencia(Request $request, int $id)
+    {
+        if ($response = $this->authorizeRole('controlecp.instructor')) return $response;
+
+        $asesoria = $this->instructorVisibleAppointments()->whereKey($id)->firstOrFail();
+        abort_unless(
+            $asesoria->evidencia_ruta && Storage::disk('local')->exists($asesoria->evidencia_ruta),
+            404
+        );
+
+        if ($request->boolean('inline')) {
+            $mimeType = Storage::disk('local')->mimeType($asesoria->evidencia_ruta);
+            abort_unless(in_array($mimeType, ['image/jpeg', 'image/png', 'application/pdf'], true), 404);
+
+            return response()->file(Storage::disk('local')->path($asesoria->evidencia_ruta), [
+                'Content-Type' => $mimeType,
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
+        return Storage::disk('local')->download($asesoria->evidencia_ruta);
     }
 
     public function indexAprendiz(Request $request)
@@ -591,7 +659,7 @@ class InstructorAsesoriaController extends Controller
 
         $data = $request->validate([
             'categoria_id' => ['required', 'exists:categorias_asesoria,id_categoria_asesoria'],
-            'responsable_id' => ['required', 'integer', 'exists:users,id'],
+            'id_users_responsable' => ['required', 'integer', 'exists:users,id'],
         ]);
         $categoria = CategoriaAsesoria::where('id_categoria_asesoria', $data['categoria_id'])
             ->where('estado', 'Activa')->first();
@@ -601,11 +669,11 @@ class InstructorAsesoriaController extends Controller
             ]);
         }
 
-        $responsable = User::findOrFail($data['responsable_id']);
+        $responsable = User::findOrFail($data['id_users_responsable']);
         $esAdministrador = $this->isAdministrator($responsable);
         if (!$this->responsableAsignadoCategoria($categoria, $responsable)) {
             throw ValidationException::withMessages([
-                'responsable_id' => 'El responsable seleccionado no está asignado a esta categoría.',
+                'id_users_responsable' => 'El responsable seleccionado no está asignado a esta categoría.',
             ]);
         }
 
@@ -846,6 +914,13 @@ class InstructorAsesoriaController extends Controller
                 'estado' => $role === 'controlecp.apprentice' ? 'Solicitada' : 'Programada',
                 'fecha_solicitud' => now(),
             ]);
+            app(AsesoriaEstadoService::class)->registrar(
+                $asesoria,
+                null,
+                $asesoria->estado,
+                (int) Auth::id(),
+                'Solicitud creada.'
+            );
             $mensaje = $role === 'controlecp.apprentice'
                 ? 'El aprendiz solicitó una asesoría para el ' . $fecha->format('d/m/Y') . ' de ' . $data['hora_inicio'] . ' a ' . $data['hora_fin'] . '.'
                 : 'Se reservó una asesoría para el ' . $fecha->format('d/m/Y') . ' de ' . $data['hora_inicio'] . ' a ' . $data['hora_fin'] . '.';
@@ -921,6 +996,13 @@ class InstructorAsesoriaController extends Controller
                 'motivo_cancelacion' => $motivo,
                 'id_usuario_cancelador' => Auth::id(),
             ]);
+            app(AsesoriaEstadoService::class)->registrar(
+                $asesoria,
+                $estadoAnterior,
+                $asesoria->estado,
+                (int) Auth::id(),
+                $motivo
+            );
 
             if ($asesoria->id_usuario_instructor) {
                 $this->notify(
@@ -985,7 +1067,15 @@ class InstructorAsesoriaController extends Controller
                 'motivo' => 'Solicitud aceptada por el responsable.',
                 'fecha' => now(),
             ]);
+            $estadoAnterior = $asesoria->estado;
             $asesoria->update(['estado' => 'Programada']);
+            app(AsesoriaEstadoService::class)->registrar(
+                $asesoria,
+                $estadoAnterior,
+                $asesoria->estado,
+                (int) Auth::id(),
+                'Solicitud aceptada por el responsable.'
+            );
             $this->notify(
                 (int) $asesoria->id_usuario_aprendiz,
                 'Asesoría aceptada',
@@ -1022,7 +1112,15 @@ class InstructorAsesoriaController extends Controller
                 'motivo' => $data['motivo'],
                 'fecha' => now(),
             ]);
+            $estadoAnterior = $asesoria->estado;
             $asesoria->update(['estado' => 'Rechazada']);
+            app(AsesoriaEstadoService::class)->registrar(
+                $asesoria,
+                $estadoAnterior,
+                $asesoria->estado,
+                (int) Auth::id(),
+                $data['motivo']
+            );
             $this->notify(
                 (int) $asesoria->id_usuario_aprendiz,
                 'Asesoría rechazada',
@@ -1092,6 +1190,7 @@ class InstructorAsesoriaController extends Controller
             throw ValidationException::withMessages(['asesoria' => 'Solo puedes cancelar asesorías programadas.']);
         }
         DB::transaction(function () use ($asesoria, $data) {
+            $estadoAnterior = $asesoria->estado;
             AsesoriaHistorial::create([
                 'id_asesoria' => $asesoria->id_asesoria,
                 'id_usuario' => Auth::id(),
@@ -1106,6 +1205,13 @@ class InstructorAsesoriaController extends Controller
                 'motivo_cancelacion' => $data['motivo'],
                 'id_usuario_cancelador' => Auth::id(),
             ]);
+            app(AsesoriaEstadoService::class)->registrar(
+                $asesoria,
+                $estadoAnterior,
+                $asesoria->estado,
+                (int) Auth::id(),
+                $data['motivo']
+            );
             $this->notify((int) $asesoria->id_usuario_aprendiz, 'Asesoría cancelada', 'Tu instructor canceló la asesoría: ' . $data['motivo'], $asesoria);
         });
         return back()->with('success', 'Asesoría cancelada; el horario quedó libre y se notificó al aprendiz.');
@@ -1118,28 +1224,59 @@ class InstructorAsesoriaController extends Controller
             'avances' => ['required', 'string', 'min:10', 'max:200'],
             'compromisos' => ['required', 'string', 'min:10', 'max:200'],
             'observaciones' => ['nullable', 'string', 'min:10', 'max:200'],
+            'evidencia' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'evidencia_descripcion' => ['nullable', 'required_with:evidencia', 'string', 'min:10', 'max:1000'],
         ]);
         $asesoria = $this->instructorVisibleAppointments()->whereKey($id)->firstOrFail();
         if ($asesoria->estado !== 'Programada') {
             throw ValidationException::withMessages(['asesoria' => 'Solo se puede registrar seguimiento a una asesoría programada.']);
         }
-        DB::transaction(function () use ($data, $asesoria) {
-            AsesoriaSeguimiento::create([
-                'id_asesoria' => $asesoria->id_asesoria,
-                'id_usuario' => Auth::id(),
-                'avances' => $data['avances'],
-                'compromisos' => $data['compromisos'],
-                'observaciones' => $data['observaciones'] ?? null,
-                'fecha' => now(),
-            ]);
-            $asesoria->update(['estado' => 'Realizada']);
-            $this->notify(
-                (int) $asesoria->id_usuario_aprendiz,
-                'Asesoría realizada: califícala',
-                'Tu asesoría finalizó. Ingresa a Calificación de asesoría y evalúa tu experiencia con estrellas.',
-                $asesoria
-            );
-        });
+        $rutaEvidencia = null;
+        if ($request->hasFile('evidencia')) {
+            $rutaEvidencia = $request->file('evidencia')->store('asesorias/evidencias', 'local');
+            if (!$rutaEvidencia) {
+                throw ValidationException::withMessages(['evidencia' => 'No se pudo guardar el archivo de evidencia.']);
+            }
+        }
+
+        try {
+            DB::transaction(function () use ($data, $asesoria, $rutaEvidencia) {
+                $estadoAnterior = $asesoria->estado;
+                AsesoriaSeguimiento::create([
+                    'id_asesoria' => $asesoria->id_asesoria,
+                    'id_usuario' => Auth::id(),
+                    'avances' => $data['avances'],
+                    'compromisos' => $data['compromisos'],
+                    'observaciones' => $data['observaciones'] ?? null,
+                    'fecha' => now(),
+                ]);
+                $asesoria->update([
+                    'estado' => 'Realizada',
+                    'fecha_realizacion' => now(),
+                    'evidencia_ruta' => $rutaEvidencia,
+                    'evidencia_descripcion' => $data['evidencia_descripcion'] ?? null,
+                ]);
+                app(AsesoriaEstadoService::class)->registrar(
+                    $asesoria,
+                    $estadoAnterior,
+                    $asesoria->estado,
+                    (int) Auth::id(),
+                    'Asesoría marcada como realizada por el instructor.'
+                );
+                $this->notify(
+                    (int) $asesoria->id_usuario_aprendiz,
+                    'Asesoría realizada: califícala',
+                    'Tu asesoría finalizó. Ingresa a Calificación de asesoría y evalúa tu experiencia con estrellas.',
+                    $asesoria
+                );
+            });
+        } catch (\Throwable $exception) {
+            if ($rutaEvidencia) {
+                Storage::disk('local')->delete($rutaEvidencia);
+            }
+
+            throw $exception;
+        }
         return back()->with('success', 'Seguimiento registrado y asesoría marcada como realizada.');
     }
 

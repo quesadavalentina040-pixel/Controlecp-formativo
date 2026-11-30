@@ -91,6 +91,10 @@
                                      class="rounded-3 border" style="width:100px;height:85px;object-fit:cover;">
                             @endforeach
                         </div>
+                    @else
+                        <div class="mb-3 rounded-3 border bg-light text-success d-flex align-items-center justify-content-center" style="height:85px;">
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white" style="width:72px;height:72px;font-size:40px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>
+                        </div>
                     @endif
                     <dl class="row mb-0 small">
                         <dt class="col-5 text-muted">Categoría</dt>

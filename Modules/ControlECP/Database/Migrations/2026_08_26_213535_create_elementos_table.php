@@ -13,7 +13,7 @@ return new class extends Migration
         // Define las columnas y restricciones de elementos.
         Schema::create('elementos', function (Blueprint $table) {
             // Identificador, código único y datos descriptivos del elemento.
-            $table->id();
+            $table->id('id_elementos');
             $table->string('codigo')->unique();
             $table->string('nombre');
             $table->text('descripcion')->nullable();

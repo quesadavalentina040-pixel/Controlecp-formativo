@@ -21,6 +21,7 @@ use Modules\ControlECP\Entities\Asistencia;
 use Modules\ControlECP\Entities\CalificacionEcp;
 use Modules\ControlECP\Entities\Cronograma;
 use Modules\ControlECP\Entities\CronogramaHistorial;
+use Modules\ControlECP\Entities\DisponibilidadCronograma;
 use Modules\ControlECP\Rules\NotWeekendOrColombianHoliday;
 use Modules\ControlECP\Entities\Encuesta;
 use Modules\ControlECP\Entities\EvidenciaEcp;
@@ -33,6 +34,7 @@ use Modules\ControlECP\Entities\Poe;
 use Modules\ControlECP\Entities\Pqrs;
 use Modules\ControlECP\Entities\TipoPqrs;
 use Modules\ControlECP\Services\CertificacionNotificacionService;
+use Modules\ControlECP\Services\VentanaRegistroAsistencia;
 
 class ControlECPController extends Controller
 {
@@ -284,7 +286,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 1,
                 'numero'        => '01',
-                'momento_id'    => 1,
+                'id_momentos'    => 1,
                 'momento'       => 'Momento 1: Autoconciencia',
                 'momento_color' => '#39A900',
                 'momento_icon'  => 'fa-brain',
@@ -300,7 +302,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 2,
                 'numero'        => '02',
-                'momento_id'    => 1,
+                'id_momentos'    => 1,
                 'momento'       => 'Momento 1: Autoconciencia',
                 'momento_color' => '#39A900',
                 'momento_icon'  => 'fa-brain',
@@ -316,7 +318,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 3,
                 'numero'        => '03',
-                'momento_id'    => 1,
+                'id_momentos'    => 1,
                 'momento'       => 'Momento 1: Autoconciencia',
                 'momento_color' => '#39A900',
                 'momento_icon'  => 'fa-brain',
@@ -332,7 +334,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 4,
                 'numero'        => '04',
-                'momento_id'    => 1,
+                'id_momentos'    => 1,
                 'momento'       => 'Momento 1: Autoconciencia',
                 'momento_color' => '#39A900',
                 'momento_icon'  => 'fa-brain',
@@ -348,7 +350,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 5,
                 'numero'        => '05',
-                'momento_id'    => 1,
+                'id_momentos'    => 1,
                 'momento'       => 'Momento 1: Autoconciencia',
                 'momento_color' => '#39A900',
                 'momento_icon'  => 'fa-brain',
@@ -364,7 +366,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 6,
                 'numero'        => '06',
-                'momento_id'    => 1,
+                'id_momentos'    => 1,
                 'momento'       => 'Momento 1: Autoconciencia',
                 'momento_color' => '#39A900',
                 'momento_icon'  => 'fa-brain',
@@ -380,7 +382,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 7,
                 'numero'        => '07',
-                'momento_id'    => 1,
+                'id_momentos'    => 1,
                 'momento'       => 'Momento 1: Autoconciencia',
                 'momento_color' => '#39A900',
                 'momento_icon'  => 'fa-brain',
@@ -396,7 +398,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 8,
                 'numero'        => '08',
-                'momento_id'    => 1,
+                'id_momentos'    => 1,
                 'momento'       => 'Momento 1: Autoconciencia',
                 'momento_color' => '#39A900',
                 'momento_icon'  => 'fa-brain',
@@ -412,7 +414,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 9,
                 'numero'        => '09',
-                'momento_id'    => 1,
+                'id_momentos'    => 1,
                 'momento'       => 'Momento 1: Autoconciencia',
                 'momento_color' => '#39A900',
                 'momento_icon'  => 'fa-brain',
@@ -428,7 +430,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 10,
                 'numero'        => '10',
-                'momento_id'    => 1,
+                'id_momentos'    => 1,
                 'momento'       => 'Momento 1: Autoconciencia',
                 'momento_color' => '#39A900',
                 'momento_icon'  => 'fa-brain',
@@ -446,7 +448,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 11,
                 'numero'        => '01',
-                'momento_id'    => 2,
+                'id_momentos'    => 2,
                 'momento'       => 'Momento 2: Convivencia',
                 'momento_color' => '#0070B8',
                 'momento_icon'  => 'fa-people-holding-hands',
@@ -462,7 +464,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 12,
                 'numero'        => '02',
-                'momento_id'    => 2,
+                'id_momentos'    => 2,
                 'momento'       => 'Momento 2: Convivencia',
                 'momento_color' => '#0070B8',
                 'momento_icon'  => 'fa-people-holding-hands',
@@ -478,7 +480,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 13,
                 'numero'        => '03',
-                'momento_id'    => 2,
+                'id_momentos'    => 2,
                 'momento'       => 'Momento 2: Convivencia',
                 'momento_color' => '#0070B8',
                 'momento_icon'  => 'fa-people-holding-hands',
@@ -494,7 +496,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 14,
                 'numero'        => '04',
-                'momento_id'    => 2,
+                'id_momentos'    => 2,
                 'momento'       => 'Momento 2: Convivencia',
                 'momento_color' => '#0070B8',
                 'momento_icon'  => 'fa-people-holding-hands',
@@ -512,7 +514,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 15,
                 'numero'        => '01',
-                'momento_id'    => 3,
+                'id_momentos'    => 3,
                 'momento'       => 'Momento 3: ResoluciÃ³n',
                 'momento_color' => '#6A1B9A',
                 'momento_icon'  => 'fa-scale-balanced',
@@ -528,7 +530,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 16,
                 'numero'        => '02',
-                'momento_id'    => 3,
+                'id_momentos'    => 3,
                 'momento'       => 'Momento 3: ResoluciÃ³n',
                 'momento_color' => '#6A1B9A',
                 'momento_icon'  => 'fa-scale-balanced',
@@ -544,7 +546,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 17,
                 'numero'        => '03',
-                'momento_id'    => 3,
+                'id_momentos'    => 3,
                 'momento'       => 'Momento 3: ResoluciÃ³n',
                 'momento_color' => '#6A1B9A',
                 'momento_icon'  => 'fa-scale-balanced',
@@ -560,7 +562,7 @@ class ControlECPController extends Controller
             [
                 'id'            => 18,
                 'numero'        => '04',
-                'momento_id'    => 3,
+                'id_momentos'    => 3,
                 'momento'       => 'Momento 3: ResoluciÃ³n',
                 'momento_color' => '#6A1B9A',
                 'momento_icon'  => 'fa-scale-balanced',
@@ -606,12 +608,12 @@ class ControlECPController extends Controller
             'total_momentos'   => $totalMomentos,
             'fichas_activas'   => $fichasActivas,
             'aprendices'       => $aprendicesActivos,
-            'momento1_count'   => collect($actividades)->where('momento_id', 1)->count(),
-            'momento2_count'   => collect($actividades)->where('momento_id', 2)->count(),
-            'momento3_count'   => collect($actividades)->where('momento_id', 3)->count(),
-            'horas_m1'         => number_format(collect($actividades)->where('momento_id', 1)->sum('duracion_min') / 60, 1),
-            'horas_m2'         => number_format(collect($actividades)->where('momento_id', 2)->sum('duracion_min') / 60, 1),
-            'horas_m3'         => number_format(collect($actividades)->where('momento_id', 3)->sum('duracion_min') / 60, 1),
+            'momento1_count'   => collect($actividades)->where('id_momentos', 1)->count(),
+            'momento2_count'   => collect($actividades)->where('id_momentos', 2)->count(),
+            'momento3_count'   => collect($actividades)->where('id_momentos', 3)->count(),
+            'horas_m1'         => number_format(collect($actividades)->where('id_momentos', 1)->sum('duracion_min') / 60, 1),
+            'horas_m2'         => number_format(collect($actividades)->where('id_momentos', 2)->sum('duracion_min') / 60, 1),
+            'horas_m3'         => number_format(collect($actividades)->where('id_momentos', 3)->sum('duracion_min') / 60, 1),
         ];
 
         return /* Muestra la pantalla solicitada con los datos preparados. */ view('controlecp::administrador.actividades', compact('actividades', 'statsActividades'));
@@ -742,7 +744,7 @@ class ControlECPController extends Controller
             'fichas' => $this->cronogramasDelInstructor()->distinct()->count('id_ficha'),
             'sesiones_hoy' => $this->cronogramasDelInstructor()->whereDate('fecha', today())->count(),
             'asesorias' => Asesoria::where('id_usuario_instructor', Auth::id())->whereNotIn('estado', ['Cancelada', 'Rechazada'])->count(),
-            'asistencias' => Asistencia::whereIn('cronograma_id', $this->cronogramasDelInstructor()->select('id_cronograma'))->count(),
+            'asistencias' => Asistencia::whereIn('id_cronograma', $this->cronogramasDelInstructor()->select('id_cronograma'))->count(),
         ];
 
         return view('controlecp::instructor.inicio', compact('sesiones', 'resumen'));
@@ -777,6 +779,12 @@ class ControlECPController extends Controller
             'semaforo' => 'nullable|in:rojo,amarillo,verde,sin_color,finalizadas,todos',
         ]);
 
+        $disponibilidadActividades = DisponibilidadCronograma::where('id_usuario', Auth::id())
+            ->where('vigente', true)
+            ->orderBy('dia_semana')
+            ->orderBy('hora_inicio')
+            ->get();
+
         $cronogramasQuery = $this->cronogramasDelInstructor();
         if ($request->filled('search')) {
             $termino = trim($request->input('search'));
@@ -804,10 +812,10 @@ class ControlECPController extends Controller
                 $query->where('code', 'like', "%{$ficha}%");
             });
         }
-        if ($request->filled('momento_id')) {
-            $momentoId = $request->input('momento_id');
+        if ($request->filled('id_momentos')) {
+            $momentoId = $request->input('id_momentos');
             $cronogramasQuery->whereHas('actividad', function ($query) use ($momentoId) {
-                $query->where('momento_id', $momentoId);
+                $query->where('id_momentos', $momentoId);
             });
         }
         if ($request->filled('estado')) {
@@ -885,9 +893,9 @@ class ControlECPController extends Controller
         $fichas = Course::whereIn('id', $this->cronogramasDelInstructor()->select('id_ficha'))
             ->orderBy('code')->get();
         $momentos = Momento::whereIn(
-            'id',
-            ActividadEcp::whereIn('id', $this->cronogramasDelInstructor()->select('id_actividad'))
-                ->select('momento_id')
+            'id_momentos',
+            ActividadEcp::whereIn('id_actividades', $this->cronogramasDelInstructor()->select('id_actividades'))
+                ->select('id_momentos')
         )->orderBy('orden')->get();
 
         return view('controlecp::instructor.cronograma', compact(
@@ -897,7 +905,8 @@ class ControlECPController extends Controller
             'momentos',
             'mes',
             'semanas',
-            'calendarEvents'
+            'calendarEvents',
+            'disponibilidadActividades'
         ));
     }
 
@@ -993,8 +1002,9 @@ class ControlECPController extends Controller
     public function momentosInstructor()
     {
         if ($res = $this->verificarAccesoInstructor()) return /* Devuelve el resultado de este método. */ $res;
-        $momentos = Momento::with('actividades')
-            ->withCount('actividades')
+        $actividadesVisibles = fn ($query) => $query->where('estado', '!=', 'Inactivo');
+        $momentos = Momento::with(['actividades' => $actividadesVisibles])
+            ->withCount(['actividades' => $actividadesVisibles])
             ->orderBy('orden')
             ->get();
         return view('controlecp::instructor.momentos', compact('momentos'));
@@ -1005,15 +1015,16 @@ class ControlECPController extends Controller
         if ($res = $this->verificarAccesoInstructor()) return $res;
         $request->validate([
             'buscar' => ['nullable', 'string', 'max:150'],
-            'momento_id' => ['nullable', 'integer', 'exists:controlecp_momentos,id'],
+            'id_momentos' => ['nullable', 'integer', 'exists:momentos,id_momentos'],
         ]);
 
         $termino = trim((string) $request->input('buscar'));
         $actividadesAsignadas = fn () => $this->cronogramasDelInstructor()
-            ->select('id_actividad')
+            ->select('id_actividades')
             ->distinct();
         $filtrarActividades = function ($query) use ($termino, $actividadesAsignadas) {
-            $query->whereIn('id', $actividadesAsignadas())
+            $query->whereIn('id_actividades', $actividadesAsignadas())
+                ->where('estado', '!=', 'Inactivo')
                 ->when($termino !== '', function ($actividadQuery) use ($termino) {
                     $actividadQuery->where(function ($searchQuery) use ($termino) {
                         $searchQuery->where('nombre', 'like', "%{$termino}%")
@@ -1027,7 +1038,7 @@ class ControlECPController extends Controller
             $query->with('encuesta')->withCount(['evidencias', 'calificaciones']);
         }])
             ->whereHas('actividades', $filtrarActividades)
-            ->when($request->filled('momento_id'), fn ($query) => $query->whereKey($request->input('momento_id')))
+            ->when($request->filled('id_momentos'), fn ($query) => $query->whereKey($request->input('id_momentos')))
             ->orderBy('orden')
             ->get();
 
@@ -1059,7 +1070,7 @@ class ControlECPController extends Controller
             ->orderBy('fecha')
             ->orderBy('hora_inicio')
             ->get()
-            ->groupBy('id_actividad');
+            ->groupBy('id_actividades');
         $encuestasActivas = Encuesta::with('usuario')
             ->where('estado', 'Activa')
             ->orderBy('nombre')
@@ -1078,7 +1089,7 @@ class ControlECPController extends Controller
         abort_unless(Auth::user()?->hasRole('controlecp.instructor'), 403);
 
         $asignada = $this->cronogramasDelInstructor()
-            ->where('id_actividad', $actividadId)
+            ->where('id_actividades', $actividadId)
             ->exists();
         abort_unless($asignada, 404);
 
@@ -1104,7 +1115,7 @@ class ControlECPController extends Controller
         if ((int) $actividad->id_encuesta !== (int) $encuesta->id_encuesta
             && DB::table('encuesta_respuestas')
                 ->join('cronograma', 'cronograma.id_cronograma', '=', 'encuesta_respuestas.id_cronograma')
-                ->where('cronograma.id_actividad', $actividadId)
+                ->where('cronograma.id_actividades', $actividadId)
                 ->exists()) {
             return response()->json([
                 'success' => false,
@@ -1120,10 +1131,10 @@ class ControlECPController extends Controller
     {
         $this->actividadAsignadaInstructor($actividadId);
         $fichasIds = $this->cronogramasDelInstructor()
-            ->where('id_actividad', $actividadId)
+            ->where('id_actividades', $actividadId)
             ->select('id_ficha');
         $evidencias = EvidenciaEcp::with(['ficha.program', 'registradoPor'])
-            ->where('actividad_id', $actividadId)
+            ->where('id_actividades', $actividadId)
             ->whereIn('course_id', $fichasIds)
             ->orderByDesc('fecha_registro')
             ->get()
@@ -1133,7 +1144,7 @@ class ControlECPController extends Controller
                 'descripcion' => $evidencia->descripcion,
                 'fecha' => $evidencia->fecha_registro?->copy()->timezone('America/Bogota')->format('d/m/Y g:i A'),
                 'ficha' => $evidencia->ficha?->code ?? '—',
-                'registrado_por' => $evidencia->registradoPor?->full_name ?? '—',
+                'id_users_registrado_por' => $evidencia->registradoPor?->full_name ?? '—',
             ]);
 
         return response()->json(['success' => true, 'evidencias' => $evidencias]);
@@ -1156,13 +1167,13 @@ class ControlECPController extends Controller
         ]);
 
         $cronograma = $this->cronogramasDelInstructor()
-            ->where('id_actividad', $actividadId)
+            ->where('id_actividades', $actividadId)
             ->where('id_ficha', $datos['course_id'])
             ->firstOrFail();
         $evidencia = new EvidenciaEcp([
-            'actividad_id' => $actividadId,
+            'id_actividades' => $actividadId,
             'course_id' => $cronograma->id_ficha,
-            'user_id' => Auth::id(),
+            'id_users' => Auth::id(),
             'tipo' => $datos['tipo'],
             'origen' => 'actividad',
             'enlace' => $datos['enlace'] ?? null,
@@ -1184,10 +1195,10 @@ class ControlECPController extends Controller
     {
         $this->actividadAsignadaInstructor($actividadId);
         $fichasIds = $this->cronogramasDelInstructor()
-            ->where('id_actividad', $actividadId)
+            ->where('id_actividades', $actividadId)
             ->select('id_ficha');
         $calificaciones = CalificacionEcp::with(['aprendiz.person', 'ficha'])
-            ->where('actividad_id', $actividadId)
+            ->where('id_actividades', $actividadId)
             ->whereIn('course_id', $fichasIds)
             ->orderByDesc('created_at')
             ->get();
@@ -1223,10 +1234,10 @@ class ControlECPController extends Controller
 
         $cronograma = $this->cronogramasDelInstructor()->with('actividad')->findOrFail($cronogramaId);
         $editando = $request->input('modo') === 'editar';
-        $asistenciaExistente = DB::table('controlecp_asistencias')
-            ->where('cronograma_id', $cronogramaId)
+        $asistenciaExistente = DB::table('asistencias_control')
+            ->where('id_cronograma', $cronogramaId)
             ->first();
-        if ($asistenciaExistente && $this->usuariosAdministrativos()->whereKey($asistenciaExistente->registrado_por)
+        if ($asistenciaExistente && $this->usuariosAdministrativos()->whereKey($asistenciaExistente->id_users_registrado_por)
             ->exists()) {
             abort(404);
         }
@@ -1238,9 +1249,9 @@ class ControlECPController extends Controller
         }
 
         $evidenciasExistentes = $editando
-            ? DB::table('controlecp_asistencia_detalles')
-                ->where('asistencia_id', $asistenciaExistente->id)
-                ->pluck('excusa_imagen', 'aprendiz_id')
+            ? DB::table('asistencia_detalles')
+                ->where('id_asistencias_control', $asistenciaExistente->id_asistencias_control)
+                ->pluck('excusa_imagen', 'id_apprentices')
             : collect();
 
         $datos = $request->validate([
@@ -1262,19 +1273,22 @@ class ControlECPController extends Controller
         foreach ($datos['asistencia'] as $aprendizId => $detalle) {
             $justificada = (string) ($detalle['justificada'] ?? '0') === '1';
             $presente = (string) ($detalle['presente'] ?? '0') === '1';
-            $tieneImagen = $request->hasFile("asistencia.{$aprendizId}.excusa_imagen");
-            $tieneEvidenciaExistente = !empty($evidenciasExistentes->get($aprendizId));
-            if ($justificada && ($presente || empty(trim((string) ($detalle['observacion'] ?? ''))) || (!$tieneImagen && !$tieneEvidenciaExistente))) {
+            if ($justificada && ($presente || empty(trim((string) ($detalle['observacion'] ?? ''))))) {
                 throw ValidationException::withMessages([
-                    'asistencia' => 'Para justificar una ausencia, marca al aprendiz como ausente, escribe el motivo y adjunta una imagen de soporte.',
+                    'asistencia' => 'Para justificar una ausencia, marca al aprendiz como ausente y escribe el motivo. La imagen de soporte es opcional.',
                 ]);
             }
         }
         if (!$editando && ($cronograma->estado === 'Finalizada' || $cronograma->estado === 'Cancelada')) {
             throw ValidationException::withMessages(['cronograma' => 'No se puede registrar asistencia para esta actividad.']);
         }
-        if (!$editando && $cronograma->fecha?->isFuture()) {
+        $fechaActividad = Carbon::parse($cronograma->fecha)->startOfDay();
+        $hoy = Carbon::today();
+        if (!$editando && $fechaActividad->greaterThan($hoy)) {
             throw ValidationException::withMessages(['cronograma' => 'No se puede registrar asistencia antes de la fecha de la actividad.']);
+        }
+        if (!$editando && !VentanaRegistroAsistencia::estaAbierta($fechaActividad, $hoy)) {
+            throw ValidationException::withMessages(['cronograma' => 'El plazo para registrar asistencia es hasta 7 días después de la actividad.']);
         }
         $aprendices = Apprentice::where('course_id', $cronograma->id_ficha)->pluck('id')->all();
         $enviados = array_map('intval', array_keys($datos['asistencia']));
@@ -1286,27 +1300,27 @@ class ControlECPController extends Controller
 
         DB::transaction(function () use ($request, $datos, $cronograma, $asistenciaExistente, $editando, $evidenciasExistentes) {
             $antes = $asistenciaExistente && $editando
-                ? DB::table('controlecp_asistencia_detalles')
-                    ->where('asistencia_id', $asistenciaExistente->id)
-                    ->orderBy('aprendiz_id')
-                    ->get(['aprendiz_id', 'presente', 'observacion'])
+                ? DB::table('asistencia_detalles')
+                    ->where('id_asistencias_control', $asistenciaExistente->id_asistencias_control)
+                    ->orderBy('id_apprentices')
+                    ->get(['id_apprentices', 'presente', 'observacion'])
                     ->toArray()
                 : null;
             if ($asistenciaExistente) {
-                $asistenciaId = $asistenciaExistente->id;
+                $asistenciaId = $asistenciaExistente->id_asistencias_control;
                 $actualizacion = [
-                    'registrado_por' => Auth::id(),
+                    'id_users_registrado_por' => Auth::id(),
                     'estado' => 'Registrada',
                     'motivo_anulacion' => null,
                     'updated_at' => now(),
                 ];
                 if (!$editando) $actualizacion['registrada_en'] = now();
-                DB::table('controlecp_asistencias')->where('id', $asistenciaId)->update($actualizacion);
-                DB::table('controlecp_asistencia_detalles')->where('asistencia_id', $asistenciaId)->delete();
+                DB::table('asistencias_control')->where('id_asistencias_control', $asistenciaId)->update($actualizacion);
+                DB::table('asistencia_detalles')->where('id_asistencias_control', $asistenciaId)->delete();
             } else {
-                $asistenciaId = DB::table('controlecp_asistencias')->insertGetId([
-                    'cronograma_id' => $cronograma->id_cronograma,
-                    'registrado_por' => Auth::id(),
+                $asistenciaId = DB::table('asistencias_control')->insertGetId([
+                    'id_cronograma' => $cronograma->id_cronograma,
+                    'id_users_registrado_por' => Auth::id(),
                     'estado' => 'Registrada',
                     'registrada_en' => now(),
                     'created_at' => now(),
@@ -1315,13 +1329,15 @@ class ControlECPController extends Controller
             }
             foreach ($datos['asistencia'] as $aprendizId => $detalle) {
                 $justificada = (string) ($detalle['justificada'] ?? '0') === '1';
-                $excusaImagen = $request->hasFile("asistencia.{$aprendizId}.excusa_imagen")
-                    ? $request->file("asistencia.{$aprendizId}.excusa_imagen")->store('controlecp/excusas', 'public')
-                    : $evidenciasExistentes->get($aprendizId);
+                $excusaImagen = $justificada
+                    ? ($request->hasFile("asistencia.{$aprendizId}.excusa_imagen")
+                        ? $request->file("asistencia.{$aprendizId}.excusa_imagen")->store('controlecp/excusas', 'public')
+                        : $evidenciasExistentes->get($aprendizId))
+                    : null;
 
-                DB::table('controlecp_asistencia_detalles')->insert([
-                    'asistencia_id' => $asistenciaId,
-                    'aprendiz_id' => $aprendizId,
+                DB::table('asistencia_detalles')->insert([
+                    'id_asistencias_control' => $asistenciaId,
+                    'id_apprentices' => $aprendizId,
                     'presente' => $detalle['presente'] === '1',
                     'justificada' => $justificada,
                     'observacion' => $detalle['observacion'] ?? null,
@@ -1332,9 +1348,9 @@ class ControlECPController extends Controller
             }
             if ($request->hasFile('evidencia_foto')) {
                 EvidenciaEcp::create([
-                    'actividad_id' => $cronograma->id_actividad,
-                    'course_id' => $cronograma->id_ficha,
-                    'user_id' => Auth::id(),
+                    'id_actividades' => $cronograma->id_actividades,
+                    'id_courses' => $cronograma->id_ficha,
+                    'id_users' => Auth::id(),
                     'tipo' => 'foto',
                     'origen' => 'asistencia',
                     'archivo' => $request->file('evidencia_foto')->store('controlecp/evidencias', 'public'),
@@ -1343,18 +1359,18 @@ class ControlECPController extends Controller
             }
             if ($request->filled('evidencia_enlace')) {
                 EvidenciaEcp::create([
-                    'actividad_id' => $cronograma->id_actividad,
-                    'course_id' => $cronograma->id_ficha,
-                    'user_id' => Auth::id(),
+                    'id_actividades' => $cronograma->id_actividades,
+                    'id_courses' => $cronograma->id_ficha,
+                    'id_users' => Auth::id(),
                     'tipo' => 'video',
                     'origen' => 'asistencia',
                     'enlace' => $request->input('evidencia_enlace'),
                     'fecha_registro' => now(),
                 ]);
             }
-            DB::table('controlecp_asistencia_historial')->insert([
-                'asistencia_id' => $asistenciaId,
-                'usuario_id' => Auth::id(),
+            DB::table('asistencia_historial')->insert([
+                'id_asistencias_control' => $asistenciaId,
+                'id_users' => Auth::id(),
                 'accion' => $editando ? 'Editada' : 'Registrada',
                 'motivo' => $editando ? $datos['motivo'] : null,
                 'datos' => $editando ? json_encode([
@@ -1376,32 +1392,32 @@ class ControlECPController extends Controller
         $datos = $request->validate([
             'motivo' => ['required', 'string', 'min:10', 'max:200'],
         ], ['motivo.required' => 'Debes indicar el motivo de la anulación.']);
-        $asistencia = DB::table('controlecp_asistencias as a')
-            ->join('cronograma as c', 'c.id_cronograma', '=', 'a.cronograma_id')
-            ->where('a.id', $asistenciaId)
+        $asistencia = DB::table('asistencias_control as a')
+            ->join('cronograma as c', 'c.id_cronograma', '=', 'a.id_cronograma')
+            ->where('a.id_asistencias_control', $asistenciaId)
             ->where('c.id_instructor', Auth::id())
             ->where('a.estado', 'Registrada')
-            ->whereNotIn('a.registrado_por', $this->usuariosAdministrativos()->select('id'))
+            ->whereNotIn('a.id_users_registrado_por', $this->usuariosAdministrativos()->select('id'))
             ->select('a.*')
             ->first();
         if (!$asistencia) {
             throw ValidationException::withMessages(['asistencia' => 'La asistencia ya está anulada o no pertenece a tus actividades.']);
         }
 
-        $snapshot = DB::table('controlecp_asistencia_detalles')
-            ->where('asistencia_id', $asistenciaId)
-            ->orderBy('aprendiz_id')
-            ->get(['aprendiz_id', 'presente', 'observacion'])
+        $snapshot = DB::table('asistencia_detalles')
+            ->where('id_asistencias_control', $asistenciaId)
+            ->orderBy('id_apprentices')
+            ->get(['id_apprentices', 'presente', 'observacion'])
             ->toArray();
         DB::transaction(function () use ($asistenciaId, $datos, $snapshot) {
-            DB::table('controlecp_asistencias')->where('id', $asistenciaId)->update([
+            DB::table('asistencias_control')->where('id_asistencias_control', $asistenciaId)->update([
                 'estado' => 'Anulada',
                 'motivo_anulacion' => $datos['motivo'],
                 'updated_at' => now(),
             ]);
-            DB::table('controlecp_asistencia_historial')->insert([
-                'asistencia_id' => $asistenciaId,
-                'usuario_id' => Auth::id(),
+            DB::table('asistencia_historial')->insert([
+                'id_asistencias_control' => $asistenciaId,
+                'id_users' => Auth::id(),
                 'accion' => 'Anulada',
                 'motivo' => $datos['motivo'],
                 'datos' => json_encode(['antes' => $snapshot]),
@@ -1424,10 +1440,10 @@ class ControlECPController extends Controller
         if (!in_array($cronograma->estado, ['Pendiente', 'En proceso'], true)) {
             throw ValidationException::withMessages(['cronograma' => 'Solo se pueden finalizar actividades pendientes o en proceso.']);
         }
-        if (!DB::table('controlecp_asistencias')
-            ->where('cronograma_id', $cronogramaId)
+        if (!DB::table('asistencias_control')
+            ->where('id_cronograma', $cronogramaId)
             ->where('estado', 'Registrada')
-            ->whereNotIn('registrado_por', $this->usuariosAdministrativos()->select('id'))
+            ->whereNotIn('id_users_registrado_por', $this->usuariosAdministrativos()->select('id'))
             ->exists()) {
             throw ValidationException::withMessages(['cronograma' => 'Registra primero la asistencia para poder finalizar la actividad.']);
         }
@@ -1469,11 +1485,11 @@ class ControlECPController extends Controller
             if ($actividad?->id_encuesta && Encuesta::where('id_encuesta', $actividad->id_encuesta)
                 ->where('estado', 'Activa')
                 ->exists()) {
-                $aprendicesAsistentes = DB::table('controlecp_asistencia_detalles as detalle')
-                    ->join('controlecp_asistencias as asistencia', 'asistencia.id', '=', 'detalle.asistencia_id')
-                    ->join('apprentices', 'apprentices.id', '=', 'detalle.aprendiz_id')
+                $aprendicesAsistentes = DB::table('asistencia_detalles as detalle')
+                    ->join('asistencias_control as asistencia', 'asistencia.id_asistencias_control', '=', 'detalle.id_asistencias_control')
+                    ->join('apprentices', 'apprentices.id', '=', 'detalle.id_apprentices')
                     ->join('users', 'users.person_id', '=', 'apprentices.person_id')
-                    ->where('asistencia.cronograma_id', $cronograma->id_cronograma)
+                    ->where('asistencia.id_cronograma', $cronograma->id_cronograma)
                     ->where('asistencia.estado', 'Registrada')
                     ->where('apprentices.course_id', $cronograma->id_ficha)
                     ->where('detalle.presente', true)
@@ -1494,8 +1510,17 @@ class ControlECPController extends Controller
             }
 
             if ($cronograma->ficha) {
-                app(CertificacionNotificacionService::class)
-                    ->notificarSiSoloFaltaUnMomento($cronograma->ficha, exigirListoParaCertificar: true);
+                $notificacionesCertificacion = app(CertificacionNotificacionService::class);
+                if ($actividad?->id_momentos) {
+                    $notificacionesCertificacion->notificarAprendicesSiMomentoCompleto(
+                        $cronograma->ficha,
+                        (int) $actividad->id_momentos
+                    );
+                }
+                $notificacionesCertificacion->notificarSiSoloFaltaUnMomento(
+                    $cronograma->ficha,
+                    exigirListoParaCertificar: true
+                );
             }
         });
 
@@ -1508,7 +1533,7 @@ class ControlECPController extends Controller
         if ($res = $this->verificarAccesoInstructor()) return $res;
         $filtros = $request->validate([
             'ficha_id' => ['nullable', 'integer'],
-            'actividad_id' => ['nullable', 'integer'],
+            'id_actividades' => ['nullable', 'integer'],
             'fecha_desde' => ['nullable', 'date'],
             'fecha_hasta' => ['nullable', 'date', 'after_or_equal:fecha_desde'],
             'estado' => ['nullable', 'in:Registrada,Anulada,Pendiente'],
@@ -1521,7 +1546,7 @@ class ControlECPController extends Controller
             'asistencia.detalles.aprendiz.person',
         ]);
         if (!empty($filtros['ficha_id'])) $cronogramaQuery->where('id_ficha', $filtros['ficha_id']);
-        if (!empty($filtros['actividad_id'])) $cronogramaQuery->where('id_actividad', $filtros['actividad_id']);
+        if (!empty($filtros['id_actividades'])) $cronogramaQuery->where('id_actividades', $filtros['id_actividades']);
         if (!empty($filtros['fecha_desde'])) $cronogramaQuery->whereDate('fecha', '>=', $filtros['fecha_desde']);
         if (!empty($filtros['fecha_hasta'])) $cronogramaQuery->whereDate('fecha', '<=', $filtros['fecha_hasta']);
         if (($filtros['estado'] ?? null) === 'Registrada') {
@@ -1541,16 +1566,16 @@ class ControlECPController extends Controller
             ->get()
             ->groupBy('course_id');
         $fichas = Course::whereIn('id', $base->select('id_ficha'))->orderBy('code')->get();
-        $actividades = ActividadEcp::whereIn('id', $base->select('id_actividad'))->orderBy('numero')->get();
+        $actividades = ActividadEcp::whereIn('id_actividades', $base->select('id_actividades'))->orderBy('numero')->get();
         $historialPorAsistencia = collect();
-        $asistenciaIds = $cronogramas->getCollection()->pluck('asistencia.id')->filter()->all();
+        $asistenciaIds = $cronogramas->getCollection()->pluck('asistencia.id_asistencias_control')->filter()->all();
         if ($asistenciaIds) {
-            $historialPorAsistencia = DB::table('controlecp_asistencia_historial as h')
-                ->leftJoin('users as u', 'u.id', '=', 'h.usuario_id')
-                ->whereIn('h.asistencia_id', $asistenciaIds)
+            $historialPorAsistencia = DB::table('asistencia_historial as h')
+                ->leftJoin('users as u', 'u.id', '=', 'h.id_users')
+                ->whereIn('h.id_asistencias_control', $asistenciaIds)
                 ->orderBy('h.created_at')
                 ->get(['h.*', 'u.nickname'])
-                ->groupBy('asistencia_id');
+                ->groupBy('id_asistencias_control');
         }
 
         $fichaSeleccionada = !empty($filtros['ficha_id'])
@@ -1582,13 +1607,14 @@ class ControlECPController extends Controller
             'registradas' => (clone $base)->whereHas('asistencia', fn ($query) => $query->where('estado', 'Registrada'))->count(),
             'pendientes' => (clone $base)
                 ->whereDate('fecha', '<', Carbon::today())
+                ->whereDate('fecha', '>=', Carbon::today()->subDays(7))
                 ->where(fn ($query) => $query
                     ->whereDoesntHave('asistencia')
                     ->orWhereHas('asistencia', fn ($asistencia) => $asistencia->where('estado', 'Anulada')))
                 ->count(),
-            'ausencias' => DB::table('controlecp_asistencia_detalles as d')
-                ->join('controlecp_asistencias as a', 'd.asistencia_id', '=', 'a.id')
-                ->whereIn('a.cronograma_id', (clone $base)->select('id_cronograma'))
+            'ausencias' => DB::table('asistencia_detalles as d')
+                ->join('asistencias_control as a', 'd.id_asistencias_control', '=', 'a.id_asistencias_control')
+                ->whereIn('a.id_cronograma', (clone $base)->select('id_cronograma'))
                 ->where('a.estado', 'Registrada')
                 ->where('d.presente', false)
                 ->count(),
@@ -1622,7 +1648,7 @@ class ControlECPController extends Controller
         if ($res = $this->verificarAccesoInstructor()) return $res;
         $filtros = $request->validate([
             'ficha_id' => ['nullable', 'integer'],
-            'actividad_id' => ['nullable', 'integer'],
+            'id_actividades' => ['nullable', 'integer'],
             'fecha_desde' => ['nullable', 'date'],
             'fecha_hasta' => ['nullable', 'date', 'after_or_equal:fecha_desde'],
             'estado' => ['nullable', 'in:Registrada,Anulada,Pendiente'],
@@ -1635,7 +1661,7 @@ class ControlECPController extends Controller
                 'asistencia.detalles.aprendiz.person',
             ]);
         if (!empty($filtros['ficha_id'])) $query->where('id_ficha', $filtros['ficha_id']);
-        if (!empty($filtros['actividad_id'])) $query->where('id_actividad', $filtros['actividad_id']);
+        if (!empty($filtros['id_actividades'])) $query->where('id_actividades', $filtros['id_actividades']);
         if (!empty($filtros['fecha_desde'])) $query->whereDate('fecha', '>=', $filtros['fecha_desde']);
         if (!empty($filtros['fecha_hasta'])) $query->whereDate('fecha', '<=', $filtros['fecha_hasta']);
         if (($filtros['estado'] ?? null) === 'Registrada') {
@@ -1699,8 +1725,8 @@ class ControlECPController extends Controller
         $fichas = Course::with('program')
             ->whereIn('id', $this->cronogramasDelInstructor()->select('id_ficha'))
             ->orderBy('code')->paginate(10);
-        $certificaciones = Schema::hasTable('controlecp_certificaciones')
-            ? DB::table('controlecp_certificaciones')
+        $certificaciones = Schema::hasTable('certificaciones')
+            ? DB::table('certificaciones')
                 ->whereIn('course_id', $this->cronogramasDelInstructor()->select('id_ficha'))
                 ->orderByDesc('fecha_certificacion')->get()
             : collect();
@@ -1727,7 +1753,7 @@ class ControlECPController extends Controller
     public function encuestasInstructor()
     {
         if ($res = $this->verificarAccesoInstructor()) return $res;
-        $encuestaIds = ActividadEcp::whereIn('id', $this->cronogramasDelInstructor()->select('id_actividad'))
+        $encuestaIds = ActividadEcp::whereIn('id_actividades', $this->cronogramasDelInstructor()->select('id_actividades'))
             ->whereNotNull('id_encuesta')->select('id_encuesta');
         $encuestas = Encuesta::with('preguntas.opciones')
             ->whereIn('id_encuesta', $encuestaIds)->orderBy('nombre')->paginate(10);
@@ -1835,7 +1861,7 @@ class ControlECPController extends Controller
     {
         if ($res = $this->verificarAccesoInstructor()) return $res;
         $cronograma = $this->cronogramasDelInstructor()->with('asistencia.detalles')->findOrFail($cronogramaId);
-        if ($cronograma->asistencia && $this->usuariosAdministrativos()->whereKey($cronograma->asistencia->registrado_por)->exists()) {
+        if ($cronograma->asistencia && $this->usuariosAdministrativos()->whereKey($cronograma->asistencia->id_users_registrado_por)->exists()) {
             abort(404);
         }
         $editando = $request->boolean('editar');
@@ -1844,7 +1870,7 @@ class ControlECPController extends Controller
         }
         $aprendices = Apprentice::with('person')->where('course_id', $cronograma->id_ficha)
             ->orderBy('person_id')->get();
-        $detalles = $cronograma->asistencia?->detalles->keyBy('aprendiz_id') ?? collect();
+        $detalles = $cronograma->asistencia?->detalles->keyBy('id_apprentices') ?? collect();
         return view('controlecp::instructor.asistencia_checklist', compact('cronograma', 'aprendices', 'detalles', 'editando'));
     }
 

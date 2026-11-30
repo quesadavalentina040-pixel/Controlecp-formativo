@@ -9,43 +9,20 @@ use Modules\SICA\Entities\Course;
 
 class CertificacionFichaService
 {
-    public function validarSiguienteMomento(int $courseId, int $momentoId): void
+    public function validarMomentoNoCertificado(int $courseId, int $momentoId): void
     {
-        $momento = DB::table('controlecp_momentos')
+        $momento = DB::table('momentos')
             ->whereNull('deleted_at')
-            ->where('id', $momentoId)
-            ->first(['id', 'orden']);
+            ->where('id_momentos', $momentoId)
+            ->first(['id_momentos', 'orden']);
 
         if (!$momento) {
             abort(404);
         }
 
-        $momentosAnteriores = DB::table('controlecp_momentos')
-            ->whereNull('deleted_at')
-            ->where(function ($query) use ($momento) {
-                $query->where('orden', '<', $momento->orden)
-                    ->orWhere(function ($query) use ($momento) {
-                        $query->where('orden', $momento->orden)
-                            ->where('id', '<', $momento->id);
-                    });
-            })
-            ->pluck('id');
-
-        $certificacionesAnteriores = DB::table('controlecp_certificaciones')
-            ->where('course_id', $courseId)
-            ->whereIn('momento_id', $momentosAnteriores)
-            ->distinct()
-            ->count('momento_id');
-
-        if ($certificacionesAnteriores !== $momentosAnteriores->count()) {
-            throw ValidationException::withMessages([
-                'certificacion' => 'Primero debes certificar el momento anterior de esta ficha.',
-            ]);
-        }
-
-        if (DB::table('controlecp_certificaciones')
-            ->where('course_id', $courseId)
-            ->where('momento_id', $momentoId)
+        if (DB::table('certificaciones')
+            ->where('id_courses', $courseId)
+            ->where('id_momentos', $momentoId)
             ->exists()) {
             throw ValidationException::withMessages([
                 'certificacion' => 'Este momento ya fue certificado para la ficha.',
@@ -55,26 +32,26 @@ class CertificacionFichaService
 
     public function descargarConstancia(Course $curso)
     {
-        $momentos = DB::table('controlecp_momentos')
+        $momentos = DB::table('momentos')
             ->whereNull('deleted_at')
             ->orderBy('orden')
-            ->orderBy('id')
-            ->get(['id', 'nombre', 'orden']);
-        $certificaciones = DB::table('controlecp_certificaciones as c')
-            ->join('users as u', 'u.id', '=', 'c.responsable_id')
-            ->where('c.course_id', $curso->id)
-            ->whereIn('c.momento_id', $momentos->pluck('id'))
+            ->orderBy('id_momentos')
+            ->get(['id_momentos', 'nombre', 'orden']);
+        $certificaciones = DB::table('certificaciones as c')
+            ->join('users as u', 'u.id', '=', 'c.id_users_responsable')
+            ->where('c.id_courses', $curso->id)
+            ->whereIn('c.id_momentos', $momentos->pluck('id_momentos'))
             ->orderBy('c.fecha_certificacion')
             ->get([
-                'c.momento_id',
+                'c.id_momentos',
                 'c.responsable_tipo',
                 'c.fecha_certificacion',
                 'u.nickname',
             ])
-            ->groupBy('momento_id');
+            ->groupBy('id_momentos');
 
         if ($momentos->count() < 3 || $momentos->contains(
-            fn ($momento) => $certificaciones->get($momento->id, collect())->isEmpty()
+            fn ($momento) => $certificaciones->get($momento->id_momentos, collect())->isEmpty()
         )) {
             throw ValidationException::withMessages([
                 'certificacion' => 'La constancia estará disponible cuando existan y se certifiquen al menos los tres momentos de la ficha.',
@@ -82,7 +59,7 @@ class CertificacionFichaService
         }
 
         $momentos = $momentos->map(function ($momento) use ($certificaciones) {
-            $momento->certificaciones = $certificaciones->get($momento->id, collect());
+            $momento->certificaciones = $certificaciones->get($momento->id_momentos, collect());
 
             return $momento;
         });
@@ -90,5 +67,42 @@ class CertificacionFichaService
         return Pdf::loadView('controlecp::aprendiz.certificado_ficha_pdf', compact('curso', 'momentos'))
             ->setPaper('a4', 'portrait')
             ->download('constancia-ficha-' . $curso->code . '.pdf');
+    }
+
+    public function descargarConstanciaMomento(Course $curso, int $momentoId)
+    {
+        $momento = DB::table('momentos')
+            ->whereNull('deleted_at')
+            ->where('id_momentos', $momentoId)
+            ->first(['id_momentos', 'nombre', 'orden']);
+        abort_unless($momento, 404);
+
+        $certificaciones = DB::table('certificaciones as c')
+            ->leftJoin('users as u', 'u.id', '=', 'c.id_users_responsable')
+            ->where('c.id_courses', $curso->id)
+            ->where('c.id_momentos', $momentoId)
+            ->where('c.estado', 'Certificada')
+            ->orderBy('c.fecha_certificacion')
+            ->get(['c.responsable_tipo', 'c.fecha_certificacion', 'u.nickname']);
+        if ($certificaciones->isEmpty()) {
+            throw ValidationException::withMessages([
+                'certificacion' => 'El comprobante estará disponible cuando el momento esté certificado.',
+            ]);
+        }
+
+        $actividades = DB::table('actividades')
+            ->where('id_momentos', $momentoId)
+            ->where('estado', '!=', 'Inactivo')
+            ->orderBy('numero')
+            ->get(['numero', 'nombre', 'objetivo']);
+
+        return Pdf::loadView('controlecp::aprendiz.certificado_momento_pdf', compact(
+            'curso',
+            'momento',
+            'certificaciones',
+            'actividades'
+        ))
+            ->setPaper('a4', 'portrait')
+            ->download('constancia-ficha-' . $curso->code . '-momento-' . $momento->orden . '.pdf');
     }
 }

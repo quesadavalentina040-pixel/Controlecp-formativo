@@ -157,24 +157,24 @@ class InstructorReporteController extends Controller
 
     private function asistencias(array $filtros, int $instructorId): array
     {
-        if (! Schema::hasTable('controlecp_asistencias') || ! Schema::hasTable('controlecp_asistencia_detalles')) {
+        if (! Schema::hasTable('asistencias_control') || ! Schema::hasTable('asistencia_detalles')) {
             return $this->resultado([], ['Registros' => 0]);
         }
 
-        $detalles = DB::table('controlecp_asistencia_detalles')
-            ->select('asistencia_id')
+        $detalles = DB::table('asistencia_detalles')
+            ->select('id_asistencias_control')
             ->selectRaw('COUNT(*) as total')
             ->selectRaw('SUM(CASE WHEN presente = 1 THEN 1 ELSE 0 END) as presentes')
             ->selectRaw('SUM(CASE WHEN presente = 0 THEN 1 ELSE 0 END) as ausencias')
-            ->groupBy('asistencia_id');
+            ->groupBy('id_asistencias_control');
 
-        $query = DB::table('controlecp_asistencias as ca')
-            ->join('cronograma as c', 'c.id_cronograma', '=', 'ca.cronograma_id')
-            ->leftJoin('controlecp_actividades as a', 'a.id', '=', 'c.id_actividad')
+        $query = DB::table('asistencias_control as ca')
+            ->join('cronograma as c', 'c.id_cronograma', '=', 'ca.id_cronograma')
+            ->leftJoin('actividades as a', 'a.id_actividades', '=', 'c.id_actividades')
             ->leftJoin('courses as co', 'co.id', '=', 'c.id_ficha')
-            ->leftJoinSub($detalles, 'ad', fn ($join) => $join->on('ad.asistencia_id', '=', 'ca.id'))
+            ->leftJoinSub($detalles, 'ad', fn ($join) => $join->on('ad.id_asistencias_control', '=', 'ca.id_asistencias_control'))
             ->where('c.id_instructor', $instructorId)
-            ->where('ca.registrado_por', $instructorId)
+            ->where('ca.id_users_registrado_por', $instructorId)
             ->where('ca.estado', 'Registrada');
         $this->aplicarFecha($query, 'c.fecha', $filtros);
         if (! empty($filtros['ficha_id'])) {
@@ -281,20 +281,20 @@ class InstructorReporteController extends Controller
 
     private function acompanamientos(array $filtros, int $instructorId): array
     {
-        if (! Schema::hasTable('controlecp_acompanamientos') || ! Schema::hasTable('controlecp_acompanamiento_sesiones')) {
+        if (! Schema::hasTable('acompanamientos') || ! Schema::hasTable('acompanamiento_sesiones')) {
             return $this->resultado([], ['Acompañamientos' => 0]);
         }
 
-        $sesiones = DB::table('controlecp_acompanamiento_sesiones')
-            ->select('acompanamiento_id')
+        $sesiones = DB::table('acompanamiento_sesiones')
+            ->select('id_acompanamientos')
             ->selectRaw('COUNT(*) as total_sesiones')
             ->selectRaw("SUM(CASE WHEN estado = 'Realizada' THEN 1 ELSE 0 END) as realizadas")
             ->selectRaw("SUM(CASE WHEN estado = 'No asistio' THEN 1 ELSE 0 END) as faltas")
-            ->groupBy('acompanamiento_id');
-        $query = DB::table('controlecp_acompanamientos as ac')
-            ->leftJoinSub($sesiones, 's', fn ($join) => $join->on('s.acompanamiento_id', '=', 'ac.id'))
-            ->leftJoin('users as aprendiz', 'aprendiz.id', '=', 'ac.aprendiz_id')
-            ->where('ac.instructor_id', $instructorId);
+            ->groupBy('id_acompanamientos');
+        $query = DB::table('acompanamientos as ac')
+            ->leftJoinSub($sesiones, 's', fn ($join) => $join->on('s.id_acompanamientos', '=', 'ac.id'))
+            ->leftJoin('users as aprendiz', 'aprendiz.id', '=', 'ac.id_users_aprendiz')
+            ->where('ac.id_users_instructor', $instructorId);
         $this->aplicarFecha($query, 'ac.fecha_inicio', $filtros);
         $this->aplicarFichaAprendiz($query, 'aprendiz.person_id', $filtros);
         $fichaCode = DB::table('apprentices as ap')
@@ -343,17 +343,17 @@ class InstructorReporteController extends Controller
 
     private function certificaciones(array $filtros, int $instructorId): array
     {
-        if (! Schema::hasTable('controlecp_certificaciones')) {
+        if (! Schema::hasTable('certificaciones')) {
             return $this->resultado([], ['Certificaciones' => 0]);
         }
 
-        $query = DB::table('controlecp_certificaciones as cert')
-            ->join('courses as co', 'co.id', '=', 'cert.course_id')
-            ->leftJoin('controlecp_momentos as m', 'm.id', '=', 'cert.momento_id')
-            ->where('cert.responsable_id', $instructorId);
+        $query = DB::table('certificaciones as cert')
+            ->join('courses as co', 'co.id', '=', 'cert.id_courses')
+            ->leftJoin('momentos as m', 'm.id_momentos', '=', 'cert.id_momentos')
+            ->where('cert.id_users_responsable', $instructorId);
         $this->aplicarFecha($query, 'cert.fecha_certificacion', $filtros);
         if (! empty($filtros['ficha_id'])) {
-            $query->where('cert.course_id', $filtros['ficha_id']);
+            $query->where('cert.id_courses', $filtros['ficha_id']);
         }
         $filas = $query->select([
             'cert.fecha_certificacion',
@@ -380,12 +380,12 @@ class InstructorReporteController extends Controller
 
     private function encuestas(array $filtros, int $instructorId, TabulacionService $tabulacionService): array
     {
-        if (! Schema::hasTable('encuestas') || ! Schema::hasTable('controlecp_actividades')) {
+        if (! Schema::hasTable('encuestas') || ! Schema::hasTable('actividades')) {
             return $this->resultado([], ['Encuestas' => 0, 'Respuestas' => 0]);
         }
 
-        $idsEncuesta = DB::table('controlecp_actividades as a')
-            ->join('cronograma as c', 'c.id_actividad', '=', 'a.id')
+        $idsEncuesta = DB::table('actividades as a')
+            ->join('cronograma as c', 'c.id_actividades', '=', 'a.id_actividades')
             ->join('encuestas as e', 'e.id_encuesta', '=', 'a.id_encuesta')
             ->where('c.id_instructor', $instructorId)
             ->whereNotNull('a.id_encuesta')
@@ -438,7 +438,7 @@ class InstructorReporteController extends Controller
             ->join('inventario as i', 'i.id_inventario', '=', 'mi.id_inventario')
             ->leftJoin('cronograma as c', 'c.id_cronograma', '=', 'mi.id_cronograma')
             ->leftJoin('courses as co', 'co.id', '=', 'c.id_ficha')
-            ->leftJoin('controlecp_actividades as a', 'a.id', '=', 'c.id_actividad')
+            ->leftJoin('actividades as a', 'a.id_actividades', '=', 'c.id_actividades')
             ->where('mi.id_usuario', $instructorId);
         $this->aplicarFecha($query, 'mi.fecha', $filtros);
         if (! empty($filtros['ficha_id'])) {
@@ -476,21 +476,21 @@ class InstructorReporteController extends Controller
 
     private function pqrs(array $filtros, int $instructorId): array
     {
-        if (! Schema::hasTable('controlecp_pqrs')) {
+        if (! Schema::hasTable('pqrs_control')) {
             return $this->resultado([], ['PQRS atendidas' => 0, 'Cambios de estado' => 0, 'Respuestas' => 0]);
         }
 
-        $base = DB::table('controlecp_pqrs as p')
+        $base = DB::table('pqrs_control as p')
             ->where('p.id_usuario_instructor_destino', $instructorId);
-        if (Schema::hasColumn('controlecp_pqrs', 'deleted_at')) {
+        if (Schema::hasColumn('pqrs_control', 'deleted_at')) {
             $base->whereNull('p.deleted_at');
         }
         $this->aplicarFichaAprendiz($base, 'p.id_usuario_aprendiz', $filtros, true);
 
         $eventos = collect();
-        if (Schema::hasTable('controlecp_pqrs_historial')) {
+        if (Schema::hasTable('pqrs_historial')) {
             $historial = clone $base;
-            $historial->join('controlecp_pqrs_historial as h', 'h.id_pqrs', '=', 'p.id')
+            $historial->join('pqrs_historial as h', 'h.id_pqrs_control', '=', 'p.id')
                 ->where('h.id_usuario', $instructorId);
             $this->aplicarFecha($historial, 'h.fecha', $filtros);
             $eventos = $eventos->merge($historial->select([
@@ -507,9 +507,9 @@ class InstructorReporteController extends Controller
                 'detalle' => $fila->detalle,
             ]));
         }
-        if (Schema::hasTable('controlecp_pqrs_respuestas')) {
+        if (Schema::hasTable('pqrs_respuestas')) {
             $respuestas = clone $base;
-            $respuestas->join('controlecp_pqrs_respuestas as r', 'r.id_pqrs', '=', 'p.id')
+            $respuestas->join('pqrs_respuestas as r', 'r.id_pqrs_control', '=', 'p.id')
                 ->where('r.id_usuario', $instructorId);
             $this->aplicarFecha($respuestas, 'r.fecha', $filtros);
             $eventos = $eventos->merge($respuestas->select([
@@ -568,15 +568,15 @@ class InstructorReporteController extends Controller
     private function fichasDisponibles(string $tipo, int $instructorId): Collection
     {
         $ids = match ($tipo) {
-            'asistencias' => Schema::hasTable('controlecp_asistencias')
-                ? DB::table('controlecp_asistencias as ca')->join('cronograma as c', 'c.id_cronograma', '=', 'ca.cronograma_id')
-                    ->where('c.id_instructor', $instructorId)->where('ca.registrado_por', $instructorId)->distinct()->pluck('c.id_ficha')
+            'asistencias' => Schema::hasTable('asistencias_control')
+                ? DB::table('asistencias_control as ca')->join('cronograma as c', 'c.id_cronograma', '=', 'ca.id_cronograma')
+                    ->where('c.id_instructor', $instructorId)->where('ca.id_users_registrado_por', $instructorId)->distinct()->pluck('c.id_ficha')
                 : collect(),
-            'certificacion' => Schema::hasTable('controlecp_certificaciones')
-                ? DB::table('controlecp_certificaciones')->where('responsable_id', $instructorId)->distinct()->pluck('course_id')
+            'certificacion' => Schema::hasTable('certificaciones')
+                ? DB::table('certificaciones')->where('id_users_responsable', $instructorId)->distinct()->pluck('id_courses')
                 : collect(),
-            'encuestas' => Schema::hasTable('controlecp_actividades')
-                ? DB::table('cronograma as c')->join('controlecp_actividades as a', 'a.id', '=', 'c.id_actividad')
+            'encuestas' => Schema::hasTable('actividades')
+                ? DB::table('cronograma as c')->join('actividades as a', 'a.id_actividades', '=', 'c.id_actividades')
                     ->where('c.id_instructor', $instructorId)->whereNotNull('a.id_encuesta')
                     ->distinct()->pluck('c.id_ficha')
                 : collect(),
@@ -599,13 +599,13 @@ class InstructorReporteController extends Controller
                             });
                     })->distinct()->pluck('ap.course_id')
                 : collect(),
-            'acompanamientos' => Schema::hasTable('controlecp_acompanamientos')
-                ? DB::table('controlecp_acompanamientos as ac')->join('users as u', 'u.id', '=', 'ac.aprendiz_id')
+            'acompanamientos' => Schema::hasTable('acompanamientos')
+                ? DB::table('acompanamientos as ac')->join('users as u', 'u.id', '=', 'ac.id_users_aprendiz')
                     ->join('apprentices as ap', 'ap.person_id', '=', 'u.person_id')
-                    ->where('ac.instructor_id', $instructorId)->distinct()->pluck('ap.course_id')
+                    ->where('ac.id_users_instructor', $instructorId)->distinct()->pluck('ap.course_id')
                 : collect(),
-            'pqrs' => Schema::hasTable('controlecp_pqrs')
-                ? DB::table('controlecp_pqrs as p')->join('users as u', 'u.id', '=', 'p.id_usuario_aprendiz')
+            'pqrs' => Schema::hasTable('pqrs_control')
+                ? DB::table('pqrs_control as p')->join('users as u', 'u.id', '=', 'p.id_usuario_aprendiz')
                     ->join('apprentices as ap', 'ap.person_id', '=', 'u.person_id')
                     ->where('p.id_usuario_instructor_destino', $instructorId)->distinct()->pluck('ap.course_id')
                 : collect(),

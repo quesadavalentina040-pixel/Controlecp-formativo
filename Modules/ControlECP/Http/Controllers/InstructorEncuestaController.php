@@ -129,25 +129,25 @@ class InstructorEncuestaController extends Controller
             'nombre' => ['required', 'string', 'max:255'],
             'descripcion' => ['nullable', 'string', 'min:10', 'max:200'],
             'actividades_ids' => ['nullable', 'array'],
-            'actividades_ids.*' => ['integer', 'distinct', 'exists:controlecp_actividades,id'],
+            'actividades_ids.*' => ['integer', 'distinct', 'exists:actividades,id_actividades'],
         ]);
 
         $actividadesProgramadasIds = DB::table('cronograma')
             ->where('id_instructor', Auth::id())
-            ->whereNotNull('id_actividad')
-            ->pluck('id_actividad')
+            ->whereNotNull('id_actividades')
+            ->pluck('id_actividades')
             ->map(fn ($activityId) => (int) $activityId);
-        $actividadesInstructorIds = Actividad::withTrashed()
-            ->whereIn('id', $actividadesProgramadasIds)
+        $actividadesInstructorIds = Actividad::query()
+            ->whereIn('id_actividades', $actividadesProgramadasIds)
             ->where(function ($query) use ($encuesta) {
                 $query->whereNull('id_encuesta')
                     ->orWhere('id_encuesta', $encuesta->id_encuesta);
             })
-            ->pluck('id')
+            ->pluck('id_actividades')
             ->map(fn ($activityId) => (int) $activityId);
-        $actividadesYaAsociadasIds = Actividad::withTrashed()
+        $actividadesYaAsociadasIds = Actividad::query()
             ->where('id_encuesta', $encuesta->id_encuesta)
-            ->pluck('id')
+            ->pluck('id_actividades')
             ->map(fn ($activityId) => (int) $activityId);
         $actividadesPermitidas = $actividadesInstructorIds
             ->merge($actividadesYaAsociadasIds)
@@ -181,19 +181,18 @@ class InstructorEncuestaController extends Controller
                 'descripcion' => trim($datos['descripcion'] ?? ''),
             ]);
 
-            Actividad::withTrashed()
+            Actividad::query()
                 ->where('id_encuesta', $encuesta->id_encuesta)
-                ->whereIn('id', $actividadesInstructorIds)
-                ->whereNotIn('id', $nuevasActividadesIds)
-                ->update(['id_encuesta' => null, 'encuesta_id' => null]);
+                ->whereIn('id_actividades', $actividadesInstructorIds)
+                ->whereNotIn('id_actividades', $nuevasActividadesIds)
+                ->update(['id_encuesta' => null]);
 
             if ($nuevasActividadesIds->isNotEmpty()) {
-                Actividad::withTrashed()
-                    ->whereIn('id', $nuevasActividadesIds)
-                    ->whereIn('id', $actividadesInstructorIds)
+                Actividad::query()
+                    ->whereIn('id_actividades', $nuevasActividadesIds)
+                    ->whereIn('id_actividades', $actividadesInstructorIds)
                     ->update([
                         'id_encuesta' => $encuesta->id_encuesta,
-                        'encuesta_id' => $encuesta->id_encuesta,
                     ]);
             }
 

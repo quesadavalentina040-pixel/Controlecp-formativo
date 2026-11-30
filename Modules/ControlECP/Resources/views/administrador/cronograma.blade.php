@@ -806,6 +806,9 @@
         </div>
 
         <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-light rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalDisponibilidadActividadAdmin">
+                <i class="fas fa-clock me-2"></i>Mi disponibilidad para actividades
+            </button>
             <button class="btn text-white rounded-pill px-4 shadow-sm fw-semibold" style="background-color: #39A900; border-color: #39A900;" data-bs-toggle="modal" data-bs-target="#modalProgramarActividad">
                 <i class="fas fa-plus-circle me-2"></i>Programar Actividad
             </button>
@@ -1124,7 +1127,7 @@
                                         <td>
                                             <div>
                                                 <div class="small fw-bold text-dark">{{ $nomInst }}</div>
-                                                <div class="text-muted" style="font-size: 0.70rem;">Instructor Responsable</div>
+                                                <div class="text-muted" style="font-size: 0.70rem;">Persona Responsable</div>
                                             </div>
                                         </td>
 
@@ -1229,12 +1232,12 @@
                             <label class="form-label small fw-bold text-dark">
                                 Actividad Pedagógica <span class="text-danger">*</span>
                             </label>
-                            <select name="id_actividad" id="progActividad" class="form-select rounded-pill" required>
+                            <select name="id_actividades" id="progActividad" class="form-select rounded-pill" required>
                                 <option value="">— Seleccionar Actividad —</option>
                                 @foreach($momentos as $mom)
                                     <optgroup label="{{ $mom->nombre }}">
                                         @foreach($mom->actividades as $actItem)
-                                            <option value="{{ $actItem->id }}" data-duracion="{{ $actItem->duracion_min ?? 120 }}">
+                                            <option value="{{ $actItem->id }}" data-duracion="120">
                                                 {{ $actItem->numero ? "Actividad {$actItem->numero}: " : '' }}{{ $actItem->nombre }}
                                             </option>
                                         @endforeach
@@ -1261,7 +1264,7 @@
                             <label class="form-label small fw-bold text-dark">
                                 Fecha de Ejecución <span class="text-danger">*</span>
                             </label>
-                            <input type="date" name="fecha" id="progFecha" class="form-control rounded-pill" min="{{ date('Y-m-d') }}" required onchange="verificarDisponibilidadEnVivo()">
+                            <input type="date" name="fecha" id="progFecha" class="form-control rounded-pill" min="{{ date('Y-m-d') }}" required onchange="actualizarInstructoresDisponibles(); verificarDisponibilidadEnVivo()">
                         </div>
 
                         <!-- Hora Inicio -->
@@ -1269,7 +1272,7 @@
                             <label class="form-label small fw-bold text-dark">
                                 Hora Inicio <span class="text-danger">*</span>
                             </label>
-                            <input type="time" name="hora_inicio" id="progHoraInicio" class="form-control rounded-pill" value="08:00" min="08:00" max="14:59" step="60" required onchange="verificarDisponibilidadEnVivo()">
+                            <input type="time" name="hora_inicio" id="progHoraInicio" class="form-control rounded-pill" value="08:00" min="08:00" max="14:59" step="60" required onchange="actualizarInstructoresDisponibles(); verificarDisponibilidadEnVivo()">
                         </div>
 
                         <!-- Hora Fin -->
@@ -1277,24 +1280,23 @@
                             <label class="form-label small fw-bold text-dark">
                                 Hora Fin <span class="text-danger">*</span>
                             </label>
-                            <input type="time" name="hora_fin" id="progHoraFin" class="form-control rounded-pill" value="15:00" min="08:00" max="15:00" step="60" required onchange="verificarDisponibilidadEnVivo()">
+                            <input type="time" name="hora_fin" id="progHoraFin" class="form-control rounded-pill" value="15:00" min="08:00" max="15:00" step="60" required onchange="actualizarInstructoresDisponibles(); verificarDisponibilidadEnVivo()">
                         </div>
 
-                        <!-- Instructor Responsable (Criterio 3) -->
+                        <!-- Persona Responsable (Criterio 3) -->
                         <div class="col-12 col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Instructor Responsable <span class="text-danger">*</span>
+                                Persona Responsable <span class="text-danger">*</span>
                             </label>
                             <select name="id_instructor" id="progInstructor" class="form-select rounded-pill" required onchange="verificarDisponibilidadEnVivo()">
-                                <option value="">— Seleccionar Instructor —</option>
-                                @foreach($instructores as $inst)
-                                    @php $p = $inst->person; @endphp
-                                    <option value="{{ $inst->id }}">
-                                        {{ $p ? "{$p->first_name} {$p->first_last_name}" : $inst->nickname }}
+                                <option value="">— Seleccionar Persona —</option>
+                                @foreach($instructores as $responsable)
+                                    <option value="{{ $responsable['id'] }}">
+                                        {{ $responsable['nombre'] }}
                                     </option>
                                 @endforeach
                             </select>
-                            <!-- Feedback de disponibilidad del instructor -->
+                            <div id="progInstructoresDisponiblesFeedback" class="small mt-1 text-muted">Selecciona fecha y horario para filtrar las personas disponibles.</div>
                             <div id="progInstructorFeedback" class="small mt-1 d-none"></div>
                         </div>
 
@@ -1360,7 +1362,7 @@
                     <div class="row g-3">
                         <div class="col-12 col-md-6">
                             <label class="form-label small fw-bold text-dark">Actividad Pedagógica</label>
-                            <select name="id_actividad" id="editActividad" class="form-select rounded-pill" required>
+                            <select name="id_actividades" id="editActividad" class="form-select rounded-pill" required>
                                 @foreach($momentos as $mom)
                                     <optgroup label="{{ $mom->nombre }}">
                                         @foreach($mom->actividades as $actItem)
@@ -1435,7 +1437,7 @@
 </div>
 
 <!-- ════════════════════════════════════════════════
-     MODAL 3: REASIGNAR INSTRUCTOR (Criterio 10)
+     MODAL 3: REASIGNAR PERSONA RESPONSABLE (Criterio 10)
 ════════════════════════════════════════════════ -->
 <div class="modal fade cronograma-modal" id="modalReasignarInstructor" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -1443,9 +1445,9 @@
             <div class="modal-header border-0 pb-0 pt-4 px-4">
                 <div>
                     <h5 class="modal-title fw-bold" style="color: #001A29;">
-                        <i class="fas fa-user-pen me-2" style="color: #39A900;"></i>Reasignar Instructor
+                        <i class="fas fa-user-pen me-2" style="color: #39A900;"></i>Reasignar Persona Responsable
                     </h5>
-                    <p class="text-muted small mb-0">Valida disponibilidad del nuevo instructor y notifica a ambos (Criterio 10)</p>
+                    <p class="text-muted small mb-0">Valida disponibilidad de la nueva persona responsable y notifica a ambas personas (Criterio 10)</p>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
@@ -1459,20 +1461,19 @@
                         <div class="fw-bold text-dark" id="reasignarActividadNombre">—</div>
                         <div class="small text-muted mt-1" id="reasignarHorarioTexto">—</div>
                         <div class="small text-danger fw-semibold mt-1">
-                            Instructor actual: <span id="reasignarInstructorActual">—</span>
+                            Persona responsable actual: <span id="reasignarInstructorActual">—</span>
                         </div>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">
-                            Nuevo Instructor Responsable <span class="text-danger">*</span>
+                            Nueva Persona Responsable <span class="text-danger">*</span>
                         </label>
                         <select name="nuevo_instructor_id" id="nuevoInstructorId" class="form-select rounded-pill" required>
-                            <option value="">— Seleccionar Nuevo Instructor —</option>
-                            @foreach($instructores as $inst)
-                                @php $p = $inst->person; @endphp
-                                <option value="{{ $inst->id }}">
-                                    {{ $p ? "{$p->first_name} {$p->first_last_name}" : $inst->nickname }}
+                            <option value="">— Seleccionar Persona —</option>
+                            @foreach($instructores as $responsable)
+                                <option value="{{ $responsable['id'] }}">
+                                    {{ $responsable['nombre'] }}
                                 </option>
                             @endforeach
                         </select>
@@ -1662,6 +1663,104 @@
                 </div>
                 <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4" data-bs-dismiss="modal">Cerrar</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade cronograma-modal" id="modalDisponibilidadActividadAdmin" tabindex="-1" aria-labelledby="modalDisponibilidadActividadAdminLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="modalDisponibilidadActividadAdminLabel"><i class="fas fa-clock me-2"></i>Mi disponibilidad para actividades</h5>
+                    <p class="small text-muted mb-0">Franjas independientes de tu disponibilidad para asesorías.</p>
+                </div>
+                <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                @if(session('modal_abrir') === 'modalDisponibilidadActividadAdmin' && session('success'))
+                    <div class="alert alert-success small rounded-3">{{ session('success') }}</div>
+                @endif
+                @if(session('modal_abrir') === 'modalDisponibilidadActividadAdmin' && $errors->any())
+                    <div class="alert alert-danger small rounded-3">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>
+                @endif
+                <form method="POST" action="{{ route('controlecp.administrador.cronograma.disponibilidad.store') }}" class="card border-0 shadow-sm p-3 rounded-3 bg-white mb-4">
+                    @csrf
+                    <h6 class="fw-bold mb-3">Agregar franja horaria</h6>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small" for="disponibilidadActividadAdminDia">Día de la semana</label>
+                            <select class="form-select rounded-pill" id="disponibilidadActividadAdminDia" name="dia_semana" required>
+                                @foreach([1=>'Lunes',2=>'Martes',3=>'Miércoles',4=>'Jueves',5=>'Viernes'] as $day=>$name)
+                                    <option value="{{ $day }}" @selected((int) old('dia_semana', 1) === $day)>{{ $name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small" for="disponibilidadActividadAdminInicio">Hora inicio</label>
+                            <input class="form-control rounded-pill" id="disponibilidadActividadAdminInicio" type="time" name="hora_inicio" value="{{ old('hora_inicio', '08:00') }}" min="08:00" max="14:59" step="60" required>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small" for="disponibilidadActividadAdminFin">Hora fin</label>
+                            <input class="form-control rounded-pill" id="disponibilidadActividadAdminFin" type="time" name="hora_fin" value="{{ old('hora_fin', '15:00') }}" min="08:00" max="15:00" step="60" required>
+                        </div>
+                        <div class="col-12"><small class="text-muted">Se repite cada semana, entre 8:00 a. m. y 3:00 p. m.</small></div>
+                        <div class="col-12 text-end"><button class="btn btn-success rounded-pill px-4" type="submit">Guardar franja</button></div>
+                    </div>
+                </form>
+                <h6 class="fw-bold">Mis franjas para actividades</h6>
+                <div class="table-responsive border rounded-3 bg-white p-2">
+                    <table class="table table-sm table-bordered small mb-0 align-middle">
+                        <thead class="table-light"><tr><th>Día</th><th>Horario</th><th>Estado</th><th>Acciones</th></tr></thead>
+                        <tbody>
+                            @forelse($disponibilidadActividades as $franja)
+                                <tr>
+                                    <td>{{ [1=>'Lunes',2=>'Martes',3=>'Miércoles',4=>'Jueves',5=>'Viernes'][$franja->dia_semana] ?? '—' }}</td>
+                                    <td>{{ str_replace(['am','pm'], ['a. m.','p. m.'], \Carbon\Carbon::parse($franja->hora_inicio)->format('g:i a')) }} - {{ str_replace(['am','pm'], ['a. m.','p. m.'], \Carbon\Carbon::parse($franja->hora_fin)->format('g:i a')) }}</td>
+                                    <td><span class="badge rounded-pill {{ $franja->habilitada ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ $franja->habilitada ? 'Activa' : 'Inactiva' }}</span></td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <button class="btn btn-sm btn-outline-primary rounded-circle px-2" type="button" title="Editar horario" data-editar-disponibilidad-actividad-admin data-id="{{ $franja->id_disponibilidad_cronograma }}" data-dia="{{ [1=>'Lunes',2=>'Martes',3=>'Miércoles',4=>'Jueves',5=>'Viernes'][$franja->dia_semana] ?? 'Día' }}" data-inicio="{{ substr($franja->hora_inicio, 0, 5) }}" data-fin="{{ substr($franja->hora_fin, 0, 5) }}"><i class="fas fa-pen-to-square"></i></button>
+                                            <form method="POST" action="{{ route('controlecp.administrador.cronograma.disponibilidad.estado', $franja->id_disponibilidad_cronograma) }}" onsubmit="return confirm('¿Cambiar el estado de esta franja?');">
+                                                @csrf
+                                                @method('PUT')
+                                                <input type="hidden" name="habilitada" value="{{ $franja->habilitada ? 0 : 1 }}">
+                                                <button class="btn btn-sm rounded-circle px-2 {{ $franja->habilitada ? 'btn-outline-danger' : 'btn-outline-success' }}" type="submit" title="{{ $franja->habilitada ? 'Desactivar' : 'Activar' }}"><i class="fas {{ $franja->habilitada ? 'fa-ban' : 'fa-check' }}"></i></button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td class="text-muted text-center py-3" colspan="4">Aún no tienes franjas semanales para actividades.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-outline-secondary rounded-pill px-4" type="button" data-bs-dismiss="modal">Cerrar</button></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade cronograma-modal" id="modalEditarDisponibilidadActividadAdmin" tabindex="-1" aria-labelledby="modalEditarDisponibilidadActividadAdminLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" id="formEditarDisponibilidadActividadAdmin" action="">
+                @csrf
+                @method('PUT')
+                <div class="modal-header"><h5 class="modal-title" id="modalEditarDisponibilidadActividadAdminLabel">Editar franja para actividades</h5><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+                <div class="modal-body">
+                    @if(session('modal_abrir') === 'modalEditarDisponibilidadActividadAdmin' && $errors->any())
+                        <div class="alert alert-danger small rounded-3">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>
+                    @endif
+                    <p class="small text-muted" id="editarDisponibilidadActividadAdminDia"></p>
+                    <div class="row g-3">
+                        <div class="col-6"><label class="form-label small" for="editarDisponibilidadActividadAdminInicio">Hora inicio</label><input class="form-control rounded-pill" id="editarDisponibilidadActividadAdminInicio" type="time" name="hora_inicio" value="{{ old('hora_inicio') }}" min="08:00" max="14:59" step="60" required></div>
+                        <div class="col-6"><label class="form-label small" for="editarDisponibilidadActividadAdminFin">Hora fin</label><input class="form-control rounded-pill" id="editarDisponibilidadActividadAdminFin" type="time" name="hora_fin" value="{{ old('hora_fin') }}" min="08:00" max="15:00" step="60" required></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-outline-secondary rounded-pill px-4" type="button" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-success rounded-pill px-4" type="submit">Guardar cambios</button></div>
+            </form>
         </div>
     </div>
 </div>
@@ -2090,6 +2189,105 @@
     }
 
     // ── 4. Validación en Vivo de Disponibilidad de Instructor (Criterio 3) ──
+    const opcionesInicialesInstructores = Array.from(document.querySelectorAll('#progInstructor option'))
+        .slice(1)
+        .map(option => ({ value: option.value, text: option.textContent.trim() }));
+    let solicitudInstructoresDisponibles = 0;
+
+    function actualizarInstructoresDisponibles() {
+        const select = document.getElementById('progInstructor');
+        const feedback = document.getElementById('progInstructoresDisponiblesFeedback');
+        const fecha = document.getElementById('progFecha').value;
+        const horaInicio = document.getElementById('progHoraInicio').value;
+        const horaFin = document.getElementById('progHoraFin').value;
+
+        if (!fecha || !horaInicio || !horaFin) {
+            solicitudInstructoresDisponibles++;
+            const seleccionActual = select.value;
+            select.disabled = false;
+            select.innerHTML = '<option value="">— Seleccionar Persona —</option>';
+            opcionesInicialesInstructores.forEach(persona => {
+                select.add(new Option(persona.text, persona.value));
+            });
+            select.value = seleccionActual;
+            document.getElementById('btnGuardarProgramacion').disabled = false;
+            feedback.textContent = 'Selecciona fecha y horario para filtrar las personas disponibles.';
+            feedback.className = 'small mt-1 text-muted';
+            return;
+        }
+
+        const solicitudActual = ++solicitudInstructoresDisponibles;
+        const seleccionActual = select.value;
+        select.disabled = true;
+        document.getElementById('btnGuardarProgramacion').disabled = true;
+        feedback.textContent = 'Consultando disponibilidad...';
+        feedback.className = 'small mt-1 text-muted';
+
+        fetch('{{ route('controlecp.administrador.cronograma.instructores_disponibles') }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({
+                fecha: fecha,
+                hora_inicio: horaInicio,
+                hora_fin: horaFin
+            })
+        })
+        .then(async response => {
+            const data = await response.json();
+            if (!response.ok) {
+                const errores = data.errors ? Object.values(data.errors) : [];
+                const primerError = errores.length
+                    ? (Array.isArray(errores[0]) ? errores[0][0] : errores[0])
+                    : null;
+                throw new Error(primerError || data.message || 'No se pudo consultar la disponibilidad.');
+            }
+            return data;
+        })
+        .then(data => {
+            if (solicitudActual !== solicitudInstructoresDisponibles) return;
+            if (!data.success || !Array.isArray(data.instructores)) {
+                throw new Error(data.message || 'La respuesta de disponibilidad no es válida.');
+            }
+
+            select.innerHTML = '';
+            select.add(new Option(
+                data.instructores.length
+                    ? '— Seleccionar Persona —'
+                    : '— No hay personas disponibles en este horario —',
+                ''
+            ));
+            data.instructores.forEach(persona => {
+                select.add(new Option(persona.nombre, persona.id));
+            });
+            select.value = data.instructores.some(persona => String(persona.id) === seleccionActual)
+                ? seleccionActual
+                : '';
+            select.disabled = false;
+            document.getElementById('btnGuardarProgramacion').disabled = false;
+            feedback.textContent = data.instructores.length
+                ? `${data.instructores.length} ${data.instructores.length === 1 ? 'persona disponible' : 'personas disponibles'} para este horario.`
+                : (data.message || 'No hay personas disponibles para la fecha y el horario seleccionados.');
+            feedback.className = data.instructores.length
+                ? 'small mt-1 text-muted'
+                : 'small mt-1 text-danger';
+
+            if (!select.value) {
+                document.getElementById('progInstructorFeedback').className = 'small mt-1 d-none';
+            }
+        })
+        .catch(error => {
+            if (solicitudActual !== solicitudInstructoresDisponibles) return;
+            select.disabled = false;
+            document.getElementById('btnGuardarProgramacion').disabled = false;
+            feedback.textContent = error.message;
+            feedback.className = 'small mt-1 text-danger';
+        });
+    }
+
     let timeoutDisponibilidad = null;
     function verificarDisponibilidadEnVivo() {
         clearTimeout(timeoutDisponibilidad);
@@ -2120,10 +2318,17 @@
             })
             .then(res => res.json())
             .then(data => {
+                if (
+                    document.getElementById('progInstructor').value !== instructorId
+                    || document.getElementById('progFecha').value !== fecha
+                    || document.getElementById('progHoraInicio').value !== horaInicio
+                    || document.getElementById('progHoraFin').value !== horaFin
+                ) return;
+
                 feedback.classList.remove('d-none');
                 if (data.disponible) {
                     feedback.className = 'small mt-1 text-success fw-bold';
-                    feedback.innerHTML = '<i class="fas fa-check-circle me-1"></i>Instructor libre en este horario.';
+                    feedback.innerHTML = '<i class="fas fa-check-circle me-1"></i>Persona responsable disponible en este horario.';
                 } else {
                     feedback.className = 'small mt-1 text-danger fw-bold';
                     feedback.innerHTML = `<i class="fas fa-circle-exclamation me-1"></i>${data.mensaje}`;
@@ -2298,7 +2503,7 @@
                 const d = res.data;
 
                 document.getElementById('editCronogramaId').value = d.id_cronograma;
-                document.getElementById('editActividad').value = d.id_actividad;
+                document.getElementById('editActividad').value = d.id_actividades;
                 document.getElementById('editFicha').value = d.id_ficha;
                 document.getElementById('editFecha').value = d.fecha;
                 document.getElementById('editHoraInicio').value = d.hora_inicio;
@@ -2532,6 +2737,34 @@
             }
         });
     }
+    const formEditarDisponibilidadActividadAdmin = document.getElementById('formEditarDisponibilidadActividadAdmin');
+    const urlEditarDisponibilidadActividadAdmin = @json(route('controlecp.administrador.cronograma.disponibilidad.update', ['id' => '__ID__']));
+    document.querySelectorAll('[data-editar-disponibilidad-actividad-admin]').forEach(button => {
+        button.addEventListener('click', () => {
+            formEditarDisponibilidadActividadAdmin.action = urlEditarDisponibilidadActividadAdmin.replace('__ID__', encodeURIComponent(button.dataset.id));
+            document.getElementById('editarDisponibilidadActividadAdminDia').textContent = `Día: ${button.dataset.dia}`;
+            document.getElementById('editarDisponibilidadActividadAdminInicio').value = button.dataset.inicio;
+            document.getElementById('editarDisponibilidadActividadAdminFin').value = button.dataset.fin;
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEditarDisponibilidadActividadAdmin')).show();
+        });
+    });
+
+    @if(request('abrir_disponibilidad') === '1' || in_array(session('modal_abrir'), ['modalDisponibilidadActividadAdmin', 'modalEditarDisponibilidadActividadAdmin'], true))
+        document.addEventListener('DOMContentLoaded', () => {
+            const modalDisponibilidadActividadAdmin = document.getElementById('modalDisponibilidadActividadAdmin');
+            @if(session('modal_abrir') === 'modalEditarDisponibilidadActividadAdmin' && session('modal_id'))
+                modalDisponibilidadActividadAdmin.addEventListener('shown.bs.modal', () => {
+                    const botonEditar = document.querySelector('[data-editar-disponibilidad-actividad-admin][data-id="{{ session('modal_id') }}"]');
+                    if (botonEditar) {
+                        botonEditar.click();
+                        document.getElementById('editarDisponibilidadActividadAdminInicio').value = @json(old('hora_inicio'));
+                        document.getElementById('editarDisponibilidadActividadAdminFin').value = @json(old('hora_fin'));
+                    }
+                }, {once: true});
+            @endif
+            bootstrap.Modal.getOrCreateInstance(modalDisponibilidadActividadAdmin).show();
+        });
+    @endif
 </script>
 @endpush
 @endsection

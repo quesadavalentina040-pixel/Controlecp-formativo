@@ -130,8 +130,8 @@ class TabulacionController extends Controller // Controlador de consulta, filtra
         }
 
         $nombreActividad = null;
-        if (! empty($filtros['id_actividad'])) { // Busca el nombre solo si se aplicó filtro de actividad.
-            $actividad = $filtrosDisponibles['actividades']->firstWhere('id', $filtros['id_actividad']); // Encuentra la opción correspondiente dentro de la colección disponible.
+        if (! empty($filtros['id_actividades'])) { // Busca el nombre solo si se aplicó filtro de actividad.
+            $actividad = $filtrosDisponibles['actividades']->firstWhere('id', $filtros['id_actividades']); // Encuentra la opción correspondiente dentro de la colección disponible.
             $nombreActividad = $actividad ? "Actividad: {$actividad->nombre}" : null; // Prepara la etiqueta o deja el valor vacío si no existe.
         }
 
@@ -165,10 +165,10 @@ class TabulacionController extends Controller // Controlador de consulta, filtra
         return /* Devuelve el resultado obtenido de la consulta o acci�n. */ $request->validate([ // Valida los filtros y devuelve solo los campos que cumplen las reglas.
             'fecha_desde' => ['nullable', 'date'],
             'fecha_hasta' => ['nullable', 'date', 'after_or_equal:fecha_desde'],
-            'id_actividad' => [
+            'id_actividades' => [
                 'nullable',
                 'integer',
-                Rule::in($filtrosDisponibles['actividades']->pluck('id')->all()),
+                Rule::in($filtrosDisponibles['actividades']->pluck('id_actividades')->all()),
             ],
             'id_ficha' => [
                 'nullable',

@@ -7,8 +7,14 @@ use Modules\SICA\Entities\Apprentice;
 
 class AsistenciaDetalle extends Model
 {
-    protected $table = 'controlecp_asistencia_detalles';
-    protected $fillable = ['asistencia_id', 'aprendiz_id', 'presente', 'justificada', 'observacion', 'excusa_imagen'];
+    protected $table = 'asistencia_detalles';
+    protected $primaryKey = 'id_asistencia_detalles';
+    protected $fillable = ['id_asistencias_control', 'id_apprentices', 'presente', 'justificada', 'observacion', 'excusa_imagen'];
+
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
     protected $casts = [
         'presente' => 'boolean',
         'justificada' => 'boolean',
@@ -16,6 +22,6 @@ class AsistenciaDetalle extends Model
 
     public function aprendiz()
     {
-        return $this->belongsTo(Apprentice::class, 'aprendiz_id');
+        return $this->belongsTo(Apprentice::class, 'id_apprentices');
     }
 }

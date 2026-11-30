@@ -11,15 +11,15 @@ class EncuestaRespuestaDetalle extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'id_encuesta_respuesta',
+        'id_encuesta_respuestas',
         'id_pregunta',
-        'id_opcion_pregunta',
+        'id_opciones_pregunta',
         'valor',
     ];
 
     public function respuesta()
     {
-        return $this->belongsTo(EncuestaRespuesta::class, 'id_encuesta_respuesta', 'id_encuesta_respuesta');
+        return $this->belongsTo(EncuestaRespuesta::class, 'id_encuesta_respuestas', 'id_encuesta_respuestas');
     }
 
     public function pregunta()
@@ -29,6 +29,6 @@ class EncuestaRespuestaDetalle extends Model
 
     public function opcion()
     {
-        return $this->belongsTo(OpcionPregunta::class, 'id_opcion_pregunta', 'id');
+        return $this->belongsTo(OpcionPregunta::class, 'id_opciones_pregunta', 'id_opciones_pregunta');
     }
 }

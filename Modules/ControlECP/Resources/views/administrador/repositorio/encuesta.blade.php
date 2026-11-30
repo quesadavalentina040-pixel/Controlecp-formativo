@@ -16,6 +16,258 @@
         --gris-ecp-borde: #e2e8f0;
     }
 
+    .swal2-popup.encuesta-status-alert-popup {
+        position: relative;
+        overflow: hidden;
+        width: min(35rem, calc(100vw - 2rem));
+        max-height: calc(100vh - 1.25rem);
+        padding: 1.8rem 1.75rem 1.5rem;
+        border: 1px solid #dfe9ef;
+        border-radius: 26px;
+        background: linear-gradient(180deg, #f5fafc 0, #fff 11rem);
+        box-shadow: 0 28px 80px rgba(0, 26, 41, .28);
+    }
+
+    .swal2-popup.encuesta-status-alert-popup::before {
+        position: absolute;
+        inset: 0 0 auto;
+        height: 7px;
+        background: linear-gradient(90deg, var(--petroleo-ecp), #0876a8, var(--verde-ecp));
+        content: "";
+    }
+
+    .encuesta-status-alert-popup .swal2-icon {
+        width: 4.5em;
+        height: 4.5em;
+        margin: 1rem auto .75rem;
+        border-width: 3px;
+        box-shadow: 0 8px 22px rgba(0, 26, 41, .09);
+    }
+
+    .encuesta-status-alert-popup .swal2-title {
+        margin: .25rem 0 0;
+        padding: 0;
+        color: var(--petroleo-ecp);
+        font-size: 1.5rem;
+        font-weight: 800;
+    }
+
+    .encuesta-status-alert-popup .swal2-html-container {
+        max-height: calc(100vh - 19rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        margin: 1rem 0 0;
+        color: #475569;
+        font-size: .96rem;
+        line-height: 1.55;
+    }
+
+    .encuesta-status-alert-popup .swal2-actions {
+        gap: .65rem;
+        margin-top: 1.4rem;
+    }
+
+    .encuesta-status-alert-confirm,
+    .encuesta-status-alert-cancel {
+        min-width: 8rem;
+        min-height: 46px;
+        padding: .7rem 1.2rem;
+        border: 0;
+        border-radius: 14px;
+        font-family: inherit;
+        font-weight: 700;
+        transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+
+    .encuesta-status-alert-confirm {
+        color: #fff;
+        background: var(--verde-ecp);
+        box-shadow: 0 5px 14px rgba(57, 169, 0, .22);
+    }
+
+    .encuesta-status-alert-confirm:hover {
+        color: #fff;
+        background: var(--verde-ecp-hover);
+        transform: translateY(-1px);
+    }
+
+    .encuesta-status-alert-danger {
+        color: #fff;
+        background: #c62828;
+        box-shadow: 0 5px 14px rgba(198, 40, 40, .2);
+    }
+
+    .encuesta-status-alert-danger:hover {
+        color: #fff;
+        background: #a61f1f;
+        transform: translateY(-1px);
+    }
+
+    .encuesta-status-alert-cancel {
+        color: var(--petroleo-ecp);
+        background: #eef3f6;
+    }
+
+    .encuesta-status-alert-cancel:hover {
+        color: var(--petroleo-ecp);
+        background: #e1e9ee;
+        transform: translateY(-1px);
+    }
+
+    .encuesta-alerta-vinculo {
+        display: flex;
+        gap: .9rem;
+        align-items: flex-start;
+        padding: 1rem;
+        text-align: left;
+        background: #fff1f1;
+        border: 1px solid #f2b8b8;
+        border-radius: 16px;
+    }
+
+    .encuesta-alerta-vinculo-icono {
+        display: inline-flex;
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+        align-items: center;
+        justify-content: center;
+        color: #a61f1f;
+        background: #ffe0e0;
+        border-radius: 12px;
+    }
+
+    .encuesta-alerta-vinculo-titulo {
+        margin: 0 0 .25rem;
+        color: #8f1d1d;
+        font-size: .9rem;
+        font-weight: 800;
+    }
+
+    .encuesta-alerta-vinculo-texto {
+        margin: 0;
+        color: #653e3e;
+        font-size: .88rem;
+    }
+
+    .encuesta-alerta-vinculo-ayuda {
+        display: flex;
+        gap: .55rem;
+        align-items: flex-start;
+        margin: .85rem 0 0;
+        padding: .8rem .9rem;
+        color: #35566a;
+        text-align: left;
+        background: #eef7fb;
+        border-radius: 12px;
+        font-size: .84rem;
+    }
+
+    .encuesta-alerta-vinculo-ayuda i {
+        margin-top: .15rem;
+        color: #0876a8;
+    }
+
+    .encuesta-alerta-estado {
+        display: flex;
+        gap: .9rem;
+        align-items: center;
+        padding: 1rem;
+        text-align: left;
+        border: 1px solid;
+        border-radius: 18px;
+    }
+
+    .encuesta-alerta-estado-activa {
+        border-color: #b7dfc2;
+        background: linear-gradient(135deg, #f0fbf4, #fff);
+    }
+
+    .encuesta-alerta-estado-inactiva {
+        border-color: #f0c4c4;
+        background: linear-gradient(135deg, #fff3f3, #fff);
+    }
+
+    .encuesta-alerta-estado-icono {
+        display: inline-flex;
+        width: 46px;
+        height: 46px;
+        flex: 0 0 46px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 15px;
+        font-size: 1.15rem;
+    }
+
+    .encuesta-alerta-estado-activa .encuesta-alerta-estado-icono {
+        color: #247a18;
+        background: #dff3e3;
+    }
+
+    .encuesta-alerta-estado-inactiva .encuesta-alerta-estado-icono {
+        color: #a61f1f;
+        background: #ffe2e2;
+    }
+
+    .encuesta-alerta-estado-nombre {
+        margin: 0;
+        color: var(--petroleo-ecp);
+        font-weight: 800;
+        overflow-wrap: anywhere;
+    }
+
+    .encuesta-alerta-estado-detalle {
+        margin: .2rem 0 0;
+        color: #526273;
+        font-size: .86rem;
+    }
+
+    @media (max-width: 480px) {
+        .swal2-popup.encuesta-status-alert-popup {
+            padding: 1.55rem 1.1rem 1.2rem;
+            border-radius: 21px;
+        }
+
+        .encuesta-status-alert-popup .swal2-title {
+            font-size: 1.3rem;
+        }
+
+        .encuesta-status-alert-popup .swal2-actions {
+            flex-direction: column;
+            width: 100%;
+        }
+
+        .encuesta-status-alert-popup .swal2-actions button {
+            width: 100%;
+            margin: 0;
+        }
+    }
+
+    @media (max-height: 600px) {
+        .swal2-popup.encuesta-status-alert-popup {
+            padding: 1.1rem 1.4rem 1rem;
+        }
+
+        .encuesta-status-alert-popup .swal2-icon {
+            width: 3.5em;
+            height: 3.5em;
+            margin: .55rem auto .4rem;
+        }
+
+        .encuesta-status-alert-popup .swal2-title {
+            font-size: 1.25rem;
+        }
+
+        .encuesta-status-alert-popup .swal2-html-container {
+                max-height: calc(100vh - 15rem);
+            margin-top: .65rem;
+        }
+
+        .encuesta-status-alert-popup .swal2-actions {
+            margin-top: .8rem;
+        }
+    }
+
     .encuesta-card {
         background: #ffffff;
         border: 1px solid var(--gris-ecp-borde);
@@ -569,7 +821,7 @@
                 <thead>
                     <tr>
                         <th class="ps-4">Nombre de la Encuesta</th>
-                        <th>Actividades Asociadas</th>
+                        <th class="text-center">Actividades Asociadas</th>
                         <th class="text-center">Preguntas</th>
                         <th class="text-center">Estado</th>
                         <th>Fecha de Creación</th>
@@ -605,29 +857,19 @@
                                 @endif
                             </td>
 
-                            <td>
-                                @if($encuesta->actividades->isNotEmpty())
-                                    <div class="d-flex flex-wrap gap-1 align-items-center">
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center align-items-center">
+                                    @if($encuesta->actividades_count > 0)
                                         <span class="badge rounded-pill bg-light text-dark border fw-semibold px-2 py-1">
-                                            <i class="fas fa-link text-primary me-1"></i> {{ $encuesta->actividades->count() }}
-                                            {{ $encuesta->actividades->count() == 1 ? 'actividad' : 'actividades' }}
+                                            <i class="fas fa-link text-primary me-1"></i> {{ $encuesta->actividades_count }}
+                                            {{ $encuesta->actividades_count == 1 ? 'actividad' : 'actividades' }}
                                         </span>
-                                        @foreach($encuesta->actividades->take(2) as $act)
-                                            <span class="badge bg-light text-muted border text-truncate" style="max-width: 150px;" title="{{ $act->nombre }}">
-                                                {{ $act->numero }}. {{ $act->nombre }}
-                                            </span>
-                                        @endforeach
-                                        @if($encuesta->actividades->count() > 2)
-                                            <span class="badge bg-light text-muted border" title="{{ $encuesta->actividades->pluck('nombre')->implode(', ') }}">
-                                                +{{ $encuesta->actividades->count() - 2 }} más
-                                            </span>
-                                        @endif
-                                    </div>
-                                @else
-                                    <span class="text-muted small">
-                                        <i class="fas fa-circle-minus text-muted me-1"></i> Sin actividades asignadas
-                                    </span>
-                                @endif
+                                    @else
+                                        <span class="text-muted small">
+                                            <i class="fas fa-circle-minus text-muted me-1"></i> Sin actividades asignadas
+                                        </span>
+                                    @endif
+                                </div>
                             </td>
 
                             <td class="text-center">
@@ -688,22 +930,22 @@
                                         <button type="button" class="btn-action-icon btn-action-danger"
                                                 title="Desactivar encuesta"
                                                 aria-label="Desactivar encuesta"
-                                                onclick="confirmarDesactivarEncuesta({{ $encId }}, @json($encuesta->nombre))">
+                                                onclick="confirmarDesactivarEncuesta({{ $encId }}, @js($encuesta->nombre))">
 
                                             <i class="fas fa-ban"></i>
                                         </button>
                                     @elseif($encuesta->estado === 'Borrador')
                                         <button type="button" class="btn-action-icon btn-action-success"
-                                                title="Activar encuesta (requiere preguntas)"
+                                                title="Activar encuesta"
                                                 aria-label="Activar encuesta"
-                                                onclick="confirmarActivarEncuesta({{ $encId }}, @json($encuesta->nombre), {{ $encuesta->preguntas_count }})">
+                                                onclick="confirmarActivarEncuesta({{ $encId }}, @js($encuesta->nombre))">
 
-                                            <i class="fas fa-ban"></i>
+                                            <i class="fas fa-circle-check"></i>
                                         </button>
                                         <button type="button" class="btn-action-icon btn-action-danger"
                                                 title="Desactivar encuesta (pasar a Inactiva)"
                                                 aria-label="Desactivar encuesta"
-                                                onclick="confirmarDesactivarEncuesta({{ $encId }}, @json($encuesta->nombre))">
+                                                onclick="confirmarDesactivarEncuesta({{ $encId }}, @js($encuesta->nombre))">
 
                                             <i class="fas fa-ban"></i>
                                         </button>
@@ -711,9 +953,9 @@
                                         <button type="button" class="btn-action-icon btn-action-success"
                                                 title="Reactivar encuesta"
                                                 aria-label="Reactivar encuesta"
-                                                onclick="confirmarActivarEncuesta({{ $encId }}, @json($encuesta->nombre), {{ $encuesta->preguntas_count }})">
+                                                onclick="confirmarActivarEncuesta({{ $encId }}, @js($encuesta->nombre))">
 
-                                            <i class="fas fa-ban"></i>
+                                            <i class="fas fa-circle-check"></i>
                                         </button>
                                     @endif
                                 </div>
@@ -796,7 +1038,7 @@
                                     <input class="form-check-input" type="checkbox" name="actividades_ids[]" value="{{ $act->id }}" id="check_act_{{ $act->id }}">
                                     <label class="form-check-label small text-dark" for="check_act_{{ $act->id }}">
                                         <strong>{{ $act->numero }}.</strong> {{ $act->nombre }}
-                                        @if($act->id_encuesta || $act->encuesta_id)
+                                        @if($act->id_encuesta)
                                             <span class="badge bg-secondary-subtle text-muted" style="font-size: 0.68rem;">Reemplazará encuesta previa</span>
                                         @endif
                                     </label>
@@ -1111,6 +1353,17 @@
     const CSRF_TOKEN = "{{ csrf_token() }}";
     let sortablePreguntasInstance = null;
     let isGuardandoPregunta = false;
+    const AlertaEstadoEncuesta = Swal.mixin({
+        buttonsStyling: false,
+        reverseButtons: true,
+        customClass: {
+            popup: 'encuesta-status-alert-popup',
+            title: 'encuesta-status-alert-title',
+            htmlContainer: 'encuesta-status-alert-content',
+            confirmButton: 'encuesta-status-alert-confirm',
+            cancelButton: 'encuesta-status-alert-cancel'
+        }
+    });
 
     function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -1813,21 +2066,18 @@
     /* =========================================================================
        6. ACTIVAR Y DESACTIVAR CON SWEETALERT (AJAX)
        ========================================================================= */
-    function confirmarActivarEncuesta(id, nombre, totalPreguntas) {
-        if (totalPreguntas === 0) {
-            Swal.fire({
-                icon: 'warning',
-                title: 'Preguntas requeridas',
-                text: `La encuesta "${nombre}" no tiene ninguna pregunta registrada. Agrega al menos una pregunta antes de poder activarla.`,
-                confirmButtonColor: 'var(--petroleo-ecp)',
-                confirmButtonText: 'Entendido'
-            });
-            return;
-        }
-
-        Swal.fire({
+    function confirmarActivarEncuesta(id, nombre) {
+        AlertaEstadoEncuesta.fire({
             title: '¿Activar encuesta?',
-            html: `La encuesta <strong>"${escapeHtml(nombre)}"</strong> pasará a estado <strong>Activa</strong> y quedará disponible para vincularse a las actividades formativas del programa.`,
+            html: `
+                <div class="encuesta-alerta-estado encuesta-alerta-estado-activa">
+                    <span class="encuesta-alerta-estado-icono"><i class="fas fa-toggle-on"></i></span>
+                    <div>
+                        <p class="encuesta-alerta-estado-nombre">"${escapeHtml(nombre)}"</p>
+                        <p class="encuesta-alerta-estado-detalle">Quedará activa, aunque todavía no tenga preguntas.</p>
+                    </div>
+                </div>
+            `,
             icon: 'question',
             showCancelButton: true,
             confirmButtonColor: 'var(--verde-ecp)',
@@ -1836,7 +2086,7 @@
             cancelButtonText: 'Cancelar'
         }).then((res) => {
             if (res.isConfirmed) {
-                Swal.fire({
+                AlertaEstadoEncuesta.fire({
                     title: 'Activando encuesta...',
                     text: 'Por favor espera un momento.',
                     allowOutsideClick: false,
@@ -1857,7 +2107,7 @@
                 })
                 .then(({ ok, data }) => {
                     if (!ok || !data.success) {
-                        Swal.fire({
+                        AlertaEstadoEncuesta.fire({
                             icon: 'warning',
                             title: 'No se pudo activar la encuesta',
                             text: data.message || 'Ocurrió un error al intentar activar la encuesta.',
@@ -1866,7 +2116,7 @@
                         return;
                     }
 
-                    Swal.fire({
+                    AlertaEstadoEncuesta.fire({
                         icon: 'success',
                         title: '¡Encuesta activada!',
                         text: data.message || 'La encuesta ha sido activada con éxito.',
@@ -1878,7 +2128,7 @@
                     });
                 })
                 .catch(err => {
-                    Swal.fire({
+                    AlertaEstadoEncuesta.fire({
                         icon: 'error',
                         title: 'Error de conexión',
                         text: 'No se pudo conectar con el servidor: ' + err.message,
@@ -1890,77 +2140,110 @@
     }
 
     function confirmarDesactivarEncuesta(id, nombre) {
-        Swal.fire({
+        AlertaEstadoEncuesta.fire({
             title: '¿Desactivar encuesta?',
-            html: `La encuesta <strong>"${escapeHtml(nombre)}"</strong> pasará a estado <strong>Inactiva</strong>.<br><br><small class="text-muted">Sus preguntas y respuestas históricas se mantendrán intactas (no se eliminarán).</small>`,
+            html: `
+                <div class="encuesta-alerta-estado encuesta-alerta-estado-inactiva">
+                    <span class="encuesta-alerta-estado-icono"><i class="fas fa-toggle-off"></i></span>
+                    <div>
+                        <p class="encuesta-alerta-estado-nombre">"${escapeHtml(nombre)}"</p>
+                        <p class="encuesta-alerta-estado-detalle">Quedará inactiva si no está vinculada a actividades. Sus preguntas y respuestas se conservarán.</p>
+                    </div>
+                </div>
+            `,
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: '#dc2626',
-            cancelButtonColor: 'var(--petroleo-ecp)',
+            customClass: {
+                popup: 'encuesta-status-alert-popup',
+                title: 'encuesta-status-alert-title',
+                htmlContainer: 'encuesta-status-alert-content',
+                confirmButton: 'encuesta-status-alert-danger',
+                cancelButton: 'encuesta-status-alert-cancel'
+            },
             confirmButtonText: '<i class="fas fa-ban me-1"></i> Sí, desactivar',
             cancelButtonText: 'Cancelar'
         }).then((res) => {
             if (res.isConfirmed) {
-                Swal.fire({
-                    title: 'Desactivando encuesta...',
-                    text: 'Comprobando actividades y sesiones del cronograma...',
-                    allowOutsideClick: false,
-                    didOpen: () => Swal.showLoading()
-                });
-
-                fetch(`${RUTA_BASE_ENCUESTAS}/${id}/desactivar`, {
-                    method: 'PATCH',
-                    headers: {
-                        'X-CSRF-TOKEN': CSRF_TOKEN,
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/json'
-                    }
-                })
-                .then(async res => {
-                    const data = await res.json().catch(() => ({}));
-                    return { ok: res.ok, status: res.status, data };
-                })
-                .then(({ ok, data }) => {
-                    if (!ok || !data.success) {
-                        Swal.fire({
-                            icon: 'warning',
-                            title: 'No se puede desactivar la encuesta',
-                            html: `
-                                <div class="text-start p-2">
-                                    <p class="mb-2 text-dark">${escapeHtml(data.message || 'No fue posible desactivar la encuesta.')}</p>
-                                    <div class="alert alert-light border small text-muted mb-0">
-                                        <i class="fas fa-circle-info text-primary me-1"></i>
-                                        <strong>¿Cómo resolverlo?</strong> Puedes ingresar a "Gestionar" (icono de lápiz) en esta encuesta y desmarcar la(s) actividad(es) asociada(s) para desvincularla(s), o esperar a que sus sesiones en el cronograma finalicen.
-                                    </div>
-                                </div>
-                            `,
-                            confirmButtonColor: 'var(--petroleo-ecp)',
-                            confirmButtonText: 'Entendido'
-                        });
-                        return;
-                    }
-
-                    Swal.fire({
-                        icon: 'success',
-                        title: '¡Encuesta desactivada!',
-                        text: data.message || 'La encuesta ha pasado a estado Inactiva.',
-                        confirmButtonColor: 'var(--verde-ecp)',
-                        timer: 1800,
-                        showConfirmButton: false
-                    }).then(() => {
-                        window.location.reload();
-                    });
-                })
-                .catch(err => {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error de conexión',
-                        text: 'No se pudo conectar con el servidor: ' + err.message,
-                        confirmButtonColor: 'var(--petroleo-ecp)'
-                    });
-                });
+                enviarSolicitudDesactivarEncuesta(id);
             }
         });
+    }
+
+    async function enviarSolicitudDesactivarEncuesta(id) {
+        AlertaEstadoEncuesta.fire({
+            title: 'Desactivando encuesta...',
+            text: 'Comprobando si está vinculada a alguna actividad...',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+        });
+
+        try {
+            const response = await fetch(`${RUTA_BASE_ENCUESTAS}/${id}/desactivar`, {
+                method: 'PATCH',
+                headers: {
+                    'X-CSRF-TOKEN': CSRF_TOKEN,
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                }
+            });
+            const data = await response.json().catch(() => ({}));
+
+            if (response.status === 409 && data.bloqueada_por_actividades) {
+                AlertaEstadoEncuesta.fire({
+                    icon: 'warning',
+                    title: 'No se puede desactivar todavía',
+                    html: `
+                        <div class="encuesta-alerta-vinculo">
+                            <span class="encuesta-alerta-vinculo-icono"><i class="fas fa-link"></i></span>
+                            <div>
+                                <p class="encuesta-alerta-vinculo-titulo">Esta encuesta está vinculada a actividades</p>
+                                <p class="encuesta-alerta-vinculo-texto">${escapeHtml(data.message)}</p>
+                            </div>
+                        </div>
+                        <div class="encuesta-alerta-vinculo-ayuda">
+                            <i class="fas fa-circle-info"></i>
+                            <span>Primero desvincúlala de las actividades indicadas. Después podrás desactivarla normalmente.</span>
+                        </div>
+                    `,
+                    customClass: {
+                        popup: 'encuesta-status-alert-popup',
+                        title: 'encuesta-status-alert-title',
+                        htmlContainer: 'encuesta-status-alert-content',
+                        confirmButton: 'encuesta-status-alert-confirm'
+                    },
+                    confirmButtonText: 'Entendido'
+                });
+                return;
+            }
+
+            if (!response.ok || !data.success) {
+                AlertaEstadoEncuesta.fire({
+                    icon: 'warning',
+                    title: 'No se pudo desactivar la encuesta',
+                    text: data.message || 'Ocurrió un error al intentar desactivar la encuesta.',
+                    confirmButtonColor: 'var(--petroleo-ecp)'
+                });
+                return;
+            }
+
+            AlertaEstadoEncuesta.fire({
+                icon: 'success',
+                title: '¡Encuesta desactivada!',
+                text: data.message || 'La encuesta ha pasado a estado Inactiva.',
+                confirmButtonColor: 'var(--verde-ecp)',
+                timer: 1800,
+                showConfirmButton: false
+            }).then(() => {
+                window.location.reload();
+            });
+        } catch (err) {
+            AlertaEstadoEncuesta.fire({
+                icon: 'error',
+                title: 'Error de conexión',
+                text: 'No se pudo conectar con el servidor: ' + err.message,
+                confirmButtonColor: 'var(--petroleo-ecp)'
+            });
+        }
     }
 
     /* =========================================================================

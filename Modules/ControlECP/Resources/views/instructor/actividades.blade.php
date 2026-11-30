@@ -1095,7 +1095,7 @@ async function verEvidencias(actId, nombre) {
                             <div class="p-2">
                                 <div class="small text-muted">${e.descripcion || 'Sin descripción'}</div>
                                 <div class="d-flex justify-content-between mt-1" style="font-size:.72rem;color:#888;">
-                                    <span><i class="fas fa-user me-1"></i>${e.registrado_por}</span>
+                                    <span><i class="fas fa-user me-1"></i>${e.id_users_registrado_por}</span>
                                     <span><i class="far fa-calendar me-1"></i>${e.fecha}</span>
                                 </div>
                                 <div style="font-size:.72rem;color:#888;"><i class="fas fa-id-card me-1"></i>${e.ficha}</div>

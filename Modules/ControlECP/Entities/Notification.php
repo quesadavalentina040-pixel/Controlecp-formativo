@@ -182,6 +182,7 @@ class Notification extends Model
             return match (strtolower((string) $this->referencia_tipo)) {
                 'asesoria' => route('controlecp.aprendiz.asesorias'),
                 'pqr', 'pqrs' => route('controlecp.aprendiz.pqr'),
+                'certificacion', 'certificacion_pendiente' => route('controlecp.aprendiz.certificado'),
                 'cronograma' => route('controlecp.aprendiz.cronograma'),
                 default => route('controlecp.aprendiz.notificaciones'),
             };

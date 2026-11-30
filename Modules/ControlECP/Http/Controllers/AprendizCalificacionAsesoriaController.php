@@ -90,8 +90,8 @@ class AprendizCalificacionAsesoriaController extends Controller
                 }
 
                 CalificacionAsesoria::create([
-                    'asesoria_id' => $asesoria->id_asesoria,
-                    'user_id' => Auth::id(),
+                    'id_asesoria' => $asesoria->id_asesoria,
+                    'id_users' => Auth::id(),
                     'estrellas' => $datos['estrellas'],
                     'comentario' => isset($datos['comentario']) ? trim($datos['comentario']) : null,
                 ]);
@@ -115,7 +115,7 @@ class AprendizCalificacionAsesoriaController extends Controller
                     str_contains($mensaje, 'controlecp_calificaciones_asesoria_asesoria_id_unique')
                     || (
                         str_contains($mensaje, 'unique constraint failed')
-                        && str_contains($mensaje, 'controlecp_calificaciones_asesoria.asesoria_id')
+                        && str_contains($mensaje, 'calificaciones_asesoria.id_asesoria')
                     )
                 );
 

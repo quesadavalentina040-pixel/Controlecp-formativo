@@ -426,6 +426,7 @@ class NotificacionService
             'calificacion_actividad',
             'calificacion_asesoria',
             'historia',
+            'certificaciones',
             'pqrs',
         ];
 

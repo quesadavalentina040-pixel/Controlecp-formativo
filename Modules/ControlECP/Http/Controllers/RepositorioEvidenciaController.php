@@ -8,6 +8,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Modules\ControlECP\Entities\Asesoria;
 use Modules\ControlECP\Entities\EvidenciaEcp;
 use Modules\ControlECP\Entities\MovimientoInventario;
 
@@ -17,7 +18,57 @@ class RepositorioEvidenciaController extends Controller
     {
         abort_unless(Auth::user()?->hasRole('controlecp.admin'), 403);
 
+        $validated = $request->validate([
+            'fecha' => ['nullable', 'date_format:Y-m-d'],
+            'asistencia_detalle_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $filtroFecha = $validated['fecha'] ?? '';
+        $filtroAsistenciaDetalleId = (string) ($validated['asistencia_detalle_id'] ?? '');
         $evidencias = collect();
+        $filtroAsesoriaId = $request->input('asesoria_id');
+        $filtroAsesoriaId = is_scalar($filtroAsesoriaId) && ctype_digit((string) $filtroAsesoriaId)
+            ? trim((string) $filtroAsesoriaId)
+            : '';
+
+        Asesoria::with(['aprendiz.person', 'instructor.person', 'categoria'])
+            ->whereNotNull('evidencia_ruta')
+            ->orderByDesc('fecha_realizacion')
+            ->get()
+            ->each(function (Asesoria $asesoria) use ($evidencias) {
+                if (!Storage::disk('local')->exists($asesoria->evidencia_ruta)) {
+                    return;
+                }
+
+                $mimeType = Storage::disk('local')->mimeType($asesoria->evidencia_ruta);
+                $esPdf = $mimeType === 'application/pdf';
+                $esImagen = in_array($mimeType, ['image/jpeg', 'image/png'], true);
+                if (!$esPdf && !$esImagen) {
+                    return;
+                }
+
+                $evidenceRoute = 'controlecp.administrador.asesorias.evidencia';
+                $evidencias->push([
+                    'categoria' => 'Asesorías',
+                    'asesoria_id' => $asesoria->id_asesoria,
+                    'ficha_id' => null,
+                    'ficha' => null,
+                    'id_users' => $asesoria->id_usuario_instructor,
+                    'titulo' => 'Evidencia de asesoría · ' . ($asesoria->aprendiz?->person?->full_name ?? $asesoria->aprendiz?->nickname ?? 'Aprendiz'),
+                    'detalle' => trim(collect([
+                        $asesoria->categoria?->nombre,
+                        $asesoria->evidencia_descripcion,
+                    ])->filter()->implode(' · ')),
+                    'tipo' => $esPdf ? 'Documento PDF' : 'Imagen',
+                    'url' => route($evidenceRoute, ['id' => $asesoria->id_asesoria, 'inline' => 1]),
+                    'url_descarga' => route($evidenceRoute, $asesoria->id_asesoria),
+                    'url_video_embed' => null,
+                    'es_imagen' => $esImagen,
+                    'es_pdf' => $esPdf,
+                    'es_video' => false,
+                    'usuario' => $asesoria->instructor?->person?->full_name ?? $asesoria->instructor?->nickname ?? 'Instructor',
+                    'fecha' => $asesoria->fecha_realizacion ?? $asesoria->fecha,
+                ]);
+            });
 
         EvidenciaEcp::with(['actividad.momento', 'ficha.program', 'registradoPor'])
             ->where(function ($query) {
@@ -29,17 +80,17 @@ class RepositorioEvidenciaController extends Controller
             })
             ->addSelect([
                 'tiene_asistencia_registrada' => DB::table('cronograma as c')
-                    ->join('controlecp_asistencias as a', 'a.cronograma_id', '=', 'c.id_cronograma')
+                    ->join('asistencias_control as a', 'a.id_cronograma', '=', 'c.id_cronograma')
                     ->selectRaw('1')
-                    ->whereColumn('c.id_actividad', 'controlecp_evidencias.actividad_id')
-                    ->whereColumn('c.id_ficha', 'controlecp_evidencias.course_id')
+                    ->whereColumn('c.id_actividades', 'evidencias.id_actividades')
+                    ->whereColumn('c.id_ficha', 'evidencias.id_courses')
                     ->where('a.estado', 'Registrada')
                     ->limit(1),
             ])
             ->orderByDesc('fecha_registro')
             ->get()
             ->each(function (EvidenciaEcp $evidencia) use ($evidencias) {
-                $rutaActividad = 'controlecp/evidencias/' . $evidencia->actividad_id . '/';
+                $rutaActividad = 'controlecp/evidencias/' . $evidencia->id_actividades . '/';
                 $esEvidenciaActividad = $evidencia->origen
                     ? $evidencia->origen === 'actividad'
                     : ($evidencia->tipo === 'foto'
@@ -49,9 +100,9 @@ class RepositorioEvidenciaController extends Controller
 
                 $evidencias->push([
                     'categoria' => $esEvidenciaActividad ? 'Actividades' : 'Asistencias',
-                    'ficha_id' => $evidencia->course_id,
+                    'ficha_id' => $evidencia->id_courses,
                     'ficha' => $evidencia->ficha?->code,
-                    'usuario_id' => $evidencia->user_id,
+                    'id_users' => $evidencia->id_users,
                     'titulo' => $evidencia->actividad?->nombre ?: ($esEvidenciaActividad ? 'Evidencia de actividad' : 'Evidencia de asistencia'),
                     'detalle' => trim(collect([
                         $evidencia->ficha?->code ? 'Ficha ' . $evidencia->ficha->code : null,
@@ -69,23 +120,24 @@ class RepositorioEvidenciaController extends Controller
                 ]);
             });
 
-        DB::table('controlecp_asistencia_detalles as d')
-            ->join('controlecp_asistencias as a', 'a.id', '=', 'd.asistencia_id')
-            ->join('cronograma as c', 'c.id_cronograma', '=', 'a.cronograma_id')
-            ->leftJoin('controlecp_actividades as act', 'act.id', '=', 'c.id_actividad')
+        DB::table('asistencia_detalles as d')
+            ->join('asistencias_control as a', 'a.id_asistencias_control', '=', 'd.id_asistencias_control')
+            ->join('cronograma as c', 'c.id_cronograma', '=', 'a.id_cronograma')
+            ->leftJoin('actividades as act', 'act.id_actividades', '=', 'c.id_actividades')
             ->leftJoin('courses as co', 'co.id', '=', 'c.id_ficha')
-            ->leftJoin('apprentices as ap', 'ap.id', '=', 'd.aprendiz_id')
+            ->leftJoin('apprentices as ap', 'ap.id', '=', 'd.id_apprentices')
             ->leftJoin('people as p', 'p.id', '=', 'ap.person_id')
-            ->leftJoin('users as u', 'u.id', '=', 'a.registrado_por')
+            ->leftJoin('users as u', 'u.id', '=', 'a.id_users_registrado_por')
             ->where('a.estado', 'Registrada')
             ->where('d.justificada', true)
             ->whereNotNull('d.excusa_imagen')
             ->select([
+                'd.id_asistencia_detalles',
                 'd.excusa_imagen',
                 'd.observacion',
                 'd.created_at',
                 'c.id_ficha as ficha_id',
-                'a.registrado_por as usuario_id',
+                'a.id_users_registrado_por as id_users',
                 'act.nombre as actividad',
                 'co.code as ficha',
                 'p.first_name',
@@ -98,9 +150,10 @@ class RepositorioEvidenciaController extends Controller
             ->each(function ($excusa) use ($evidencias) {
                 $evidencias->push([
                     'categoria' => 'Excusas',
+                    'asistencia_detalle_id' => $excusa->id_asistencia_detalles,
                     'ficha_id' => $excusa->ficha_id,
                     'ficha' => $excusa->ficha,
-                    'usuario_id' => $excusa->usuario_id,
+                    'id_users' => $excusa->id_users,
                     'titulo' => 'Excusa de ' . trim("{$excusa->first_name} {$excusa->first_last_name} {$excusa->second_last_name}"),
                     'detalle' => trim(collect([
                         $excusa->ficha ? 'Ficha ' . $excusa->ficha : null,
@@ -118,11 +171,29 @@ class RepositorioEvidenciaController extends Controller
             });
 
         MovimientoInventario::with(['inventario', 'usuario'])
-            ->whereNotNull('foto')
+            ->where(function ($query) {
+                $query->whereNotNull('foto')
+                    ->orWhere('tipo', 'Baja');
+            })
             ->orderByDesc('fecha')
             ->get()
             ->each(function (MovimientoInventario $movimiento) use ($evidencias) {
                 $recurso = $movimiento->inventario?->nombre ?? 'Recurso de inventario';
+                $esRegistroBaja = $movimiento->tipo === 'Baja';
+                $motivoBaja = $movimiento->inventario?->motivo_baja;
+                $detalleBaja = $movimiento->inventario?->detalle_baja;
+                $detalle = $esRegistroBaja
+                    ? trim(collect([
+                        $recurso,
+                        $motivoBaja ? 'Motivo: ' . $motivoBaja : null,
+                        $detalleBaja ? 'Detalle: ' . $detalleBaja : null,
+                        !$motivoBaja && !$detalleBaja ? $movimiento->observacion : null,
+                    ])->filter()->implode(' · '))
+                    : trim(collect([
+                        $recurso,
+                        'Cantidad: ' . $movimiento->cantidad,
+                        $movimiento->observacion,
+                    ])->filter()->implode(' · '));
                 $evidencias->push([
                     'categoria' => 'Inventario',
                     'movimiento_id' => $movimiento->id_movimiento_inventario,
@@ -130,18 +201,15 @@ class RepositorioEvidenciaController extends Controller
                     'inventario_nombre' => $recurso,
                     'ficha_id' => null,
                     'ficha' => null,
-                    'usuario_id' => $movimiento->id_usuario,
-                    'titulo' => $recurso . ' · ' . $movimiento->tipo,
-                    'detalle' => trim(collect([
-                        $recurso,
-                        'Cantidad: ' . $movimiento->cantidad,
-                        $movimiento->observacion,
-                    ])->filter()->implode(' · ')),
-                    'tipo' => 'Imagen',
-                    'url' => asset($movimiento->foto),
+                    'id_users' => $movimiento->id_usuario,
+                    'titulo' => $recurso . ' · ' . ($esRegistroBaja ? 'Baja del recurso' : $movimiento->tipo),
+                    'detalle' => $detalle,
+                    'tipo' => $esRegistroBaja ? 'Registro de baja' : 'Imagen',
+                    'url' => $esRegistroBaja ? null : asset($movimiento->foto),
                     'url_video_embed' => null,
-                    'es_imagen' => true,
+                    'es_imagen' => !$esRegistroBaja,
                     'es_video' => false,
+                    'es_registro' => $esRegistroBaja,
                     'usuario' => $movimiento->usuario?->nickname ?: $movimiento->usuario?->full_name,
                     'fecha' => $movimiento->fecha,
                 ]);
@@ -151,16 +219,24 @@ class RepositorioEvidenciaController extends Controller
         $cantidadExcusas = $conteoCategorias->get('Excusas', 0);
         $cantidadActividades = $conteoCategorias->get('Actividades', 0);
         $cantidadAsistencias = $conteoCategorias->get('Asistencias', 0);
+        $cantidadAsesorias = $conteoCategorias->get('Asesorías', 0);
         $cantidadInventario = $evidencias
             ->where('categoria', 'Inventario')
             ->filter(fn (array $evidencia) => !empty($evidencia['inventario_id']))
             ->unique('inventario_id')
             ->count();
 
-        $categoriasPermitidas = ['Excusas', 'Actividades', 'Asistencias', 'Inventario'];
+        $categoriasPermitidas = ['Excusas', 'Actividades', 'Asistencias', 'Asesorías', 'Inventario'];
         $filtroCategoria = $request->input('categoria');
         if (!in_array($filtroCategoria, $categoriasPermitidas, true)) {
             $filtroCategoria = null;
+        }
+        if ($filtroCategoria !== 'Asesorías') {
+            $filtroAsesoriaId = '';
+            $filtroFecha = '';
+        }
+        if ($filtroCategoria !== 'Excusas') {
+            $filtroAsistenciaDetalleId = '';
         }
 
         $evidenciasCategoria = $filtroCategoria
@@ -187,13 +263,32 @@ class RepositorioEvidenciaController extends Controller
             $filtroMovimientoId = '';
         }
 
-        $coincideConFiltros = static function (array $evidencia) use ($filtroFicha, $filtroUsuario) {
+        $coincideConFiltros = static function (array $evidencia) use ($filtroFicha, $filtroUsuario, $filtroAsesoriaId, $filtroAsistenciaDetalleId, $filtroFecha) {
             if ($filtroFicha !== '' && mb_stripos((string) ($evidencia['ficha'] ?? ''), $filtroFicha) === false) {
                 return false;
             }
 
             if ($filtroUsuario !== '' && mb_stripos((string) ($evidencia['usuario'] ?? ''), $filtroUsuario) === false) {
                 return false;
+            }
+
+            if ($filtroAsesoriaId !== '' && (string) ($evidencia['asesoria_id'] ?? '') !== $filtroAsesoriaId) {
+                return false;
+            }
+
+            if ($filtroAsistenciaDetalleId !== '' && (string) ($evidencia['asistencia_detalle_id'] ?? '') !== $filtroAsistenciaDetalleId) {
+                return false;
+            }
+
+            if ($filtroFecha !== '') {
+                $fechaEvidencia = $evidencia['fecha'] ?? null;
+                $fechaEvidencia = $fechaEvidencia instanceof \DateTimeInterface
+                    ? $fechaEvidencia->format('Y-m-d')
+                    : substr((string) $fechaEvidencia, 0, 10);
+
+                if ($fechaEvidencia !== $filtroFecha) {
+                    return false;
+                }
             }
 
             return true;
@@ -225,10 +320,10 @@ class RepositorioEvidenciaController extends Controller
             ->sortBy('codigo')
             ->values();
         $usuarios = $evidenciasCategoria
-            ->filter(fn (array $evidencia) => !empty($evidencia['usuario_id']) && !empty($evidencia['usuario']))
-            ->unique('usuario_id')
+            ->filter(fn (array $evidencia) => !empty($evidencia['id_users']) && !empty($evidencia['usuario']))
+            ->unique('id_users')
             ->map(fn (array $evidencia) => [
-                'id' => $evidencia['usuario_id'],
+                'id' => $evidencia['id_users'],
                 'nombre' => $evidencia['usuario'],
             ])
             ->sortBy('nombre')
@@ -291,7 +386,7 @@ class RepositorioEvidenciaController extends Controller
                 $pagina,
                 ['path' => $request->url(), 'query' => $request->query()]
             );
-            $paginacion = $filtroFichaId === '' ? $fichasPaginadas : $registros;
+            $paginacion = $filtroFichaId === '' && $filtroCategoria !== 'Asesorías' ? $fichasPaginadas : $registros;
         }
 
         return view('controlecp::administrador.repositorio.evidencias', compact(
@@ -303,9 +398,12 @@ class RepositorioEvidenciaController extends Controller
             'usuarios',
             'filtroFicha',
             'filtroUsuario',
+            'filtroFecha',
             'filtroFichaId',
             'filtroProductoId',
             'filtroMovimientoId',
+            'filtroAsesoriaId',
+            'filtroAsistenciaDetalleId',
             'fichaSeleccionada',
             'productos',
             'productosPaginados',
@@ -313,6 +411,7 @@ class RepositorioEvidenciaController extends Controller
             'cantidadExcusas',
             'cantidadActividades',
             'cantidadAsistencias',
+            'cantidadAsesorias',
             'cantidadInventario'
         ));
     }

@@ -209,17 +209,13 @@ class MomentoController extends Controller
             'id'          => $a->id,
             'numero'      => $a->numero,
             'nombre'      => $a->nombre,
-            'descripcion' => $a->descripcion,
             'objetivo'    => $a->objetivo,
-            'duracion'    => $a->duracion,
-            'duracion_min'=> $a->duracion_min,
-            'metodologia' => $a->metodologia,
             'estado'      => $a->estado,
         ]);
 
         return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json([
             'success'           => true,
-            'momento_id'        => $momento->id,
+            'id_momentos'        => $momento->id,
             'momento_nombre'    => $momento->nombre,
             'momento_color'     => $momento->color,
             'momento_icono'     => $momento->icono,

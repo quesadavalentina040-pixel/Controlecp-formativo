@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Modules\ControlECP\Entities\Asesoria;
 use Modules\ControlECP\Entities\AsesoriaHistorial;
@@ -23,6 +24,12 @@ use Modules\ControlECP\Http\Requests\ProgramarAsesoriaRequest;
 use Modules\ControlECP\Http\Requests\ReprogramarAsesoriaRequest;
 use Modules\ControlECP\Http\Requests\StoreSeguimientoRequest;
 use Modules\ControlECP\Rules\NotWeekendOrColombianHoliday;
+use Modules\ControlECP\Services\AsesoriaEstadoService;
+use Modules\ControlECP\Services\AsesoriaExcelExport;
+use Modules\ControlECP\Services\AsesoriaHistorialExcelExport;
+use Modules\ControlECP\Services\AsesoriaHistorialService;
+use Modules\SICA\Entities\Apprentice;
+use Modules\SICA\Entities\Course;
 use Modules\SICA\Entities\Inventory;
 
 class AsesoriaController extends Controller // Controlador administrativo para solicitudes, programaciÃ³n y seguimiento de asesorÃ­as.
@@ -140,6 +147,7 @@ class AsesoriaController extends Controller // Controlador administrativo para s
         })->with('person')->get();
 
         $inventarios = Inventory::with('element')->orderBy('id')->get(); // Carga el elemento relacionado, ordena por id y get obtiene los registros para el selector.
+        $fichas = \Modules\SICA\Entities\Course::orderBy('code')->get(['id', 'code']);
 
         return /* Muestra la pantalla solicitada con los datos preparados. */ view('controlecp::administrador.asesoria', compact( // EnvÃ­a el conjunto de datos ya preparado a la vista administrativa.
             'indicadores',
@@ -151,8 +159,71 @@ class AsesoriaController extends Controller // Controlador administrativo para s
             'categoriaDisponibilidadSeleccionada',
             'instructores',
             'aprendices',
-            'inventarios'
+            'inventarios',
+            'fichas'
         ));
+    }
+
+    public function historial(Request $request, AsesoriaHistorialService $historialService)
+    {
+        if ($res = $this->verificarAccesoAdmin()) return $res;
+
+        $filtros = $request->validate([
+            'categoria_id' => ['nullable', 'integer', 'exists:categorias_asesoria,id_categoria_asesoria'],
+            'estado' => ['nullable', 'in:Solicitada,Programada,Rechazada,Realizada,Cancelada'],
+            'ficha_id' => ['nullable', 'integer', 'exists:courses,id'],
+            'ficha' => ['nullable', 'string', 'max:100'],
+            'periodo' => ['nullable', 'in:dia,semana,mes'],
+            'fecha' => ['nullable', 'date'],
+            'agrupar_por' => ['nullable', 'in:dia,semana,mes,ficha'],
+        ]);
+
+        if ($request->boolean('exportar_excel') || $request->boolean('modal')) {
+            $datos = $historialService->buscar(
+                Asesoria::query(),
+                $filtros,
+                $request->boolean('exportar_excel')
+            );
+            $datosModal = $historialService->prepararDatosModal(
+                array_merge($datos, ['filtros' => $filtros]),
+                'controlecp.administrador.asesorias.evidencia',
+                'controlecp.administrador.repositorio.evidencias'
+            );
+
+            if ($request->boolean('exportar_excel')) {
+                return app(AsesoriaHistorialExcelExport::class)->descargar(
+                    $datosModal,
+                    'historial_asesorias_' . now()->format('Ymd_His') . '.xlsx'
+                );
+            }
+
+            return response()->json($datosModal);
+        }
+
+        return redirect()->route('controlecp.administrador.asesorias.index');
+    }
+
+    public function evidencia(Request $request, int $id)
+    {
+        if ($res = $this->verificarAccesoAdmin()) return $res;
+
+        $asesoria = Asesoria::findOrFail($id);
+        abort_unless(
+            $asesoria->evidencia_ruta && Storage::disk('local')->exists($asesoria->evidencia_ruta),
+            404
+        );
+
+        if ($request->boolean('inline')) {
+            $mimeType = Storage::disk('local')->mimeType($asesoria->evidencia_ruta);
+            abort_unless(in_array($mimeType, ['image/jpeg', 'image/png', 'application/pdf'], true), 404);
+
+            return response()->file(Storage::disk('local')->path($asesoria->evidencia_ruta), [
+                'Content-Type' => $mimeType,
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
+        return Storage::disk('local')->download($asesoria->evidencia_ruta);
     }
 
     public function show($id) // Retorna datos de una asesorÃ­a para el modal de detalle | show(): Carga y serializa una asesorÃ­a con sus relaciones; se usa al solicitar el detalle para el modal.
@@ -166,6 +237,7 @@ class AsesoriaController extends Controller // Controlador administrativo para s
             'usuarioRegistro.person',
             'usuarioCancelador.person',
             'historial.usuario.person',
+            'historialEstados.usuario.person',
             'seguimientos.usuario.person',
             'seguimientos.seguimientoOriginal',
             'recursos.inventario.element',
@@ -178,6 +250,11 @@ class AsesoriaController extends Controller // Controlador administrativo para s
                 'estado'             => $asesoria->estado,
                 'motivo'             => $asesoria->motivo,
                 'motivo_cancelacion' => $asesoria->motivo_cancelacion,
+                'fecha_realizacion' => $asesoria->fecha_realizacion?->format('d/m/Y g:i a'),
+                'evidencia_descripcion' => $asesoria->evidencia_descripcion,
+                'evidencia_url' => $asesoria->evidencia_ruta
+                    ? route('controlecp.administrador.asesorias.evidencia', $asesoria->id_asesoria)
+                    : null,
                 'fecha'              => $asesoria->fecha ? $asesoria->fecha->format('Y-m-d') : null,
                 'fecha_formateada'   => $asesoria->fecha ? $asesoria->fecha->format('d/m/Y') : null,
                 'hora_inicio'        => substr($asesoria->hora_inicio, 0, 5),
@@ -210,6 +287,13 @@ class AsesoriaController extends Controller // Controlador administrativo para s
                         'fecha'          => $h->fecha ? str_replace(['am', 'pm'], ['a. m.', 'p. m.'], $h->fecha->format('d/m/Y g:i a')) : null,
                     ];
                 }),
+                'historial_estados' => $asesoria->historialEstados->map(fn ($evento) => [
+                    'estado_anterior' => $evento->estado_anterior,
+                    'estado_nuevo' => $evento->estado_nuevo,
+                    'motivo' => $evento->motivoParaMostrar(),
+                    'usuario' => $evento->usuario?->full_name ?? 'Sistema',
+                    'fecha' => $evento->fecha?->format('d/m/Y g:i a'),
+                ]),
                 'seguimientos'       => $asesoria->seguimientos->map(function ($s) { // Convierte los seguimientos a un arreglo simple; las relaciones opcionales se protegen con ternarios.
                     return /* Devuelve el resultado de este mï¿½todo. */ [
                         'id_seguimiento'    => $s->id_asesoria_seguimiento,
@@ -278,7 +362,7 @@ class AsesoriaController extends Controller // Controlador administrativo para s
         $fechaInput  = $request->get('fecha');
         $horaInicio  = $request->get('hora_inicio');
         $horaFin     = $request->get('hora_fin');
-        $asesoriaId  = $request->get('asesoria_id');
+        $asesoriaId  = $request->get('id_asesoria');
 
         if (!$categoriaId || !$fechaInput || !$horaInicio || !$horaFin) { // La condiciÃ³n comprueba que todos los datos mÃ­nimos tengan valor antes de procesar fechas.
             return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json([ // json devuelve los datos y el mensaje en un formato consumible por la llamada AJAX.
@@ -414,6 +498,7 @@ class AsesoriaController extends Controller // Controlador administrativo para s
             }
         }
 
+        $estadoAnterior = $asesoria->estado;
         $asesoria->id_categoria_asesoria = $request->id_categoria_asesoria; // Copia los campos aceptados al modelo que ya fue consultado; no cambia aquÃ­ la identidad del registro.
         $asesoria->id_usuario_aprendiz   = $request->id_usuario_aprendiz;
         $asesoria->id_usuario_instructor = $idInstructor;
@@ -428,7 +513,16 @@ class AsesoriaController extends Controller // Controlador administrativo para s
             $asesoria->estado = 'Solicitada'; // Si se retira el instructor, vuelve al estado pendiente de asignaciÃ³n.
         }
 
-        $asesoria->save(); // save actualiza en la base de datos los atributos modificados del modelo.
+        DB::transaction(function () use ($asesoria, $estadoAnterior) {
+            $asesoria->save();
+            app(AsesoriaEstadoService::class)->registrar(
+                $asesoria,
+                $estadoAnterior,
+                $asesoria->estado,
+                (int) Auth::id(),
+                'Estado actualizado desde la administración.'
+            );
+        });
 
         return /* Envï¿½a al usuario a la ruta indicada despuï¿½s de terminar la acciï¿½n. */ redirect()->route('controlecp.administrador.asesorias.index') // Redirige al listado y agrega un mensaje de Ã©xito de un solo uso.
             ->with('success', 'AsesorÃ­a #' . $id . ' actualizada exitosamente.');
@@ -462,12 +556,20 @@ class AsesoriaController extends Controller // Controlador administrativo para s
         }
 
         DB::transaction(function () use ($asesoria, $request) { // transaction agrupa cambios y notificaciones: si una operaciÃ³n lanza error, la base de datos revierte el bloque.
+            $estadoAnterior = $asesoria->estado;
             $asesoria->id_usuario_instructor = $request->id_usuario_instructor; // Asigna instructor, fecha y horas recibidas, cambia estado y persiste el modelo.
             $asesoria->fecha                 = $request->fecha;
             $asesoria->hora_inicio           = $request->hora_inicio;
             $asesoria->hora_fin              = $request->hora_fin;
             $asesoria->estado                = 'Programada';
             $asesoria->save();
+            app(AsesoriaEstadoService::class)->registrar(
+                $asesoria,
+                $estadoAnterior,
+                $asesoria->estado,
+                (int) Auth::id(),
+                'Asesoría programada por la administración.'
+            );
 
             $this->notificarUsuario($asesoria->aprendiz, 'Tu asesoría ha sido programada.'); // Notifica a las dos personas relacionadas después de guardar la programación.
             $this->notificarUsuario($asesoria->instructor, 'Se te ha asignado una asesoría para acompañamiento.');
@@ -575,6 +677,7 @@ class AsesoriaController extends Controller // Controlador administrativo para s
         }
 
         DB::transaction(function () use ($asesoria, $request, $id) { // La transacciÃ³n garantiza que historial, estado y notificaciones se procesen como una sola operaciÃ³n.
+            $estadoAnterior = $asesoria->estado;
             $hist = new AsesoriaHistorial(); // Registrar acciÃ³n en asesoria_historial | Crea una fila de auditorÃ­a con el estado horario previo y quiÃ©n ejecutÃ³ la acciÃ³n.
             $hist->id_asesoria    = $id;
             $hist->id_usuario     = Auth::id();
@@ -591,6 +694,13 @@ class AsesoriaController extends Controller // Controlador administrativo para s
             $asesoria->motivo_cancelacion    = $request->motivo;
             $asesoria->id_usuario_cancelador = Auth::id();
             $asesoria->save(); // Guarda el nuevo estado, el motivo y el id del usuario que cancelÃ³.
+            app(AsesoriaEstadoService::class)->registrar(
+                $asesoria,
+                $estadoAnterior,
+                $asesoria->estado,
+                (int) Auth::id(),
+                $request->motivo
+            );
 
             $this->notificarUsuario($asesoria->aprendiz, 'Tu asesorÃ­a ha sido cancelada.'); // EnvÃ­a el aviso al aprendiz y, si existe, a la persona instructora asignada.
             if ($asesoria->instructor) {
@@ -608,12 +718,8 @@ class AsesoriaController extends Controller // Controlador administrativo para s
 
         $asesoria = Asesoria::findOrFail($id); // Busca la asesorÃ­a objetivo y falla con 404 si no existe.
 
-        if ($asesoria->estado === 'Cancelada') { // Las ramas de salida temprana protegen estados en los que no debe cerrarse la asesorÃ­a.
-            return /* Regresa a la pantalla anterior para continuar el proceso. */ back()->with('error', 'No se puede finalizar una asesorÃ­a que ha sido cancelada.');
-        }
-
-        if ($asesoria->estado === 'Realizada') {
-            return /* Regresa a la pantalla anterior para continuar el proceso. */ back()->with('info', 'La asesorÃ­a ya se encuentra marcada como finalizada.');
+        if ($asesoria->estado !== 'Programada') {
+            return back()->with('error', 'Solo se puede finalizar una asesoría aceptada y programada.');
         }
 
         $request->validate([
@@ -623,8 +729,17 @@ class AsesoriaController extends Controller // Controlador administrativo para s
         ]);
 
         DB::transaction(function () use ($asesoria, $request, $id) { // La transacciÃ³n mantiene consistente el cierre, el seguimiento opcional y las notificaciones.
+            $estadoAnterior = $asesoria->estado;
             $asesoria->estado = 'Realizada'; // Cambiar estado a Realizada
+            $asesoria->fecha_realizacion = now();
             $asesoria->save(); // Persiste el cierre antes de generar sus avisos relacionados.
+            app(AsesoriaEstadoService::class)->registrar(
+                $asesoria,
+                $estadoAnterior,
+                $asesoria->estado,
+                (int) Auth::id(),
+                'Asesoría marcada como realizada desde la administración.'
+            );
 
             if ($request->filled('observaciones')) { // Si se suministraron observaciones o notas de finalizaciÃ³n, se registra el seguimiento correspondiente | filled exige un valor no vacÃ­o, por lo que un formulario sin observaciones no crea seguimiento.
                 $seg = new AsesoriaSeguimiento(); // new prepara un registro de seguimiento en memoria y las asignaciones completan sus columnas.
@@ -653,8 +768,12 @@ class AsesoriaController extends Controller // Controlador administrativo para s
         if ($res = $this->verificarAccesoAdmin()) return /* Devuelve el resultado de este método. */ $res; // El request especializado valida los campos y el helper comprueba el rol antes de continuar.
 
         $asesoria = Asesoria::findOrFail($id); // Asegura que la nota se asocie con una asesorÃ­a existente.
+        if ($asesoria->estado !== 'Programada') {
+            return back()->with('error', 'Solo se puede registrar el seguimiento final de una asesoría programada.');
+        }
 
         DB::transaction(function () use ($asesoria, $request, $id) { // Agrupa la creaciÃ³n de la nota y el cambio de estado en una sola transacciÃ³n.
+            $estadoAnterior = $asesoria->estado;
             $seg = new AsesoriaSeguimiento(); // Crea una nueva fila de seguimiento y vincula su autor y asesorÃ­a.
             $seg->id_asesoria                     = $id;
             $seg->id_usuario                      = Auth::id();
@@ -666,7 +785,15 @@ class AsesoriaController extends Controller // Controlador administrativo para s
             $seg->save(); // Inserta la nota validada en la tabla de seguimientos.
 
             $asesoria->estado = 'Realizada'; // Pasa a estado Realizada
+            $asesoria->fecha_realizacion = now();
             $asesoria->save(); // Guarda el nuevo estado junto con la nota, dentro de la misma transacciÃ³n.
+            app(AsesoriaEstadoService::class)->registrar(
+                $asesoria,
+                $estadoAnterior,
+                $asesoria->estado,
+                (int) Auth::id(),
+                'Seguimiento final registrado desde la administración.'
+            );
         });
 
         return /* Envï¿½a al usuario a la ruta indicada despuï¿½s de terminar la acciï¿½n. */ redirect()->route('controlecp.administrador.asesorias.index') // Informa al usuario que se guardÃ³ el seguimiento y se cerrÃ³ la asesorÃ­a.
@@ -1028,6 +1155,17 @@ class AsesoriaController extends Controller // Controlador administrativo para s
     {
         if ($res = $this->verificarAccesoAdmin()) return /* Devuelve el resultado de este método. */ $res; // Rechaza perfiles no administrativos antes de preparar o exportar datos.
 
+        $request->validate([
+            'formato' => ['nullable', 'in:csv,xlsx,pdf,print'],
+            'categoria_id' => ['nullable', 'integer', 'exists:categorias_asesoria,id_categoria_asesoria'],
+            'id_users_instructor' => ['nullable', 'regex:/^(sin_asignar|\d+)$/'],
+            'estado' => ['nullable', 'in:Solicitada,Programada,Rechazada,Realizada,Cancelada'],
+            'ficha_id' => ['nullable', 'integer', 'exists:courses,id'],
+            'trimestre' => ['nullable', 'integer', 'between:1,4'],
+            'fecha_desde' => ['nullable', 'date'],
+            'fecha_hasta' => ['nullable', 'date', 'after_or_equal:fecha_desde'],
+        ]);
+
         $query = Asesoria::with([ // with carga las relaciones que se imprimirÃ¡n junto con cada asesorÃ­a.
             'categoria',
             'aprendiz.person',
@@ -1039,15 +1177,24 @@ class AsesoriaController extends Controller // Controlador administrativo para s
         if ($request->filled('categoria_id')) { // Cada bloque filled aplica su filtro solo cuando la peticiÃ³n contiene un valor no vacÃ­o.
             $query->where('id_categoria_asesoria', $request->categoria_id); // where agrega una igualdad a la consulta que se ejecutarÃ¡ al final.
         }
-        if ($request->filled('instructor_id')) {
-            if ($request->instructor_id === 'sin_asignar') {
+        if ($request->filled('id_users_instructor')) {
+            if ($request->id_users_instructor === 'sin_asignar') {
                 $query->whereNull('id_usuario_instructor'); // whereNull selecciona asesorÃ­as sin instructor.
             } else {
-                $query->where('id_usuario_instructor', $request->instructor_id); // En los demÃ¡s casos se filtra por el id del instructor solicitado.
+                $query->where('id_usuario_instructor', $request->id_users_instructor); // En los demÃ¡s casos se filtra por el id del instructor solicitado.
             }
         }
         if ($request->filled('estado')) {
             $query->where('estado', $request->estado); // AÃ±ade la condiciÃ³n del estado solicitado.
+        }
+        if ($request->filled('ficha_id')) {
+            $aprendicesDeFicha = Apprentice::query()
+                ->select('person_id')
+                ->where('course_id', $request->ficha_id);
+            $usuariosDeFicha = User::query()
+                ->select('id')
+                ->whereIn('person_id', $aprendicesDeFicha);
+            $query->whereIn('id_usuario_aprendiz', $usuariosDeFicha);
         }
         if ($request->filled('trimestre')) {
             $t = (int)$request->trimestre; // Convierte el trimestre a entero para usarlo como selector de los lÃ­mites de mes.
@@ -1068,6 +1215,83 @@ class AsesoriaController extends Controller // Controlador administrativo para s
         }
 
         $asesorias = $query->orderBy('fecha', 'desc')->orderBy('hora_inicio', 'desc')->get(); // orderBy define el orden de salida y get ejecuta la consulta, cargando todas las filas que cumplen los filtros.
+        $personasAprendices = $asesorias->pluck('aprendiz.person_id')->filter()->unique();
+        $aprendicesPorPersona = Apprentice::with('course')
+            ->whereIn('person_id', $personasAprendices)
+            ->get()
+            ->keyBy('person_id');
+        $fichasPorUsuario = $asesorias->mapWithKeys(function ($asesoria) use ($aprendicesPorPersona) {
+            $curso = $asesoria->aprendiz
+                ? $aprendicesPorPersona->get($asesoria->aprendiz->person_id)?->course
+                : null;
+
+            return [$asesoria->id_usuario_aprendiz => $curso?->code ?? 'Sin ficha'];
+        });
+
+        if ($request->get('formato') === 'xlsx') {
+            $filasExcel = $asesorias->map(function ($asesoria) use ($fichasPorUsuario) {
+                return [
+                    $asesoria->id_asesoria,
+                    $asesoria->aprendiz?->full_name ?? 'No registrado',
+                    $asesoria->aprendiz?->person?->document_number ?? '',
+                    $asesoria->aprendiz?->email ?? '',
+                    $fichasPorUsuario->get($asesoria->id_usuario_aprendiz, 'Sin ficha'),
+                    $asesoria->categoria?->nombre ?? 'Sin categoría',
+                    $asesoria->instructor?->full_name ?? 'Sin asignar',
+                    $asesoria->fecha?->format('d/m/Y') ?? '',
+                    str_replace(['am', 'pm'], ['a. m.', 'p. m.'], Carbon::parse($asesoria->hora_inicio)->format('g:i a')),
+                    str_replace(['am', 'pm'], ['a. m.', 'p. m.'], Carbon::parse($asesoria->hora_fin)->format('g:i a')),
+                    $asesoria->estado,
+                    $asesoria->motivo,
+                    $asesoria->fecha_solicitud?->format('d/m/Y g:i a') ?? '',
+                    $asesoria->fecha_realizacion?->format('d/m/Y g:i a') ?? '',
+                    $asesoria->evidencia_descripcion ?? '',
+                    $asesoria->usuarioCancelador?->full_name ?? '',
+                    $asesoria->motivo_cancelacion ?? '',
+                ];
+            });
+
+            $categoriaFiltro = $request->filled('categoria_id')
+                ? (CategoriaAsesoria::find($request->categoria_id)?->nombre ?? 'Categoría seleccionada')
+                : 'Todas';
+            $instructorFiltro = 'Todos';
+            if ($request->input('id_users_instructor') === 'sin_asignar') {
+                $instructorFiltro = 'Sin asignar';
+            } elseif ($request->filled('id_users_instructor')) {
+                $instructorFiltro = User::with('person')->find($request->id_users_instructor)?->full_name
+                    ?? 'Instructor seleccionado';
+            }
+            $fichaFiltro = $request->filled('ficha_id')
+                ? (Course::find($request->ficha_id)?->code ?? 'Ficha seleccionada')
+                : 'Todas';
+            $trimestres = [
+                1 => 'T1 (Ene - Mar)',
+                2 => 'T2 (Abr - Jun)',
+                3 => 'T3 (Jul - Sep)',
+                4 => 'T4 (Oct - Dic)',
+            ];
+            $filtrosReporte = [
+                'Categoría' => $categoriaFiltro,
+                'Instructor' => $instructorFiltro,
+                'Ficha' => $fichaFiltro,
+                'Estado' => $request->input('estado') ?: 'Todos',
+                'Trimestre' => $request->filled('trimestre')
+                    ? $trimestres[(int) $request->trimestre]
+                    : 'Todo el año',
+                'Desde' => $request->filled('fecha_desde')
+                    ? Carbon::parse($request->fecha_desde)->format('d/m/Y')
+                    : 'Sin límite',
+                'Hasta' => $request->filled('fecha_hasta')
+                    ? Carbon::parse($request->fecha_hasta)->format('d/m/Y')
+                    : 'Sin límite',
+            ];
+
+            return app(AsesoriaExcelExport::class)->descargar(
+                $filasExcel,
+                'reporte_asesorias_' . now()->format('Ymd_His') . '.xlsx',
+                $filtrosReporte
+            );
+        }
 
         if ($request->get('formato') === 'csv') { // 1. ExportaciÃ³n a CSV compatible con Excel | get recupera formato de la peticiÃ³n para seleccionar la representaciÃ³n de salida.
             $filename = 'reporte_asesorias_' . date('Ymd_His') . '.csv'; // Genera un nombre Ãºnico con fecha y hora para el archivo descargable.
@@ -1080,7 +1304,7 @@ class AsesoriaController extends Controller // Controlador administrativo para s
                 'Expires'             => '0',
             ];
 
-            $callback = function () use ($asesorias) { // La respuesta ejecuta este callback al transmitir el archivo en lugar de guardarlo en el servidor.
+            $callback = function () use ($asesorias, $fichasPorUsuario) { // La respuesta ejecuta este callback al transmitir el archivo en lugar de guardarlo en el servidor.
                 $file = fopen('php://output', 'w'); // fopen abre el flujo de salida HTTP en modo escritura.
                 fputs($file, "\xEF\xBB\xBF"); // BOM UTF-8 para visualizaciÃ³n correcta de caracteres especiales en Excel | fputs escribe la marca de codificaciÃ³n al inicio del CSV.
 
@@ -1089,6 +1313,7 @@ class AsesoriaController extends Controller // Controlador administrativo para s
                     'Aprendiz',
                     'Documento Aprendiz',
                     'Correo Aprendiz',
+                    'Ficha',
                     'Categoria Tematica',
                     'Instructor',
                     'Fecha',
@@ -1097,6 +1322,8 @@ class AsesoriaController extends Controller // Controlador administrativo para s
                     'Estado',
                     'Motivo',
                     'Fecha Solicitud',
+                    'Fecha Realizacion',
+                    'Descripcion Evidencia',
                     'Cancelado Por',
                     'Motivo Cancelacion',
                 ], ';');
@@ -1107,6 +1334,7 @@ class AsesoriaController extends Controller // Controlador administrativo para s
                         $a->aprendiz ? $a->aprendiz->full_name : 'No registrado',
                         $a->aprendiz && $a->aprendiz->person ? $a->aprendiz->person->document_number : '',
                         $a->aprendiz ? $a->aprendiz->email : '',
+                        $fichasPorUsuario->get($a->id_usuario_aprendiz, 'Sin ficha'),
                         $a->categoria ? $a->categoria->nombre : 'Sin categoria',
                         $a->instructor ? $a->instructor->full_name : 'Sin asignar',
                         $a->fecha ? $a->fecha->format('d/m/Y') : '',
@@ -1115,6 +1343,8 @@ class AsesoriaController extends Controller // Controlador administrativo para s
                         $a->estado,
                         $a->motivo,
                         $a->fecha_solicitud ? str_replace(['am', 'pm'], ['a. m.', 'p. m.'], $a->fecha_solicitud->format('d/m/Y g:i a')) : '',
+                        $a->fecha_realizacion ? str_replace(['am', 'pm'], ['a. m.', 'p. m.'], $a->fecha_realizacion->format('d/m/Y g:i a')) : '',
+                        $a->evidencia_descripcion ?? '',
                         $a->usuarioCancelador ? $a->usuarioCancelador->full_name : '',
                         $a->motivo_cancelacion ?? '',
                     ], ';');
@@ -1130,20 +1360,26 @@ class AsesoriaController extends Controller // Controlador administrativo para s
             $filasHtml = ''; // Acumula el HTML que se insertarÃ¡ como cuerpo de la tabla.
             foreach ($asesorias as $a) { /* Recorre uno por uno los elementos de esta lista. */ // El foreach crea una fila por asesorÃ­a; e escapa texto dinÃ¡mico para evitar que se interprete como HTML.
                 $aprendizNom = e($a->aprendiz ? $a->aprendiz->full_name : 'No registrado');
+                $fichaNom = e($fichasPorUsuario->get($a->id_usuario_aprendiz, 'Sin ficha'));
                 $catNom = e($a->categoria ? $a->categoria->nombre : 'Sin categorÃ­a');
                 $instNom = e($a->instructor ? $a->instructor->full_name : 'Sin asignar');
                 $fechaStr = $a->fecha ? $a->fecha->format('d/m/Y') : '-';
+                $realizacionStr = $a->fecha_realizacion ? $a->fecha_realizacion->format('d/m/Y g:i a') : '-';
+                $evidenciaStr = e($a->evidencia_descripcion ?: 'Sin evidencia adjunta');
                 $horasStr = str_replace(['am', 'pm'], ['a. m.', 'p. m.'], Carbon::parse($a->hora_inicio)->format('g:i a')) . ' - ' . str_replace(['am', 'pm'], ['a. m.', 'p. m.'], Carbon::parse($a->hora_fin)->format('g:i a'));
                 $motivoStr = e($a->motivo);
 
                 $filasHtml .= "<tr> // Concatena la fila ya preparada a la cadena de salida.
                     <td style='border:1px solid #cbd5e1; padding:6px; font-weight:bold;'>#{$a->id_asesoria}</td>
                     <td style='border:1px solid #cbd5e1; padding:6px;'>{$aprendizNom}</td>
+                    <td style='border:1px solid #cbd5e1; padding:6px;'>{$fichaNom}</td>
                     <td style='border:1px solid #cbd5e1; padding:6px;'>{$catNom}</td>
                     <td style='border:1px solid #cbd5e1; padding:6px;'>{$instNom}</td>
                     <td style='border:1px solid #cbd5e1; padding:6px; white-space:nowrap;'>{$fechaStr} ({$horasStr})</td>
                     <td style='border:1px solid #cbd5e1; padding:6px; text-align:center;'><strong>{$a->estado}</strong></td>
                     <td style='border:1px solid #cbd5e1; padding:6px;'>{$motivoStr}</td>
+                    <td style='border:1px solid #cbd5e1; padding:6px;'>{$realizacionStr}</td>
+                    <td style='border:1px solid #cbd5e1; padding:6px;'>{$evidenciaStr}</td>
                 </tr>";
             }
 
@@ -1178,11 +1414,14 @@ class AsesoriaController extends Controller // Controlador administrativo para s
                         <tr>
                             <th>#</th>
                             <th>Aprendiz</th>
+                            <th>Ficha</th>
                             <th>CategorÃ­a</th>
                             <th>Instructor</th>
                             <th>Fecha y Horario</th>
                             <th>Estado</th>
                             <th>Motivo</th>
+                            <th>Fecha de realización</th>
+                            <th>Evidencia</th>
                         </tr>
                     </thead>
                     <tbody>

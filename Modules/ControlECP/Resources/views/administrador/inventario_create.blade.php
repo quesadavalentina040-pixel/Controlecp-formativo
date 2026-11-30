@@ -170,10 +170,10 @@
                             <textarea name="observaciones" id="observaciones" rows="3" class="form-control rounded-3" placeholder="Observaciones adicionales">{{ old('observaciones') }}</textarea>
                         </div>
 
-                        <!-- Fotos * (Caja Drag & Drop como Mockup 1) -->
+                        <!-- Fotos opcionales del recurso -->
                         <div class="col-12">
                             <label class="form-label fw-semibold small text-dark">
-                                Fotos <span class="text-danger">*</span>
+                                Fotos <span class="text-muted fw-normal">(opcional)</span>
                             </label>
                             <div class="drag-drop-box" id="dropArea" onclick="document.getElementById('fotosInput').click()">
                                 <i class="fas fa-cloud-arrow-up fa-2x mb-2" style="color: #39A900;"></i>
@@ -181,7 +181,7 @@
                                     Arrastra fotos aquí o <span style="color: #39A900; text-decoration: underline;">selecciona</span>
                                 </div>
                                 <div class="text-muted small">Formatos: JPG o PNG (máx. 4MB)</div>
-                                <input type="file" name="fotos[]" id="fotosInput" class="d-none" multiple accept="image/jpeg,image/png" required onchange="manejarSeleccionFotos(this.files)">
+                                <input type="file" name="fotos[]" id="fotosInput" class="d-none" multiple accept="image/jpeg,image/png" onchange="manejarSeleccionFotos(this.files)">
                             </div>
                             @error('fotos')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
@@ -211,9 +211,9 @@
                     <!-- Contenedor dinámico de miniaturas -->
                     <div id="contenedorPreviewFotos" class="row g-2">
                         <div class="col-12 text-center py-5 text-muted" id="placeholderVacioFotos">
-                            <i class="fas fa-images fa-3x mb-2 text-secondary opacity-50"></i>
-                            <div class="small fw-semibold">No hay fotos seleccionadas</div>
-                            <div class="small text-muted" style="font-size: 0.75rem;">Las miniaturas de las fotografías aparecerán aquí una vez seleccionadas.</div>
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white mb-2" style="width:18px;height:18px;font-size:10px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>
+                            <div class="small fw-semibold">Sin imagen de inventario</div>
+                            <div class="small text-muted" style="font-size: 0.75rem;">Se mostrará una paloma cuando el recurso no tenga fotografía.</div>
                         </div>
                     </div>
 

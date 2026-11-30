@@ -20,11 +20,11 @@ class NotificarSesionesAcompanamientoCommand extends Command
             ->whereBetween('fecha', [today()->addDay()->toDateString(), today()->addDays(2)->toDateString()])
             ->whereNull('aviso_aprendiz_enviado_en')
             ->whereHas('acompanamiento', fn ($query) => $query->where('estado', 'Activo'))
-            ->orderBy('acompanamiento_id')
+            ->orderBy('id_acompanamientos')
             ->orderBy('fecha')
             ->orderBy('numero')
             ->get()
-            ->groupBy('acompanamiento_id');
+            ->groupBy('id_acompanamientos');
 
         $learnerReminders = 0;
         foreach ($learnerCandidates as $sessions) {
@@ -45,7 +45,7 @@ class NotificarSesionesAcompanamientoCommand extends Command
                     return false;
                 }
 
-                $nextSession = AcompanamientoSesion::where('acompanamiento_id', $locked->acompanamiento_id)
+                $nextSession = AcompanamientoSesion::where('id_acompanamientos', $locked->id_acompanamientos)
                     ->where('estado', 'Programada')
                     ->whereDate('fecha', '>=', today())
                     ->whereNull('aviso_aprendiz_enviado_en')
@@ -57,20 +57,20 @@ class NotificarSesionesAcompanamientoCommand extends Command
                     return false;
                 }
 
-                $pendingCount = AcompanamientoSesion::where('acompanamiento_id', $locked->acompanamiento_id)
+                $pendingCount = AcompanamientoSesion::where('id_acompanamientos', $locked->id_acompanamientos)
                     ->whereIn('estado', ['Programada', 'No asistio'])
                     ->count();
                 $pendingText = $pendingCount === 1 ? '1 sesión' : "{$pendingCount} sesiones";
 
                 Notificacion::crear(
-                    idReceptor: (int) $locked->acompanamiento->aprendiz_id,
+                    idReceptor: (int) $locked->acompanamiento->id_users_aprendiz,
                     idCausante: null,
                     titulo: 'Próxima sesión de acompañamiento',
                     mensaje: "Tienes {$pendingText} de acompañamiento pendientes. La próxima es la sesión " .
                         "#{$locked->numero} el {$locked->fecha->format('d/m/Y')} de " .
                         substr($locked->hora_inicio, 0, 5) . ' a ' . substr($locked->hora_fin, 0, 5) . '.',
                     referenciaTipo: 'acompanamiento',
-                    referenciaId: (int) $locked->acompanamiento_id,
+                    referenciaId: (int) $locked->id_acompanamientos,
                     claveEvento: "acompanamiento-proxima-sesion-{$locked->id}"
                 );
                 $locked->update(['aviso_aprendiz_enviado_en' => now()]);
@@ -93,12 +93,12 @@ class NotificarSesionesAcompanamientoCommand extends Command
                 $locked = AcompanamientoSesion::whereKey($session->id)->lockForUpdate()->first();
                 if (!$locked || $locked->estado !== 'Programada' || $locked->aviso_un_dia_enviado_en) return;
                 Notificacion::crear(
-                    idReceptor: (int) $session->acompanamiento->instructor_id,
+                    idReceptor: (int) $session->acompanamiento->id_users_instructor,
                     idCausante: null,
                     titulo: 'Sesión de acompañamiento mañana',
                     mensaje: "Tienes la sesión #{$session->numero} mañana a las " . substr($session->hora_inicio, 0, 5) . '.',
                     referenciaTipo: 'acompanamiento',
-                    referenciaId: (int) $session->acompanamiento_id,
+                    referenciaId: (int) $session->id_acompanamientos,
                     claveEvento: "acompanamiento-recordatorio-{$session->id}"
                 );
                 $locked->update(['aviso_un_dia_enviado_en' => now()]);
@@ -115,12 +115,12 @@ class NotificarSesionesAcompanamientoCommand extends Command
                 $locked = AcompanamientoSesion::whereKey($session->id)->lockForUpdate()->first();
                 if (!$locked || $locked->estado !== 'Programada' || $locked->aviso_sin_registro_enviado_en) return;
                 Notificacion::crear(
-                    idReceptor: (int) $session->acompanamiento->instructor_id,
+                    idReceptor: (int) $session->acompanamiento->id_users_instructor,
                     idCausante: null,
                     titulo: 'Sesión de acompañamiento sin registrar',
                     mensaje: "La sesión #{$session->numero}, programada para {$session->fecha->format('d/m/Y')}, todavía no tiene registro.",
                     referenciaTipo: 'acompanamiento',
-                    referenciaId: (int) $session->acompanamiento_id,
+                    referenciaId: (int) $session->id_acompanamientos,
                     claveEvento: "acompanamiento-sin-registro-{$session->id}"
                 );
                 $locked->update(['aviso_sin_registro_enviado_en' => now()]);

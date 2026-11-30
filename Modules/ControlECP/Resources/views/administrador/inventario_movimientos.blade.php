@@ -671,14 +671,14 @@
 
                         <!-- Adjuntar Foto (HU 14) -->
                         <div class="col-12">
-                            <label class="form-label small fw-semibold text-dark">Adjuntar evidencia fotográfica (JPG o PNG)</label>
+                            <label class="form-label small fw-semibold text-dark">Adjuntar evidencia fotográfica (JPG o PNG) <span class="text-danger">*</span></label>
                             <div class="drag-drop-box-sm" onclick="document.getElementById('fotoMovInput').click()">
                                 <i class="fas fa-camera fa-2x mb-1" style="color: #39A900;"></i>
                                 <div class="small fw-semibold text-dark">
                                     Haz clic para subir foto del estado del recurso
                                 </div>
                                 <div class="text-muted" style="font-size: 0.72rem;">Formatos aceptados: JPG o PNG (máx. 4MB)</div>
-                                <input type="file" name="foto" id="fotoMovInput" class="d-none" accept="image/jpeg,image/png" onchange="mostrarPreviewFoto(this)">
+                                <input type="file" name="foto" id="fotoMovInput" class="d-none" accept="image/jpeg,image/png" required onchange="mostrarPreviewFoto(this)">
                             </div>
                             <div id="previewFotoTexto" class="small text-success mt-1 fw-semibold"></div>
                         </div>

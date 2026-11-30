@@ -298,7 +298,7 @@
                             <option data-id="{{ $act->id }}" value="{{ $act->numero ? "{$act->numero}. " : '' }}{{ $act->nombre }}"></option>
                         @endforeach
                     </datalist>
-                    <input type="hidden" name="id_actividad" id="filtroActividad" value="{{ request('id_actividad') }}">
+                    <input type="hidden" name="id_actividades" id="filtroActividad" value="{{ request('id_actividades') }}">
                 </div>
 
                 <div class="col-12 col-md-4 col-lg-2">
@@ -360,13 +360,13 @@
 
             </div>
 
-            @if(request('id_actividad') || request('id_ficha') || request('fecha_desde') || request('fecha_hasta'))
+            @if(request('id_actividades') || request('id_ficha') || request('fecha_desde') || request('fecha_hasta'))
                 <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-2 border-top" style="font-size: 0.82rem;">
                     <span class="text-muted fw-semibold"><i class="fa-solid fa-filter me-1"></i> Filtros aplicados:</span>
-                    @if(request('id_actividad'))
-                        @php $actSel = $filtrosDisponibles['actividades']->firstWhere('id', request('id_actividad')); @endphp
+                    @if(request('id_actividades'))
+                        @php $actSel = $filtrosDisponibles['actividades']->firstWhere('id', request('id_actividades')); @endphp
                         <span class="badge bg-light text-dark border">
-                            Actividad: {{ $actSel?->nombre ?? request('id_actividad') }}
+                            Actividad: {{ $actSel?->nombre ?? request('id_actividades') }}
                         </span>
                     @endif
                     @if(request('id_ficha'))
@@ -400,7 +400,7 @@
                 <p class="text-muted small mx-auto" style="max-width: 520px;">
                     La encuesta <strong>"{{ $encuestaActual->nombre }}"</strong> no tiene respuestas almacenadas en el sistema para los filtros seleccionados.
                 </p>
-                @if(request('id_actividad') || request('id_ficha') || request('fecha_desde') || request('fecha_hasta'))
+                @if(request('id_actividades') || request('id_ficha') || request('fecha_desde') || request('fecha_hasta'))
                     <a href="{{ route('controlecp.administrador.repositorio.tabulacion.index', ['id_encuesta' => $encuestaActual->id_encuesta]) }}" class="btn btn-ecp-primary btn-sm mt-2">
                         <i class="fa-solid fa-rotate-left me-1"></i> Restablecer Filtros
                     </a>
@@ -823,7 +823,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 function cambiarEncuesta(form) {
-    ['id_actividad', 'id_ficha', 'fecha_desde', 'fecha_hasta', 'buscarActividad', 'buscarFicha'].forEach(function (name) {
+    ['id_actividades', 'id_ficha', 'fecha_desde', 'fecha_hasta', 'buscarActividad', 'buscarFicha'].forEach(function (name) {
         form.elements[name].value = '';
     });
     form.submit();

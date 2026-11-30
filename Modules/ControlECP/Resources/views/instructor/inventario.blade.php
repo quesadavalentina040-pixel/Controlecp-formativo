@@ -262,7 +262,7 @@
                         @else
                             <div class="rounded-3 border bg-white d-flex align-items-center justify-content-center text-muted mb-3"
                                  style="width:100%;height:220px;">
-                                <i class="fas fa-box-open fa-2x me-2"></i>Sin fotografía
+                                <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white me-2" style="width:18px;height:18px;font-size:10px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>
                             </div>
                         @endif
                         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -618,7 +618,7 @@
                                 @if($recurso->fotos->isNotEmpty())
                                     <img src="{{ asset($recurso->fotos->first()->ruta) }}" alt="Foto de {{ $recurso->nombre }}" class="rounded-3 border" style="width:48px;height:48px;object-fit:cover">
                                 @else
-                                    <span class="rounded-3 bg-light text-muted d-inline-flex justify-content-center align-items-center border" style="width:48px;height:48px"><i class="fas fa-box"></i></span>
+                                    <span class="rounded-3 bg-light d-inline-flex justify-content-center align-items-center border" style="width:48px;height:48px"><span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white" style="width:18px;height:18px;font-size:10px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span></span>
                                 @endif
                             </td>
                             <td>

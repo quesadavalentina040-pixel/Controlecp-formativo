@@ -281,13 +281,13 @@
                             <p class="text-muted mb-3">La asesoría terminó. Comparte cómo fue tu experiencia.</p>
                             <form method="POST" action="{{ route('controlecp.aprendiz.calificacion_asesoria.store', $asesoria->id_asesoria) }}">
                                 @csrf
-                                <input type="hidden" name="asesoria_id" value="{{ $asesoria->id_asesoria }}">
+                                <input type="hidden" name="id_asesoria" value="{{ $asesoria->id_asesoria }}">
                                 <fieldset class="mb-3">
                                     <legend class="form-label fw-semibold mb-2">Tu calificación <span class="text-danger">*</span></legend>
                                     <div class="apr-asesoria-rating-stars" role="radiogroup" aria-label="Selecciona de 1 a 5 estrellas">
                                         @for($estrella = 1; $estrella <= 5; $estrella++)
                                             <input id="asesoria-estrella-{{ $asesoria->id_asesoria }}-{{ $estrella }}" type="radio" name="estrellas" value="{{ $estrella }}" required
-                                                @checked((int) old('asesoria_id') === (int) $asesoria->id_asesoria && old('estrellas') == $estrella)>
+                                                @checked((int) old('id_asesoria') === (int) $asesoria->id_asesoria && old('estrellas') == $estrella)>
                                             <label for="asesoria-estrella-{{ $asesoria->id_asesoria }}-{{ $estrella }}" title="{{ $estrella }} {{ $estrella === 1 ? 'estrella' : 'estrellas' }}">
                                                 <i class="fas fa-star" aria-hidden="true"></i>
                                                 <span class="visually-hidden">{{ $estrella }} {{ $estrella === 1 ? 'estrella' : 'estrellas' }}</span>
@@ -297,7 +297,7 @@
                                 </fieldset>
                                 <div class="mb-3">
                                     <label class="form-label fw-semibold" for="asesoria-comentario-{{ $asesoria->id_asesoria }}">Comentario <span class="text-muted fw-normal">(opcional)</span></label>
-                                    <textarea class="form-control" id="asesoria-comentario-{{ $asesoria->id_asesoria }}" name="comentario" rows="3" maxlength="2000" placeholder="Comparte brevemente tu opinión">{{ old('asesoria_id') == $asesoria->id_asesoria ? old('comentario') : '' }}</textarea>
+                                    <textarea class="form-control" id="asesoria-comentario-{{ $asesoria->id_asesoria }}" name="comentario" rows="3" maxlength="2000" placeholder="Comparte brevemente tu opinión">{{ old('id_asesoria') == $asesoria->id_asesoria ? old('comentario') : '' }}</textarea>
                                 </div>
                                 <div class="d-flex justify-content-end">
                                     <button class="btn btn-success rounded-pill px-4" type="submit"><i class="fas fa-paper-plane me-1"></i>Enviar calificación</button>
@@ -332,10 +332,10 @@
 @endsection
 
 @push('scripts')
-@if(old('asesoria_id'))
+@if(old('id_asesoria'))
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const modal = document.getElementById(@json('calificarAsesoria' . (int) old('asesoria_id')));
+            const modal = document.getElementById(@json('calificarAsesoria' . (int) old('id_asesoria')));
             if (modal) bootstrap.Modal.getOrCreateInstance(modal).show();
         });
     </script>

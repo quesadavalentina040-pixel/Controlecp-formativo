@@ -7,22 +7,22 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Tabla de respuestas a PQRS para Control ECP (controlecp_pqrs_respuestas).
+     * Tabla de respuestas a PQRS para Control ECP (pqrs_respuestas).
      */
     public function up(): void
     {
-        Schema::create('controlecp_pqrs_respuestas', function (Blueprint $table) {
+        Schema::create('pqrs_respuestas', function (Blueprint $table) {
             $table->id('id_pqrs_respuesta');
-            $table->unsignedBigInteger('id_pqrs');
+            $table->unsignedBigInteger('id_pqrs_control');
             $table->unsignedBigInteger('id_usuario'); // Usuario que emite la respuesta
             $table->text('respuesta');
             $table->dateTime('fecha');
             $table->timestamps();
 
             // Llaves foráneas
-            $table->foreign('id_pqrs')
-                ->references('id')
-                ->on('controlecp_pqrs')
+            $table->foreign('id_pqrs_control')
+                ->references('id_pqrs_control')
+                ->on('pqrs_control')
                 ->onDelete('cascade');
 
             $table->foreign('id_usuario')
@@ -34,6 +34,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('controlecp_pqrs_respuestas');
+        Schema::dropIfExists('pqrs_respuestas');
     }
 };

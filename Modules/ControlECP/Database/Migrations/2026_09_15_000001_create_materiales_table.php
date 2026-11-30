@@ -16,7 +16,7 @@ return new class extends Migration
         // Define las columnas y restricciones de materiales.
         Schema::create('materiales', function (Blueprint $table) {
             // Identificador y código irrepetible del material.
-            $table->id();
+            $table->id('id_materiales');
             $table->string('codigo')->unique();
             // Descripción, clasificación, existencia y ubicación del inventario.
             $table->string('nombre');

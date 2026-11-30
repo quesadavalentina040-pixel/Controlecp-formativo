@@ -4,7 +4,11 @@
 @php
     $asistenciaRegistrada = $cronograma->asistencia?->estado === 'Registrada';
     $soloLectura = $asistenciaRegistrada && !$editando;
-    $bloqueado = !$editando && ($cronograma->estado === 'Finalizada' || $cronograma->estado === 'Cancelada' || $cronograma->fecha?->isFuture());
+    $fechaActividad = $cronograma->fecha?->copy()->startOfDay();
+    $hoy = today();
+    $fechaFutura = $fechaActividad && $fechaActividad->greaterThan($hoy);
+    $fueraDePlazo = $fechaActividad && $hoy->greaterThan($fechaActividad->copy()->addDays(7));
+    $bloqueado = !$editando && ($cronograma->estado === 'Finalizada' || $cronograma->estado === 'Cancelada' || $fechaFutura || $fueraDePlazo);
 @endphp
 <div class="container-fluid px-3 py-3">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
@@ -20,8 +24,10 @@
     @if($errors->any())
         <div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
-    @if($cronograma->fecha?->isFuture() && !$soloLectura)
+    @if($fechaFutura && !$soloLectura)
         <div class="alert alert-info">Podrás registrar la asistencia el día de la actividad.</div>
+    @elseif($fueraDePlazo && !$editando && !$soloLectura)
+        <div class="alert alert-warning">El plazo para registrar asistencia venció. Solo se puede registrar hasta 7 días después de la actividad.</div>
     @elseif($bloqueado && !$soloLectura)
         <div class="alert alert-warning">No se puede registrar asistencia para una actividad finalizada o cancelada.</div>
     @elseif($soloLectura)
@@ -38,7 +44,7 @@
         @endif
         <div class="card border-0 shadow-sm" style="border-radius:18px;overflow:hidden">
             <div class="card-header bg-white py-3 px-4">
-                <p class="small text-muted mb-0">Todos van presentes por defecto. Desmarca a quien no asistió y agrega la excusa con soporte.</p>
+                <p class="small text-muted mb-0">Todos van presentes por defecto. Desmarca a quien no asistió, escribe el motivo de la excusa y adjunta una imagen si la tienes.</p>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -48,7 +54,7 @@
                             <th class="py-3">Aprendiz</th>
                             <th class="py-3 text-center">Presente</th>
                             <th class="py-3 text-center">Excusa</th>
-                            <th class="py-3">Motivo y soporte de excusa</th>
+                            <th class="py-3">Motivo y soporte opcional</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -93,7 +99,8 @@
                                 @else
                                     <div class="asistencia-excusa-detalles {{ (string) $valorJustificada === '1' ? '' : 'd-none' }}">
                                         <input type="text" class="form-control form-control-sm mb-2 asistencia-observacion" name="asistencia[{{ $aprendiz->id }}][observacion]" value="{{ $observacion }}" maxlength="1000" placeholder="Escribe el motivo de la excusa" @required((string) $valorJustificada === '1') @disabled($bloqueado)>
-                                        <input type="file" class="form-control form-control-sm asistencia-excusa-imagen" name="asistencia[{{ $aprendiz->id }}][excusa_imagen]" accept="image/jpeg,image/png" @required((string) $valorJustificada === '1' && empty($detalle?->excusa_imagen)) @disabled($bloqueado)>
+                                        <input type="file" class="form-control form-control-sm asistencia-excusa-imagen" name="asistencia[{{ $aprendiz->id }}][excusa_imagen]" accept="image/jpeg,image/png" @disabled($bloqueado)>
+                                        <div class="small text-muted mt-1">Imagen opcional; el motivo sí es obligatorio.</div>
                                         @if($detalle?->excusa_imagen)
                                             <a class="small d-inline-block mt-1 text-primary" href="{{ asset('storage/' . $detalle->excusa_imagen) }}" target="_blank" rel="noopener">Ver imagen de soporte</a>
                                         @endif
@@ -167,7 +174,7 @@
             observacion.required = excusa.checked;
         }
         if (imagen) {
-            imagen.required = excusa.checked;
+            imagen.required = false;
         }
     }
 

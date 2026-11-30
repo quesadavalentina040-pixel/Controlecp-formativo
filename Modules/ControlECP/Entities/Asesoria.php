@@ -12,6 +12,11 @@ class Asesoria extends Model
     protected $primaryKey = 'id_asesoria';
     public $timestamps = false;
 
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
+
     protected $fillable = [
         'id_categoria_asesoria',
         'id_usuario_aprendiz',
@@ -25,11 +30,15 @@ class Asesoria extends Model
         'estado',
         'motivo_cancelacion',
         'fecha_solicitud',
+        'fecha_realizacion',
+        'evidencia_ruta',
+        'evidencia_descripcion',
     ];
 
     protected $casts = [
         'fecha'           => 'date',
         'fecha_solicitud' => 'datetime',
+        'fecha_realizacion' => 'datetime',
     ];
 
     // Categoría de la asesoría
@@ -68,6 +77,11 @@ class Asesoria extends Model
         return $this->hasMany(AsesoriaHistorial::class, 'id_asesoria', 'id_asesoria')->orderBy('fecha', 'desc');
     }
 
+    public function historialEstados()
+    {
+        return $this->hasMany(AsesoriaEstadoHistorial::class, 'id_asesoria', 'id_asesoria')->orderBy('fecha');
+    }
+
     // Seguimientos registrados
     public function seguimientos()
     {
@@ -82,6 +96,6 @@ class Asesoria extends Model
 
     public function calificacion()
     {
-        return $this->hasOne(CalificacionAsesoria::class, 'asesoria_id', 'id_asesoria');
+        return $this->hasOne(CalificacionAsesoria::class, 'id_asesoria', 'id_asesoria');
     }
 }

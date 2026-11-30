@@ -798,7 +798,7 @@ class UsuarioSyncController extends Controller
                 'full_name' => "{$p->first_name} {$p->first_last_name} {$p->second_last_name}",
                 'email' => $p->misena_email ?: ($p->personal_email ?: 'No registra'),
                 'telephone' => $p->telephone1 ?: 'No registra',
-                'user_id' => $user ? $user->id : null,
+                'id_users' => $user ? $user->id : null,
                 'nickname' => $user ? $user->nickname : null,
                 'assigned_roles' => $assignedRoles,
                 'ficha' => $fichaInfo,

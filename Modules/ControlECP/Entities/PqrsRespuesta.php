@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PqrsRespuesta extends Model
 {
-    protected $table = 'controlecp_pqrs_respuestas';
+    protected $table = 'pqrs_respuestas';
     protected $primaryKey = 'id_pqrs_respuesta';
 
     protected $fillable = [
-        'id_pqrs',
+        'id_pqrs_control',
         'id_usuario',
         'respuesta',
         'fecha',
@@ -27,7 +27,7 @@ class PqrsRespuesta extends Model
      */
     public function pqrs(): BelongsTo
     {
-        return $this->belongsTo(Pqrs::class, 'id_pqrs', 'id');
+        return $this->belongsTo(Pqrs::class, 'id_pqrs_control', 'id_pqrs_control');
     }
 
     /**

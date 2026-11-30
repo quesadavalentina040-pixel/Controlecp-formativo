@@ -848,22 +848,22 @@
                                     <div class="d-inline-flex gap-2">
                                         <button type="button" class="btn pqr-manage-icon" title="Ver detalle"
                                                 aria-label="Ver detalle de {{ $pqr->radicado }}"
-                                                data-bs-toggle="modal" data-bs-target="#detalleAdminPqr{{ $pqr->id_pqrs }}">
+                                                data-bs-toggle="modal" data-bs-target="#detalleAdminPqr{{ $pqr->id_pqrs_control }}">
                                             <i class="fas fa-eye" aria-hidden="true"></i>
                                         </button>
                                         <button type="button" class="btn pqr-manage-icon pqr-manage-icon-history" title="Ver historial"
                                                 aria-label="Ver historial de {{ $pqr->radicado }}"
-                                                onclick="abrirModalHistorial({{ $pqr->id_pqrs }}, '{{ $pqr->radicado }}')">
+                                                onclick="abrirModalHistorial({{ $pqr->id_pqrs_control }}, '{{ $pqr->radicado }}')">
                                             <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
                                         </button>
                                         <button type="button" class="btn pqr-manage-icon pqr-manage-icon-status" title="Cambiar estado"
                                                 aria-label="Cambiar estado de {{ $pqr->radicado }}"
-                                                data-bs-toggle="modal" data-bs-target="#estadoAdminPqr{{ $pqr->id_pqrs }}">
+                                                data-bs-toggle="modal" data-bs-target="#estadoAdminPqr{{ $pqr->id_pqrs_control }}">
                                             <i class="fas fa-arrows-rotate" aria-hidden="true"></i>
                                         </button>
                                         <button type="button" class="btn pqr-manage-icon pqr-manage-icon-reply" title="Enviar respuesta"
                                                 aria-label="Enviar respuesta para {{ $pqr->radicado }}"
-                                                data-bs-toggle="modal" data-bs-target="#responderAdminPqr{{ $pqr->id_pqrs }}">
+                                                data-bs-toggle="modal" data-bs-target="#responderAdminPqr{{ $pqr->id_pqrs_control }}">
                                             <i class="fas fa-paper-plane" aria-hidden="true"></i>
                                         </button>
                                     </div>
@@ -885,12 +885,12 @@
                     @php
                         $estadoBadgeAdmin = $pqr->estado_badge;
                         $tipoBadgeAdmin = $pqr->tipo_badge;
-                        $modalErroresAdminRespuesta = old('modal_pqr_id') == $pqr->id_pqrs && $errors->has('respuesta');
-                        $modalErroresAdminEstado = old('modal_pqr_id') == $pqr->id_pqrs
+                        $modalErroresAdminRespuesta = old('modal_pqr_id') == $pqr->id_pqrs_control && $errors->has('respuesta');
+                        $modalErroresAdminEstado = old('modal_pqr_id') == $pqr->id_pqrs_control
                             && ($errors->has('estado') || $errors->has('observacion'));
                     @endphp
-                    <div class="modal fade pqr-detail-modal" id="detalleAdminPqr{{ $pqr->id_pqrs }}" tabindex="-1"
-                         aria-labelledby="detalleAdminPqrTitulo{{ $pqr->id_pqrs }}" aria-hidden="true">
+                    <div class="modal fade pqr-detail-modal" id="detalleAdminPqr{{ $pqr->id_pqrs_control }}" tabindex="-1"
+                         aria-labelledby="detalleAdminPqrTitulo{{ $pqr->id_pqrs_control }}" aria-hidden="true">
                         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
                             <div class="modal-content border-0 shadow-lg">
                                 <div class="modal-header">
@@ -898,7 +898,7 @@
                                         <span class="pqr-detail-modal-icon"><i class="fas fa-eye" aria-hidden="true"></i></span>
                                         <div>
                                             <div class="small fw-semibold mb-1" style="color:#93c5fd">{{ $pqr->radicado }} · {{ $pqr->tipo_nombre }}</div>
-                                            <h2 class="modal-title h5 fw-bold mb-0" id="detalleAdminPqrTitulo{{ $pqr->id_pqrs }}">Detalle de la solicitud</h2>
+                                            <h2 class="modal-title h5 fw-bold mb-0" id="detalleAdminPqrTitulo{{ $pqr->id_pqrs_control }}">Detalle de la solicitud</h2>
                                         </div>
                                     </div>
                                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -949,21 +949,21 @@
                             </div>
                         </div>
                     </div>
-                    <div class="modal fade pqr-status-modal" id="estadoAdminPqr{{ $pqr->id_pqrs }}" tabindex="-1"
-                         aria-labelledby="estadoAdminPqrTitulo{{ $pqr->id_pqrs }}" aria-hidden="true"
+                    <div class="modal fade pqr-status-modal" id="estadoAdminPqr{{ $pqr->id_pqrs_control }}" tabindex="-1"
+                         aria-labelledby="estadoAdminPqrTitulo{{ $pqr->id_pqrs_control }}" aria-hidden="true"
                          @if($modalErroresAdminEstado) data-open-after-validation="true" @endif>
                         <div class="modal-dialog modal-dialog-centered">
                             <div class="modal-content border-0 shadow-lg">
-                                <form method="POST" action="{{ route('controlecp.administrador.pqr.estado', $pqr->id_pqrs) }}">
+                                <form method="POST" action="{{ route('controlecp.administrador.pqr.estado', $pqr->id_pqrs_control) }}">
                                     @csrf
                                     @method('PATCH')
-                                    <input type="hidden" name="modal_pqr_id" value="{{ $pqr->id_pqrs }}">
+                                    <input type="hidden" name="modal_pqr_id" value="{{ $pqr->id_pqrs_control }}">
                                     <div class="modal-header">
                                         <div class="d-flex align-items-center gap-3">
                                             <span class="pqr-status-modal-icon"><i class="fas fa-arrows-rotate" aria-hidden="true"></i></span>
                                             <div>
                                                 <div class="small fw-semibold mb-1" style="color:#fbbf24">{{ $pqr->radicado }}</div>
-                                                <h2 class="modal-title h5 fw-bold mb-0" id="estadoAdminPqrTitulo{{ $pqr->id_pqrs }}">Cambiar estado</h2>
+                                                <h2 class="modal-title h5 fw-bold mb-0" id="estadoAdminPqrTitulo{{ $pqr->id_pqrs_control }}">Cambiar estado</h2>
                                             </div>
                                         </div>
                                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -975,16 +975,16 @@
                                             </div>
                                         @endif
                                         <div class="mb-3">
-                                            <label class="form-label fw-semibold" for="estadoAdminSelect{{ $pqr->id_pqrs }}">Nuevo estado</label>
-                                            <select class="form-select" id="estadoAdminSelect{{ $pqr->id_pqrs }}" name="estado" required>
+                                            <label class="form-label fw-semibold" for="estadoAdminSelect{{ $pqr->id_pqrs_control }}">Nuevo estado</label>
+                                            <select class="form-select" id="estadoAdminSelect{{ $pqr->id_pqrs_control }}" name="estado" required>
                                                 @foreach(['Pendiente', 'En trámite', 'Resuelto', 'Resuelta', 'Cerrado', 'Cerrada'] as $estado)
                                                     <option value="{{ $estado }}" @selected(($modalErroresAdminEstado ? old('estado', $pqr->estado) : $pqr->estado) === $estado)>{{ $estado }}</option>
                                                 @endforeach
                                             </select>
                                         </div>
                                         <div>
-                                            <label class="form-label fw-semibold" for="observacionAdmin{{ $pqr->id_pqrs }}">Observación</label>
-                                            <textarea class="form-control" id="observacionAdmin{{ $pqr->id_pqrs }}" name="observacion" rows="4" minlength="10" maxlength="200" placeholder="Escribe el motivo o detalle del cambio (mínimo 10 caracteres)...">{{ $modalErroresAdminEstado ? old('observacion') : '' }}</textarea>
+                                            <label class="form-label fw-semibold" for="observacionAdmin{{ $pqr->id_pqrs_control }}">Observación</label>
+                                            <textarea class="form-control" id="observacionAdmin{{ $pqr->id_pqrs_control }}" name="observacion" rows="4" minlength="10" maxlength="200" placeholder="Escribe el motivo o detalle del cambio (mínimo 10 caracteres)...">{{ $modalErroresAdminEstado ? old('observacion') : '' }}</textarea>
                                         </div>
                                     </div>
                                     <div class="modal-footer">
@@ -995,20 +995,20 @@
                             </div>
                         </div>
                     </div>
-                    <div class="modal fade pqr-reply-modal" id="responderAdminPqr{{ $pqr->id_pqrs }}" tabindex="-1"
-                         aria-labelledby="responderAdminPqrTitulo{{ $pqr->id_pqrs }}" aria-hidden="true"
+                    <div class="modal fade pqr-reply-modal" id="responderAdminPqr{{ $pqr->id_pqrs_control }}" tabindex="-1"
+                         aria-labelledby="responderAdminPqrTitulo{{ $pqr->id_pqrs_control }}" aria-hidden="true"
                          @if($modalErroresAdminRespuesta) data-open-after-validation="true" @endif>
                         <div class="modal-dialog modal-dialog-centered">
                             <div class="modal-content border-0 shadow-lg">
-                                <form method="POST" action="{{ route('controlecp.administrador.pqr.responder', $pqr->id_pqrs) }}">
+                                <form method="POST" action="{{ route('controlecp.administrador.pqr.responder', $pqr->id_pqrs_control) }}">
                                     @csrf
-                                    <input type="hidden" name="modal_pqr_id" value="{{ $pqr->id_pqrs }}">
+                                    <input type="hidden" name="modal_pqr_id" value="{{ $pqr->id_pqrs_control }}">
                                     <div class="modal-header">
                                         <div class="d-flex align-items-center gap-3">
                                             <span class="pqr-reply-modal-icon"><i class="fas fa-paper-plane" aria-hidden="true"></i></span>
                                             <div>
                                                 <div class="small fw-semibold mb-1" style="color:#86efac">{{ $pqr->radicado }}</div>
-                                                <h2 class="modal-title h5 fw-bold mb-0" id="responderAdminPqrTitulo{{ $pqr->id_pqrs }}">Enviar respuesta</h2>
+                                                <h2 class="modal-title h5 fw-bold mb-0" id="responderAdminPqrTitulo{{ $pqr->id_pqrs_control }}">Enviar respuesta</h2>
                                             </div>
                                         </div>
                                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -1023,8 +1023,8 @@
                                             <div class="text-muted small">Asunto</div>
                                             <strong class="text-dark">{{ $pqr->asunto }}</strong>
                                         </div>
-                                        <label class="form-label fw-semibold" for="respuestaAdmin{{ $pqr->id_pqrs }}">Respuesta formal para el aprendiz</label>
-                                        <textarea class="form-control" id="respuestaAdmin{{ $pqr->id_pqrs }}" name="respuesta" rows="5" minlength="10" maxlength="200" placeholder="Escribe aquí tu respuesta (mínimo 10 caracteres)..." required>{{ $modalErroresAdminRespuesta ? old('respuesta') : '' }}</textarea>
+                                        <label class="form-label fw-semibold" for="respuestaAdmin{{ $pqr->id_pqrs_control }}">Respuesta formal para el aprendiz</label>
+                                        <textarea class="form-control" id="respuestaAdmin{{ $pqr->id_pqrs_control }}" name="respuesta" rows="5" minlength="10" maxlength="200" placeholder="Escribe aquí tu respuesta (mínimo 10 caracteres)..." required>{{ $modalErroresAdminRespuesta ? old('respuesta') : '' }}</textarea>
                                         <div class="form-text text-end">Entre 50 y 5000 caracteres.</div>
                                     </div>
                                     <div class="modal-footer">
@@ -1176,25 +1176,25 @@
                                     <button type="button" class="btn-tbl-action btn-tbl-action-view"
                                             title="Ver detalle (solo lectura)"
                                             data-bs-toggle="modal"
-                                            data-bs-target="#detallePqrsInstructor{{ $pqr->id_pqrs }}"
+                                            data-bs-target="#detallePqrsInstructor{{ $pqr->id_pqrs_control }}"
                                             aria-label="Ver detalle de {{ $pqr->radicado }}">
                                         <i class="fas fa-eye" aria-hidden="true"></i>
                                     </button>
                                     <button type="button" class="btn-tbl-action btn-tbl-action-history"
                                             title="Ver historial"
-                                            onclick="abrirModalHistorial({{ $pqr->id_pqrs }}, '{{ $pqr->radicado }}')">
+                                            onclick="abrirModalHistorial({{ $pqr->id_pqrs_control }}, '{{ $pqr->radicado }}')">
                                         <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
                                     </button>
                                     <button type="button" class="btn-tbl-action btn-tbl-action-trace"
                                             title="Ver trazabilidad"
                                             aria-label="Ver trazabilidad de {{ $pqr->radicado }}"
-                                            onclick="abrirTrazabilidadPqrs({{ $pqr->id_pqrs }}, '{{ $pqr->radicado }}')">
+                                            onclick="abrirTrazabilidadPqrs({{ $pqr->id_pqrs_control }}, '{{ $pqr->radicado }}')">
                                         <i class="fas fa-route" aria-hidden="true"></i>
                                     </button>
                                     <button type="button" class="btn-tbl-action btn-tbl-action-response"
                                             title="Ver respuesta del instructor"
                                             aria-label="Ver respuesta del instructor para {{ $pqr->radicado }}"
-                                            onclick="abrirRespuestasInstructorPqrs({{ $pqr->id_pqrs }}, '{{ $pqr->radicado }}')">
+                                            onclick="abrirRespuestasInstructorPqrs({{ $pqr->id_pqrs_control }}, '{{ $pqr->radicado }}')">
                                         <i class="fas fa-comment-dots" aria-hidden="true"></i>
                                     </button>
                                 </div>
@@ -1214,8 +1214,8 @@
             </div>
             @foreach($pqrsInstructor as $pqr)
                 @php $badgeDetalleInstructor = $pqr->estado_badge; $tipoDetalleInstructor = $pqr->tipo_badge; @endphp
-                <div class="modal fade pqr-instructor-detail-modal" id="detallePqrsInstructor{{ $pqr->id_pqrs }}"
-                     tabindex="-1" aria-labelledby="detallePqrsInstructorTitulo{{ $pqr->id_pqrs }}" aria-hidden="true">
+                <div class="modal fade pqr-instructor-detail-modal" id="detallePqrsInstructor{{ $pqr->id_pqrs_control }}"
+                     tabindex="-1" aria-labelledby="detallePqrsInstructorTitulo{{ $pqr->id_pqrs_control }}" aria-hidden="true">
                     <div class="modal-dialog modal-dialog-centered modal-lg">
                         <div class="modal-content border-0 shadow-lg">
                             <div class="modal-header">
@@ -1225,7 +1225,7 @@
                                         <div class="small fw-semibold mb-1" style="color:#93c5fd">
                                             {{ $pqr->radicado }} · {{ $pqr->tipo_nombre }}
                                         </div>
-                                        <h2 class="modal-title h5 fw-bold mb-0" id="detallePqrsInstructorTitulo{{ $pqr->id_pqrs }}">
+                                        <h2 class="modal-title h5 fw-bold mb-0" id="detallePqrsInstructorTitulo{{ $pqr->id_pqrs_control }}">
                                             Detalle de la solicitud
                                         </h2>
                                     </div>
@@ -1741,20 +1741,20 @@ function abrirDetallePqrsModal(id, soloLectura = false, pestañaInicial = null) 
             if (!soloLectura) {
                 document.getElementById('detBtnResponder').onclick = () => {
                     bootstrap.Modal.getInstance(document.getElementById('modalDetallePqrs')).hide();
-                    abrirModalResponder(d.id_pqrs, d.radicado, d.asunto);
+                    abrirModalResponder(d.id_pqrs_control, d.radicado, d.asunto);
                 };
                 document.getElementById('detBtnCambiarEstado').onclick = () => {
                     bootstrap.Modal.getInstance(document.getElementById('modalDetallePqrs')).hide();
-                    abrirModalEstado(d.id_pqrs, d.radicado, d.estado);
+                    abrirModalEstado(d.id_pqrs_control, d.radicado, d.estado);
                 };
                 document.getElementById('detBtnHistorial').onclick = () => {
                     bootstrap.Modal.getInstance(document.getElementById('modalDetallePqrs')).hide();
-                    abrirModalHistorial(d.id_pqrs, d.radicado);
+                    abrirModalHistorial(d.id_pqrs_control, d.radicado);
                 };
             } else {
                 document.getElementById('detBtnHistorialRO').onclick = () => {
                     bootstrap.Modal.getInstance(document.getElementById('modalDetallePqrs')).hide();
-                    abrirModalHistorial(d.id_pqrs, d.radicado);
+                    abrirModalHistorial(d.id_pqrs_control, d.radicado);
                 };
             }
 

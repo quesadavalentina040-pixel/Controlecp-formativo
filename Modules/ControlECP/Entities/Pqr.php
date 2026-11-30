@@ -10,7 +10,13 @@ class Pqr extends Model
 {
     use SoftDeletes;
 
-    protected $table = 'controlecp_pqrs';
+    protected $table = 'pqrs_control';
+    protected $primaryKey = 'id_pqrs_control';
+
+    public function getIdAttribute()
+    {
+        return $this->getAttribute($this->primaryKey);
+    }
 
     protected $fillable = [
         'radicado',
@@ -27,7 +33,7 @@ class Pqr extends Model
         'estado',
         'respuesta',
         'fecha_respuesta',
-        'respondido_por',
+        'id_users_respondido_por',
     ];
 
     protected $casts = [
@@ -53,7 +59,7 @@ class Pqr extends Model
      */
     public function respondidoPor()
     {
-        return $this->belongsTo(User::class, 'respondido_por');
+        return $this->belongsTo(User::class, 'id_users_respondido_por');
     }
 
     /**
@@ -65,7 +71,7 @@ class Pqr extends Model
         $prefijo   = "ECP-PQR-{$anio}-";
         $ultimo    = static::withTrashed()
             ->where('radicado', 'like', $prefijo . '%')
-            ->orderBy('id', 'desc')
+            ->orderBy('id_pqrs_control', 'desc')
             ->first();
 
         $consecutivo = $ultimo

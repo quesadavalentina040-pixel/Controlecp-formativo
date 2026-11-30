@@ -7,13 +7,13 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Tabla de historial y trazabilidad de cambios de estado de PQRS para Control ECP (controlecp_pqrs_historial).
+     * Tabla de historial y trazabilidad de cambios de estado de PQRS para Control ECP (pqrs_historial).
      */
     public function up(): void
     {
-        Schema::create('controlecp_pqrs_historial', function (Blueprint $table) {
+        Schema::create('pqrs_historial', function (Blueprint $table) {
             $table->id('id_pqrs_historial');
-            $table->unsignedBigInteger('id_pqrs');
+            $table->unsignedBigInteger('id_pqrs_control');
             $table->unsignedBigInteger('id_usuario'); // Usuario que realiza el cambio de estado
             $table->string('estado_anterior')->nullable();
             $table->string('estado_nuevo');
@@ -22,9 +22,9 @@ return new class extends Migration
             $table->timestamps();
 
             // Llaves foráneas
-            $table->foreign('id_pqrs')
-                ->references('id')
-                ->on('controlecp_pqrs')
+            $table->foreign('id_pqrs_control')
+                ->references('id_pqrs_control')
+                ->on('pqrs_control')
                 ->onDelete('cascade');
 
             $table->foreign('id_usuario')
@@ -36,6 +36,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('controlecp_pqrs_historial');
+        Schema::dropIfExists('pqrs_historial');
     }
 };

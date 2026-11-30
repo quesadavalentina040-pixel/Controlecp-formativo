@@ -519,10 +519,10 @@
                 </div>
                 <div>
                     <label class="form-label" for="filtroActividad">Actividad</label>
-                    <select class="form-select" id="filtroActividad" name="actividad_id" onchange="this.form.elements['aprendiz_id'].value = ''; this.form.submit()">
+                    <select class="form-select" id="filtroActividad" name="id_actividades" onchange="this.form.elements['aprendiz_id'].value = ''; this.form.submit()">
                         <option value="">Todas</option>
                         @foreach($actividades as $actividad)
-                            <option value="{{ $actividad->id }}" @selected(($filtros['actividad_id'] ?? '') == $actividad->id)>{{ $actividad->numero }} · {{ $actividad->nombre }}</option>
+                            <option value="{{ $actividad->id }}" @selected(($filtros['id_actividades'] ?? '') == $actividad->id)>{{ $actividad->numero }} · {{ $actividad->nombre }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -568,7 +568,7 @@
                         @if($sesionFicha->asistencia?->estado === 'Registrada')
                             @php
                                 $hayRegistrosAprendiz = true;
-                                $detalleAprendiz = $sesionFicha->asistencia->detalles->firstWhere('aprendiz_id', $sesionAprendiz->id);
+                                $detalleAprendiz = $sesionFicha->asistencia->detalles->firstWhere('id_apprentices', $sesionAprendiz->id);
                             @endphp
                             <tr>
                                 <td class="ps-4">{{ $sesionFicha->fecha?->format('d/m/Y') }}</td>
@@ -596,11 +596,17 @@
                 @forelse($cronogramas as $cronograma)
                     @php
                         $registro = $cronograma->asistencia;
-                        $vencida = $cronograma->fecha && $cronograma->fecha->isPast();
+                        $fechaActividad = $cronograma->fecha?->copy()->startOfDay();
+                        $hoy = today();
+                        $vencida = $fechaActividad && $fechaActividad->lessThan($hoy);
+                        $fueraDePlazo = $fechaActividad && $hoy->greaterThan($fechaActividad->copy()->addDays(7));
                         $sinAprendices = $aprendicesPorFicha->get($cronograma->id_ficha, collect())->isEmpty();
                         $puedeRegistrar = $cronograma->actividad
                             && !in_array($cronograma->estado, ['Finalizada', 'Cancelada'], true)
-                            && !$cronograma->fecha?->isFuture();
+                            && \Modules\ControlECP\Services\VentanaRegistroAsistencia::estaAbierta($fechaActividad);
+                        $mensajeRegistroBloqueado = $fechaActividad && $fechaActividad->greaterThan($hoy)
+                            ? 'Podrás registrar la asistencia el día de la actividad.'
+                            : 'El plazo para registrar asistencia es hasta 7 días después de la actividad.';
                     @endphp
                     <tr>
                         <td class="ps-4">{{ $cronograma->fecha?->format('d/m/Y') ?? '—' }}</td>
@@ -619,6 +625,8 @@
                                 @endif
                             @elseif($registro?->estado === 'Anulada')
                                 <span class="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">Anulada</span>
+                            @elseif($fueraDePlazo)
+                                <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1">Plazo de registro vencido</span>
                             @elseif($vencida)
                                 <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">Sin asistencia registrada</span>
                             @else
@@ -635,7 +643,7 @@
                                     <button class="btn asistencia-row-action asistencia-row-action--register" type="button"
                                             @if($puedeRegistrar && $sinAprendices) onclick="window.showSystemAlert('No hay aprendices asociados a esta ficha; no es posible guardar la asistencia.', 'warning')"
                                             @elseif($puedeRegistrar) data-bs-toggle="modal" data-bs-target="#registrarAsistencia{{ $cronograma->id_cronograma }}"
-                                            @else disabled title="Podrás registrar la asistencia el día de la actividad." @endif>
+                                            @else disabled title="{{ $mensajeRegistroBloqueado }}" @endif>
                                         <i class="fas fa-clipboard-check me-1"></i>{{ $registro?->estado === 'Anulada' ? 'Registrar de nuevo' : 'Registrar' }}
                                     </button>
                                 @endif
@@ -683,6 +691,10 @@
             @endif
         </div>
         @foreach($cronogramas as $cronograma)
+            @php
+                $fechaActividadModal = $cronograma->fecha?->copy()->startOfDay();
+                $ventanaAbierta = \Modules\ControlECP\Services\VentanaRegistroAsistencia::estaAbierta($fechaActividadModal);
+            @endphp
             @if($cronograma->asistencia?->estado === 'Registrada')
                 @php
                     $registro = $cronograma->asistencia;
@@ -700,7 +712,7 @@
                                             $aprendiz = $detalle->aprendiz?->person;
                                         @endphp
                                         <tr>
-                                            <td class="font-monospace">{{ $aprendiz?->document_number ?? $detalle->aprendiz_id }}</td>
+                                            <td class="font-monospace">{{ $aprendiz?->document_number ?? $detalle->id_apprentices }}</td>
                                             <td>{{ $aprendiz?->full_name ?? 'Aprendiz' }}</td>
                                             <td>
                                                 <span class="badge rounded-pill {{ $detalle->presente ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">
@@ -710,10 +722,7 @@
                                             <td>{{ $detalle->observacion ?: '—' }}</td>
                                             <td>
                                                 @if($detalle->excusa_imagen)
-                                                    @php
-                                                        $soporteBuscador = trim((string) ($aprendiz?->full_name ?? ''));
-                                                    @endphp
-                                                    <a class="asistencia-support-link" href="{{ route('controlecp.instructor.repositorio.evidencias', ['categoria' => 'Excusas', 'buscar' => $soporteBuscador]) }}" rel="noopener" title="Ver excusa en repositorio"><i class="fas fa-folder-open"></i></a>
+                                                    <a class="asistencia-support-link" href="{{ route('controlecp.instructor.repositorio.evidencias', ['categoria' => 'Excusas', 'ficha_id' => $cronograma->id_ficha, 'asistencia_detalle_id' => $detalle->id_asistencia_detalles]) }}" title="Ver evidencia en el repositorio de asistencia" aria-label="Ver evidencia de {{ $aprendiz?->full_name ?? 'aprendiz' }} en el repositorio"><i class="fas fa-folder-open" aria-hidden="true"></i></a>
                                                 @else
                                                     <span class="text-muted">—</span>
                                                 @endif
@@ -739,7 +748,7 @@
                                         <tbody>
                                         @foreach($aprendicesPorFicha->get($cronograma->id_ficha, collect()) as $aprendiz)
                                             @php
-                                                $detalle = $registro->detalles->firstWhere('aprendiz_id', $aprendiz->id);
+                                                $detalle = $registro->detalles->firstWhere('id_apprentices', $aprendiz->id);
                                                 $presente = old('asistencia.' . $aprendiz->id . '.presente', $detalle?->presente ? '1' : '0');
                                                 $justificada = old('asistencia.' . $aprendiz->id . '.justificada', $detalle?->justificada ? '1' : '0');
                                             @endphp
@@ -781,7 +790,7 @@
                 </div>
                 @foreach($aprendicesPorFicha->get($cronograma->id_ficha, collect()) as $aprendiz)
                     @php
-                        $detalle = $registro->detalles->firstWhere('aprendiz_id', $aprendiz->id);
+                        $detalle = $registro->detalles->firstWhere('id_apprentices', $aprendiz->id);
                     @endphp
                     <div class="modal fade asistencia-detail-modal asistencia-excusa-modal" id="excusaModalEditar{{ $registro->id }}_{{ $aprendiz->id }}" tabindex="-1" aria-hidden="true">
                         <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -805,7 +814,7 @@
                                         @if($detalle?->excusa_imagen)
                                             <small class="text-primary"><i class="fas fa-circle-check me-1"></i>Ya hay una evidencia guardada; se conservará si vuelves a marcar la excusa.</small>
                                         @endif
-                                        <small class="text-muted asistencia-excusa-archivo-estado" data-default-text="Adjunta una imagen JPG o PNG como evidencia de la excusa.">Adjunta una imagen JPG o PNG como evidencia de la excusa.</small>
+                                        <small class="text-muted asistencia-excusa-archivo-estado" data-default-text="La imagen es opcional; si la adjuntas, debe ser JPG o PNG.">La imagen es opcional; si la adjuntas, debe ser JPG o PNG.</small>
                                     </div>
                                 </div>
                                 <div class="modal-footer">
@@ -847,7 +856,7 @@
                     </div></div>
                 </div>
             @endif
-            @if($cronograma->actividad && !in_array($cronograma->estado, ['Finalizada', 'Cancelada'], true) && !$cronograma->fecha?->isFuture() && $cronograma->asistencia?->estado !== 'Registrada' && $aprendicesPorFicha->get($cronograma->id_ficha, collect())->isNotEmpty())
+            @if($cronograma->actividad && !in_array($cronograma->estado, ['Finalizada', 'Cancelada'], true) && $ventanaAbierta && $cronograma->asistencia?->estado !== 'Registrada' && $aprendicesPorFicha->get($cronograma->id_ficha, collect())->isNotEmpty())
                 @php
                     $aprendicesModal = $aprendicesPorFicha->get($cronograma->id_ficha, collect());
                 @endphp
@@ -949,7 +958,7 @@
             observacion.required = excusa.checked;
         }
         if (imagen && !imagen.classList.contains('asistencia-excusa-imagen-editar')) {
-            imagen.required = excusa.checked;
+            imagen.required = false;
         }
     }
 

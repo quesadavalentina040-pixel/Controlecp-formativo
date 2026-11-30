@@ -412,11 +412,11 @@
         @foreach($moments as $momentoTab)
             <li class="nav-item" role="presentation">
                 <button class="nav-link {{ $loop->first ? 'active' : '' }} rounded-pill px-4 fw-bold"
-                        id="tab-momento-{{ $momentoTab->id }}"
+                        id="tab-momento-{{ $momentoTab->id_momentos }}"
                         data-bs-toggle="pill"
-                        data-bs-target="#contenido-momento-{{ $momentoTab->id }}"
+                        data-bs-target="#contenido-momento-{{ $momentoTab->id_momentos }}"
                         type="button" role="tab"
-                        aria-controls="contenido-momento-{{ $momentoTab->id }}"
+                        aria-controls="contenido-momento-{{ $momentoTab->id_momentos }}"
                         aria-selected="{{ $loop->first ? 'true' : 'false' }}">
                     Momento {{ $momentoTab->orden }}
                 </button>
@@ -428,13 +428,13 @@
     @foreach($moments as $momentoTabla)
         @php
             $fichasMomento = $rows->filter(
-                fn ($row) => $row['momentos']->contains('id', $momentoTabla->id)
+                fn ($row) => $row['momentos']->contains('id', $momentoTabla->id_momentos)
             );
         @endphp
         <div class="tab-pane fade {{ $loop->first ? 'show active' : '' }}"
-             id="contenido-momento-{{ $momentoTabla->id }}"
+             id="contenido-momento-{{ $momentoTabla->id_momentos }}"
              role="tabpanel"
-             aria-labelledby="tab-momento-{{ $momentoTabla->id }}">
+             aria-labelledby="tab-momento-{{ $momentoTabla->id_momentos }}">
             <section class="card certificados-moment-table mb-4">
                 <div class="card-header border-0 p-4">
                     <h2 class="h5 fw-bold mb-0">Momento {{ $momentoTabla->orden }} · {{ $momentoTabla->nombre }}</h2>
@@ -453,7 +453,7 @@
                         <tbody>
                             @forelse($fichasMomento as $row)
                                 @php
-                                    $momento = $row['momentos']->firstWhere('id', $momentoTabla->id);
+                                    $momento = $row['momentos']->firstWhere('id', $momentoTabla->id_momentos);
                                     $detalleId = 'detalle-momento-' . $row['course']->id . '-' . $momento['id'];
                                     $historialId = 'historial-momento-' . $row['course']->id . '-' . $momento['id'];
                                     $estadoClase = $momento['estado'] === 'Certificada'
@@ -478,9 +478,6 @@
                                     </td>
                                     <td>
                                         <span class="certificados-status {{ $estadoClase }}">{{ $momento['estado'] }}</span>
-                                        @if($momento['bloqueado_por_secuencia'])
-                                            <div class="small text-muted mt-1">Primero certifica el momento anterior.</div>
-                                        @endif
                                     </td>
                                     <td class="text-end pe-4">
                                         <div class="certificados-row-actions">
@@ -504,10 +501,10 @@
                                                     <i class="fas fa-clock-rotate-left"></i>
                                                 </button>
                                             @endif
-                                            @if($row['certificacion_completa'] && $momentoTabla->id === $moments->last()->id)
+                                            @if($momento['certificaciones']->isNotEmpty())
                                                 <a class="btn certificados-row-action certificados-row-action--certify"
-                                                   href="{{ route('controlecp.instructor.certificados.constancia', $row['course']->id) }}"
-                                                   title="Descargar constancia PDF" aria-label="Descargar constancia PDF">
+                                                   href="{{ route('controlecp.instructor.certificados.momento.constancia', [$row['course']->id, $momento['id']]) }}"
+                                                   title="Descargar comprobante del momento" aria-label="Descargar comprobante del momento">
                                                     <i class="fas fa-file-pdf"></i>
                                                 </a>
                                             @endif
@@ -526,7 +523,7 @@
                 </div>
                 @foreach($fichasMomento as $row)
                     @php
-                        $momento = $row['momentos']->firstWhere('id', $momentoTabla->id);
+                        $momento = $row['momentos']->firstWhere('id', $momentoTabla->id_momentos);
                         $detalleId = 'detalle-momento-' . $row['course']->id . '-' . $momento['id'];
                         $historialId = 'historial-momento-' . $row['course']->id . '-' . $momento['id'];
                     @endphp
@@ -543,6 +540,15 @@
                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                                 </div>
                                 <div class="modal-body">
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between small">
+                                            <span>Progreso de este momento</span>
+                                            <span>{{ $momento['completadas'] }}/{{ $momento['total'] }} actividades ({{ $momento['porcentaje'] }}%)</span>
+                                        </div>
+                                        <div class="progress mt-1" style="height:7px">
+                                            <div class="progress-bar bg-success" style="width:{{ $momento['porcentaje'] }}%"></div>
+                                        </div>
+                                    </div>
                                     <div class="row g-3">
                                         <div class="col-md-6">
                                             <div class="activities-group activities-group--done">

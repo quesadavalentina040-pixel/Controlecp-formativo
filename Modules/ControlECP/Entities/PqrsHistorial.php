@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PqrsHistorial extends Model
 {
-    protected $table = 'controlecp_pqrs_historial';
+    protected $table = 'pqrs_historial';
     protected $primaryKey = 'id_pqrs_historial';
 
     protected $fillable = [
-        'id_pqrs',
+        'id_pqrs_control',
         'id_usuario',
         'estado_anterior',
         'estado_nuevo',
@@ -29,7 +29,7 @@ class PqrsHistorial extends Model
      */
     public function pqrs(): BelongsTo
     {
-        return $this->belongsTo(Pqrs::class, 'id_pqrs', 'id');
+        return $this->belongsTo(Pqrs::class, 'id_pqrs_control', 'id_pqrs_control');
     }
 
     /**
