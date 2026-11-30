@@ -663,7 +663,7 @@
                     <p id="aprendicesEstado" class="small text-muted mb-2" aria-live="polite">Selecciona una ficha para cargar sus aprendices.</p>
                     <div class="register-roster-wrap">
                         <table class="table table-hover align-middle register-roster-table">
-                            <thead><tr><th>Documento</th><th>Aprendiz</th><th class="text-center">Presente</th><th class="text-center">Excusa</th><th>Motivo y soporte opcional</th></tr></thead>
+                            <thead><tr><th>Documento</th><th>Aprendiz</th><th class="text-center">Presente</th><th class="text-center">Excusa</th><th>Motivo y/o soporte opcional</th></tr></thead>
                             <tbody id="nuevosAprendices"></tbody>
                         </table>
                     </div>
@@ -726,7 +726,7 @@
     <div class="asistencia-filter-card mb-4">
             <form method="GET" class="asistencia-filters">
                 <div><label class="form-label small" for="filtroEstado">Estado</label><select id="filtroEstado" name="estado" class="form-select"><option value="">Todos</option>@foreach(['Registrada','Anulada','Pendiente','Sin asistencia registrada'] as $estado)<option value="{{ $estado }}" @selected(request('estado') === $estado)>{{ $estado }}</option>@endforeach</select></div>
-                <div><label class="form-label small">Instructor</label><select name="id_users_instructor" class="form-select"><option value="">Todos</option>@foreach($instructores as $instructor)<option value="{{ $instructor->id }}" @selected(request('id_users_instructor') == $instructor->id)>{{ $instructor->person?->full_name ?: $instructor->nickname }}</option>@endforeach</select></div>
+                <div><label class="form-label small">Quién registró</label><select name="id_users_registrado_por" class="form-select"><option value="">Todos</option>@foreach($registradores as $registrador)<option value="{{ $registrador->id }}" @selected(request('id_users_registrado_por') == $registrador->id)>{{ $registrador->person?->full_name ?: $registrador->nickname }}</option>@endforeach</select></div>
                 <div><label class="form-label small">Actividad</label><select name="id_actividades" class="form-select"><option value="">Todas</option>@foreach($actividades as $actividad)<option value="{{ $actividad->id_actividades }}" @selected(request('id_actividades') == $actividad->id_actividades)>{{ $actividad->numero }} - {{ $actividad->nombre }}</option>@endforeach</select></div>
                 <div><label class="form-label small">Desde</label><input type="date" name="fecha_desde" value="{{ request('fecha_desde') }}" class="form-control"></div>
                 <div><label class="form-label small">Hasta</label><input type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}" class="form-control"></div>
@@ -740,12 +740,12 @@
     <div class="card border-0 shadow-sm rounded-4">
         <div class="card-header bg-white border-0 pt-3"><h5 class="fw-bold mb-0">Actividades y asistencia</h5></div>
         <div class="table-responsive"><table class="table align-middle mb-0">
-            <thead class="table-light"><tr><th>Fecha</th><th>Ficha</th><th>Actividad</th><th>Instructor</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+            <thead class="table-light"><tr><th>Fecha</th><th>Ficha</th><th>Actividad</th><th>Quién registró</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
             <tbody>
             @forelse($cronogramas as $sesion)
                 @php
                     $registro = $sesion->asistencia;
-                    $nombreInstructor = $sesion->instructor?->person?->full_name ?: $sesion->instructor?->nickname;
+                    $nombreRegistrador = $registro?->registradoPor?->person?->full_name ?: $registro?->registradoPor?->nickname;
                     $fechaActividad = $sesion->fecha ? \Carbon\Carbon::parse($sesion->fecha)->startOfDay() : null;
                     $hoy = today();
                     $vencida = $fechaActividad && $fechaActividad->lessThan($hoy);
@@ -754,7 +754,7 @@
                         && \Modules\ControlECP\Services\VentanaRegistroAsistencia::estaAbierta($fechaActividad);
                 @endphp
                 <tr>
-                    <td>{{ optional($sesion->fecha)->format('d/m/Y') }}</td><td>{{ $sesion->ficha?->code ?: 'Sin ficha' }}</td><td>{{ $sesion->actividad?->nombre ?: 'Actividad eliminada' }}</td><td>{{ $nombreInstructor ?: 'Sin instructor' }}</td>
+                    <td>{{ optional($sesion->fecha)->format('d/m/Y') }}</td><td>{{ $sesion->ficha?->code ?: 'Sin ficha' }}</td><td>{{ $sesion->actividad?->nombre ?: 'Actividad eliminada' }}</td><td>{{ $nombreRegistrador ?: 'Sin registro' }}</td>
                     <td>
                         @if($registro?->estado === 'Registrada')
                             <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-2 py-1">
@@ -911,7 +911,7 @@
                     @else
                         <div class="modal-body">
                             <div class="register-hint"><i class="fas fa-circle-info" aria-hidden="true"></i><span>Todos los aprendices aparecen presentes por defecto. Desmarca la asistencia para registrar una ausencia, escribe el motivo y adjunta una imagen si la tienes.</span></div>
-                            <div class="register-roster-wrap"><table class="table table-hover align-middle register-roster-table"><thead><tr><th>Documento</th><th>Aprendiz</th><th class="text-center">Presente</th><th class="text-center">Excusa</th><th>Motivo y soporte opcional</th></tr></thead><tbody>
+                            <div class="register-roster-wrap"><table class="table table-hover align-middle register-roster-table"><thead><tr><th>Documento</th><th>Aprendiz</th><th class="text-center">Presente</th><th class="text-center">Excusa</th><th>Motivo y/o soporte opcional</th></tr></thead><tbody>
                             @forelse($aprendices as $aprendiz)
                                 @php $detalle = $detalles->get($aprendiz->id); @endphp
                                 <tr>
@@ -953,7 +953,7 @@
                     <div class="modal-dialog modal-dialog-centered modal-lg">
                         <div class="modal-content">
                             <div class="modal-header">
-                                <h5 class="modal-title">Motivo y soporte · {{ $aprendiz->person?->full_name ?? 'Aprendiz' }}</h5>
+                                <h5 class="modal-title">Motivo y/o soporte · {{ $aprendiz->person?->full_name ?? 'Aprendiz' }}</h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                             </div>
                             <div class="modal-body">

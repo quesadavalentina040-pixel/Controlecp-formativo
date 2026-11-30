@@ -20,14 +20,41 @@ class CertificacionFichaService
             abort(404);
         }
 
-        if (DB::table('certificaciones')
+        $actividadesIds = DB::table('actividades')
+            ->where('id_momentos', $momentoId)
+            ->where('estado', '!=', 'Inactivo')
+            ->orderBy('id_actividades')
+            ->pluck('id_actividades')
+            ->map(fn ($id) => (int) $id)
+            ->sort()
+            ->values()
+            ->all();
+
+        $certificaciones = DB::table('certificaciones')
             ->where('id_courses', $courseId)
             ->where('id_momentos', $momentoId)
-            ->exists()) {
+            ->get();
+
+        foreach ($certificaciones as $certificacion) {
+            $snapshot = is_null($certificacion->actividades_ids)
+                ? $actividadesIds
+                : collect(json_decode((string) $certificacion->actividades_ids, true) ?: [])
+                    ->map(fn ($id) => (int) $id)
+                    ->sort()
+                    ->values()
+                    ->all();
+
+            if ($snapshot === $actividadesIds) {
             throw ValidationException::withMessages([
                 'certificacion' => 'Este momento ya fue certificado para la ficha.',
             ]);
+            }
         }
+
+        DB::table('certificaciones')
+            ->where('id_courses', $courseId)
+            ->where('id_momentos', $momentoId)
+            ->delete();
     }
 
     public function descargarConstancia(Course $curso)
@@ -46,13 +73,51 @@ class CertificacionFichaService
                 'c.id_momentos',
                 'c.responsable_tipo',
                 'c.fecha_certificacion',
+                'c.actividades_ids',
                 'u.nickname',
             ])
             ->groupBy('id_momentos');
 
-        if ($momentos->count() < 3 || $momentos->contains(
-            fn ($momento) => $certificaciones->get($momento->id_momentos, collect())->isEmpty()
-        )) {
+        $momentoInvalido = $momentos->contains(function ($momento) use ($curso, $certificaciones) {
+            $certificacionesMomento = $certificaciones->get($momento->id_momentos, collect());
+            if ($certificacionesMomento->isEmpty()) {
+                return true;
+            }
+
+            $actividadesIds = DB::table('actividades')
+                ->where('id_momentos', $momento->id_momentos)
+                ->where('estado', '!=', 'Inactivo')
+                ->orderBy('id_actividades')
+                ->pluck('id_actividades')
+                ->map(fn ($id) => (int) $id)
+                ->sort()
+                ->values()
+                ->all();
+            $snapshotCoincide = $certificacionesMomento->contains(function ($certificacion) use ($actividadesIds) {
+                $snapshot = is_null($certificacion->actividades_ids ?? null)
+                    ? null
+                    : collect(json_decode((string) $certificacion->actividades_ids, true) ?: [])
+                        ->map(fn ($id) => (int) $id)
+                        ->sort()
+                        ->values()
+                        ->all();
+                return $snapshot === $actividadesIds;
+            });
+            $finalizadasIds = DB::table('cronograma')
+                ->where('id_ficha', $curso->id)
+                ->where('estado', 'Finalizada')
+                ->whereIn('id_actividades', $actividadesIds)
+                ->distinct()
+                ->pluck('id_actividades')
+                ->map(fn ($id) => (int) $id)
+                ->sort()
+                ->values()
+                ->all();
+
+            return !$snapshotCoincide || $actividadesIds !== $finalizadasIds;
+        });
+
+        if ($momentos->count() < 3 || $momentoInvalido) {
             throw ValidationException::withMessages([
                 'certificacion' => 'La constancia estará disponible cuando existan y se certifiquen al menos los tres momentos de la ficha.',
             ]);
@@ -87,6 +152,41 @@ class CertificacionFichaService
         if ($certificaciones->isEmpty()) {
             throw ValidationException::withMessages([
                 'certificacion' => 'El comprobante estará disponible cuando el momento esté certificado.',
+            ]);
+        }
+
+        $actividadesIds = DB::table('actividades')
+            ->where('id_momentos', $momentoId)
+            ->where('estado', '!=', 'Inactivo')
+            ->orderBy('id_actividades')
+            ->pluck('id_actividades')
+            ->map(fn ($id) => (int) $id)
+            ->sort()
+            ->values()
+            ->all();
+        $snapshotsCoinciden = $certificaciones->contains(function ($certificacion) use ($actividadesIds) {
+            $snapshot = is_null($certificacion->actividades_ids ?? null)
+                ? null
+                : collect(json_decode((string) $certificacion->actividades_ids, true) ?: [])
+                    ->map(fn ($id) => (int) $id)
+                    ->sort()
+                    ->values()
+                    ->all();
+            return $snapshot !== null && $snapshot === $actividadesIds;
+        });
+        $finalizadasIds = DB::table('cronograma')
+            ->where('id_ficha', $curso->id)
+            ->where('estado', 'Finalizada')
+            ->whereIn('id_actividades', $actividadesIds)
+            ->distinct()
+            ->pluck('id_actividades')
+            ->map(fn ($id) => (int) $id)
+            ->sort()
+            ->values()
+            ->all();
+        if (!$snapshotsCoinciden || $actividadesIds !== $finalizadasIds) {
+            throw ValidationException::withMessages([
+                'certificacion' => 'El comprobante no estará disponible hasta que el momento vuelva a quedar completo y sea certificado.',
             ]);
         }
 

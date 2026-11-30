@@ -501,7 +501,7 @@
                                                     <i class="fas fa-clock-rotate-left"></i>
                                                 </button>
                                             @endif
-                                            @if($momento['certificaciones']->isNotEmpty())
+                                            @if($momento['estado'] === 'Certificada' && $momento['certificaciones']->isNotEmpty())
                                                 <a class="btn certificados-row-action certificados-row-action--certify"
                                                    href="{{ route('controlecp.instructor.certificados.momento.constancia', [$row['course']->id, $momento['id']]) }}"
                                                    title="Descargar comprobante del momento" aria-label="Descargar comprobante del momento">

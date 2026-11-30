@@ -62,9 +62,10 @@
 
     // Rol ECP actualmente asignado al usuario
     $currentRoleSlug = '';
+    $currentRole = null;
     if ($isEdit) {
-        $ecpRole = $editUser->roles->first(fn($r) => str_starts_with($r->slug, 'controlecp'));
-        $currentRoleSlug = $ecpRole ? $ecpRole->slug : '';
+        $currentRole = $editUser->roles->first(fn($r) => str_starts_with($r->slug, 'controlecp'));
+        $currentRoleSlug = $currentRole ? $currentRole->slug : '';
     }
 @endphp
 
@@ -249,7 +250,7 @@
                             <div class="input-group">
                                 <input type="password" class="form-control @error('password') is-invalid @enderror"
                                        id="inputPassword" name="password"
-                                       placeholder="{{ $isEdit ? 'Nueva contraseña (opcional)' : 'Mínimo 6 caracteres' }}"
+                                       placeholder="{{ $isEdit ? 'Nueva contraseña' : 'Mínimo 6 caracteres' }}"
                                        autocomplete="new-password"
                                        minlength="6" pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
                                        title="Debe contener letras y números, sin caracteres especiales"
@@ -274,36 +275,42 @@
                 <div class="card-body p-4">
                     <p class="section-title mb-3"><i class="fas fa-shield-halved me-2"></i>Rol en Control ECP</p>
 
-                    @foreach($rolesEcp as $role)
-                        @php
-                            $roleLabel = match(true) {
-                                str_contains($role->slug, 'admin')      => ['icon' => 'fa-user-shield',   'color' => '#1e7000',  'bg' => '#e8f8e8'],
-                                str_contains($role->slug, 'instructor') => ['icon' => 'fa-chalkboard-user','color' => '#0b5e94', 'bg' => '#ebf5fb'],
-                                default                                 => ['icon' => 'fa-user-graduate',  'color' => '#9c6c03',  'bg' => '#fef9e7'],
-                            };
-                        @endphp
-                        <label class="d-flex align-items-center gap-3 p-3 rounded-3 mb-2 border cursor-pointer"
-                               style="cursor: pointer; background-color: {{ old('role_slug', $currentRoleSlug) === $role->slug ? $roleLabel['bg'] : 'transparent' }};"
-                               id="labelRole_{{ $loop->index }}">
-                            <input type="radio" name="role_slug" value="{{ $role->slug }}"
-                                   class="form-check-input mt-0 flex-shrink-0"
-                                   {{ old('role_slug', $currentRoleSlug) === $role->slug ? 'checked' : '' }}
-                                   onchange="highlightRole()"
-                                   required>
-                            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                                 style="width: 34px; height: 34px; background: {{ $roleLabel['bg'] }}; color: {{ $roleLabel['color'] }};">
-                                <i class="fas {{ $roleLabel['icon'] }}"></i>
-                            </div>
+                    @if($isEdit)
+                        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light">
+                            <i class="fas fa-lock text-muted"></i>
                             <div>
-                                <div class="fw-semibold small text-dark">{{ $role->name }}</div>
-                                <div class="text-muted" style="font-size: 0.75rem;">{{ $role->description }}</div>
+                                <div class="fw-semibold small text-dark">{{ $currentRole?->name ?? 'Sin rol Control ECP' }}</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">El rol asignado se conserva al editar los datos.</div>
                             </div>
-                        </label>
-                    @endforeach
-
-                    @error('role_slug')
-                        <div class="text-danger small mt-1">{{ $message }}</div>
-                    @enderror
+                        </div>
+                    @else
+                        @foreach($rolesEcp as $role)
+                            @php
+                                $roleLabel = match(true) {
+                                    str_contains($role->slug, 'admin')      => ['icon' => 'fa-user-shield',   'color' => '#1e7000',  'bg' => '#e8f8e8'],
+                                    str_contains($role->slug, 'instructor') => ['icon' => 'fa-chalkboard-user','color' => '#0b5e94', 'bg' => '#ebf5fb'],
+                                    default                                 => ['icon' => 'fa-user-graduate',  'color' => '#9c6c03',  'bg' => '#fef9e7'],
+                                };
+                            @endphp
+                            <label class="d-flex align-items-center gap-3 p-3 rounded-3 mb-2 border cursor-pointer"
+                                   style="cursor: pointer; background-color: {{ old('role_slug') === $role->slug ? $roleLabel['bg'] : 'transparent' }};"
+                                   id="labelRole_{{ $loop->index }}">
+                                <input type="radio" name="role_slug" value="{{ $role->slug }}"
+                                       class="form-check-input mt-0 flex-shrink-0"
+                                       {{ old('role_slug') === $role->slug ? 'checked' : '' }}
+                                       onchange="highlightRole()"
+                                       required>
+                                <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                                     style="width: 34px; height: 34px; background: {{ $roleLabel['bg'] }}; color: {{ $roleLabel['color'] }};">
+                                    <i class="fas {{ $roleLabel['icon'] }}"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold small text-dark">{{ $role->name }}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">{{ $role->description }}</div>
+                                </div>
+                            </label>
+                        @endforeach
+                    @endif
                 </div>
             </div>
 

@@ -302,7 +302,6 @@ class UsuarioSyncController extends Controller
             'telephone'      => ['nullable', 'digits:10'],
             'email'          => 'required|email|max:150',
             'nickname'       => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9_]+$/'],
-            'role_slug'      => 'required|string',
             'password'       => ['nullable', 'string', 'min:6', 'regex:/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]+$/'],
         ], [
             'document_type.required'   => 'El tipo de documento es obligatorio.',
@@ -329,12 +328,8 @@ class UsuarioSyncController extends Controller
             || $request->filled('second_last_name')
             || $request->filled('telephone');
         if (!$editUser->person && $datosPersonaEnviados) {
-            $request->validate([
-                'document_type' => ['required', 'string', 'max:60'],
-                'document_number' => ['required', 'digits_between:1,30'],
-                'first_name' => ['required', 'string', 'max:80', 'regex:/^[\pL ]+$/u'],
-                'first_last_name' => ['required', 'string', 'max:80', 'regex:/^[\pL ]+$/u'],
-            ]);
+            return back()->withInput()
+                ->withErrors(['first_name' => 'No se pueden editar datos personales porque el usuario no tiene una persona vinculada.']);
         }
 
         if ($request->filled('document_number')) {
@@ -362,17 +357,8 @@ class UsuarioSyncController extends Controller
 
         DB::beginTransaction();
         try {
-            if ($editUser->person || $datosPersonaEnviados) {
-                $person = $editUser->person ?: new Person();
-                if (!$person->exists) {
-                    $person->gender              = 'No registra';
-                    $person->blood_type          = 'No registra';
-                    $person->marital_status      = 'No registra';
-                    $person->eps_id              = \Modules\SICA\Entities\EPS::first()->id ?? 1;
-                    $person->population_group_id = \Modules\SICA\Entities\PopulationGroup::first()->id ?? 1;
-                    $person->pension_entity_id   = \Modules\SICA\Entities\PensionEntity::first()->id ?? 1;
-                }
-
+            if ($editUser->person) {
+                $person = $editUser->person;
                 $person->document_type    = $request->input('document_type', $person->document_type);
                 $person->document_number  = $request->input('document_number', $person->document_number);
                 $person->first_name       = mb_strtoupper(trim($request->input('first_name', $person->first_name)));
@@ -382,7 +368,6 @@ class UsuarioSyncController extends Controller
                 $person->misena_email     = $request->email;
                 $person->telephone1       = $request->input('telephone', $person->telephone1 ?? '');
                 $person->save();
-                $editUser->person_id = $person->id;
             }
 
             // Actualizar datos del usuario
@@ -391,19 +376,7 @@ class UsuarioSyncController extends Controller
             if ($request->filled('password')) {
                 $editUser->password = Hash::make($request->password);
             }
-            // Actualizar estado si viene del formulario
-            if ($request->filled('estado') && in_array($request->estado, ['Activo', 'Inactivo'])) {
-                $editUser->estado = $request->estado;
-            }
             $editUser->save();
-
-            // HU6 — Actualizar rol ECP
-            $role = Role::where('slug', $request->role_slug)->first();
-            if ($role) {
-                $ecpRoleIds = Role::where('slug', 'like', 'controlecp%')->pluck('id')->toArray();
-                $editUser->roles()->detach($ecpRoleIds);
-                $editUser->roles()->attach($role->id);
-            }
 
             DB::commit();
 

@@ -103,8 +103,20 @@ class InstructorCertificacionController extends Controller
                 $momentActivities = $activities->get($moment->id_momentos, collect())->values();
                 $completed = $finished->get($key, collect())->keyBy('id_actividades');
                 $pending = $momentActivities->reject(fn ($activity) => $completed->has($activity->id_actividades))->values();
-                $certification = $certifications->get($key);
                 $momentCertifications = $certificationsVisibleToInstructor->get($key, collect());
+                $currentActivityIds = $momentActivities->pluck('id_actividades')->map(fn ($id) => (int) $id)->sort()->values()->all();
+                $momentCertifications = $momentCertifications->filter(function ($certification) use ($currentActivityIds) {
+                    if (is_null($certification->actividades_ids)) {
+                        return true;
+                    }
+                    $certifiedActivityIds = json_decode((string) $certification->actividades_ids, true);
+                    if (!is_array($certifiedActivityIds)) {
+                        return false;
+                    }
+                    $certifiedActivityIds = collect($certifiedActivityIds)->map(fn ($id) => (int) $id)->sort()->values()->all();
+                    return $certifiedActivityIds === $currentActivityIds;
+                });
+                $certification = $momentCertifications->first();
                 $momentCertified = $momentCertifications->isNotEmpty();
                 $activitiesReady = $momentActivities->isNotEmpty() && $pending->isEmpty();
                 $canCertify = !$momentCertified && $activitiesReady;
@@ -232,6 +244,7 @@ class InstructorCertificacionController extends Controller
                 'responsable_tipo' => 'instructor',
                 'fecha_certificacion' => now(),
                 'estado' => 'Certificada',
+                'actividades_ids' => json_encode($activities->pluck('id_actividades')->map(fn ($id) => (int) $id)->sort()->values()->all()),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

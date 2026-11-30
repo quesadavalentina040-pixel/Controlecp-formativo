@@ -357,7 +357,7 @@
                                                     @csrf<button class="btn certificacion-row-action certificacion-row-action--certify" title="Certificar {{ $momentoFila['momento'] }}" aria-label="Certificar {{ $momentoFila['momento'] }}"><i class="fas fa-certificate" aria-hidden="true"></i></button>
                                                 </form>
                                             @endif
-                                            @if($momentoFila['certificaciones']->isNotEmpty())
+                                            @if($momentoFila['estado'] === 'Certificada' && $momentoFila['certificaciones']->isNotEmpty())
                                                 <a class="btn certificacion-row-action certificacion-row-action--certify" href="{{ route('controlecp.administrador.certificados.momento.constancia', [$fila['course_id'], $momentoFila['id_momentos']]) }}" title="Descargar comprobante del momento" aria-label="Descargar comprobante del momento"><i class="fas fa-file-pdf" aria-hidden="true"></i></a>
                                             @endif
                                         </div>

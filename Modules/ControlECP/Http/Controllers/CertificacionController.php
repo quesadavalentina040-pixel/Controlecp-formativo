@@ -82,12 +82,24 @@ class CertificacionController extends Controller
                 $actividades = $actividadesPorMomento->get($momento->id_momentos, collect())->values();
                 $finalizadas = $actividadesFinalizadas->get($clave, collect())->keyBy('id_actividades');
                 $certificacionesMomento = $certificaciones->get($clave, collect());
-                $certificacionAdmin = $certificacionesMomento->firstWhere('responsable_tipo', 'admin');
-                $certificacionInstructor = $certificacionesMomento->firstWhere('responsable_tipo', 'instructor');
-                $certificacion = $certificacionAdmin ?? $certificacionInstructor;
                 $pendientes = $actividades->reject(fn ($actividad) => $finalizadas->has($actividad->id_actividades))->values();
                 $actividadesListas = $actividades->isNotEmpty() && $pendientes->isEmpty();
-                $momentoCertificado = $certificacionesMomento->isNotEmpty();
+                $actividadesIdsActuales = $actividades->pluck('id_actividades')->map(fn ($id) => (int) $id)->sort()->values()->all();
+                $certificacionesVigentes = $certificacionesMomento->filter(function ($certificacion) use ($actividadesIdsActuales) {
+                    if (is_null($certificacion->actividades_ids)) {
+                        return true;
+                    }
+                    $actividadesCertificadas = json_decode((string) $certificacion->actividades_ids, true);
+                    if (!is_array($actividadesCertificadas)) {
+                        return false;
+                    }
+                    $actividadesCertificadas = collect($actividadesCertificadas)->map(fn ($id) => (int) $id)->sort()->values()->all();
+                    return $actividadesCertificadas === $actividadesIdsActuales;
+                });
+                $certificacionAdmin = $certificacionesVigentes->firstWhere('responsable_tipo', 'admin');
+                $certificacionInstructor = $certificacionesVigentes->firstWhere('responsable_tipo', 'instructor');
+                $certificacion = $certificacionAdmin ?? $certificacionInstructor;
+                $momentoCertificado = $certificacionesVigentes->isNotEmpty();
                 $puedeCertificar = !$momentoCertificado && $actividadesListas;
                 $estado = !$actividadesListas
                     ? 'En progreso'
@@ -115,7 +127,7 @@ class CertificacionController extends Controller
                         : ($momentoCertificado ? 'Certificada' : 'Pendiente de certificar'),
                     'puede_certificar' => $puedeCertificar,
                     'certificacion' => $certificacion,
-                    'certificaciones' => $certificacionesMomento,
+                    'certificaciones' => $certificacionesVigentes,
                     'certificacion_admin' => $certificacionAdmin,
                     'certificacion_instructor' => $certificacionInstructor,
                     'responsable' => $responsableNombre,
@@ -262,6 +274,7 @@ class CertificacionController extends Controller
                 'responsable_tipo' => 'admin',
                 'fecha_certificacion' => now(),
                 'estado' => 'Certificada',
+                'actividades_ids' => json_encode($actividades->pluck('id_actividades')->map(fn ($id) => (int) $id)->sort()->values()->all()),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

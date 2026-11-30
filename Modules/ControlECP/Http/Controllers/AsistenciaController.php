@@ -24,7 +24,7 @@ class AsistenciaController extends Controller
     {
         $this->authorizeAdmin();
 
-        $query = Cronograma::with(['actividad', 'ficha.program', 'instructor.person', 'asistencia.registradoPor'])
+        $query = Cronograma::with(['actividad', 'ficha.program', 'instructor.person', 'asistencia.registradoPor.person'])
             ->withCount(['asistencia as asistencia_registrada' => fn ($q) => $q->where('estado', 'Registrada')]);
 
         if ($request->filled('ficha_id')) {
@@ -36,8 +36,11 @@ class AsistenciaController extends Controller
                 ->pluck('id');
             $query->whereIn('id_ficha', $fichaIds);
         }
-        if ($request->filled('id_users_instructor')) {
-            $query->where('id_instructor', $request->input('id_users_instructor'));
+        if ($request->filled('id_users_registrado_por')) {
+            $query->whereHas('asistencia', fn ($q) => $q->where(
+                'id_users_registrado_por',
+                $request->input('id_users_registrado_por')
+            ));
         }
         if ($request->filled('id_actividades')) {
             $query->where('id_actividades', $request->input('id_actividades'));
@@ -72,8 +75,14 @@ class AsistenciaController extends Controller
             ->select('h.*', 'u.nickname')->get()->groupBy('id_asistencias_control');
         $fichas = Course::query()->orderBy('code')->get(['id', 'code']);
         $actividades = DB::table('actividades')->orderBy('numero')->get(['id_actividades', 'numero', 'nombre']);
-        $instructores = User::whereHas('roles', fn ($q) => $q->where('slug', 'controlecp.instructor'))
-            ->with('person')->orderBy('nickname')->get();
+        $registradoresIds = DB::table('asistencias_control')
+            ->whereNotNull('id_users_registrado_por')
+            ->distinct()
+            ->pluck('id_users_registrado_por');
+        $registradores = User::whereIn('id', $registradoresIds)
+            ->with('person')
+            ->orderBy('nickname')
+            ->get();
 
         $stats = [
             'total' => Cronograma::count(),
@@ -86,7 +95,7 @@ class AsistenciaController extends Controller
                 ->where('asistencias_control.estado', 'Registrada')->where('presente', false)->count(),
         ];
 
-        return view('controlecp::administrador.asistencia', compact('cronogramas', 'aprendicesPorFicha', 'historialPorAsistencia', 'fichas', 'actividades', 'instructores', 'stats'));
+        return view('controlecp::administrador.asistencia', compact('cronogramas', 'aprendicesPorFicha', 'historialPorAsistencia', 'fichas', 'actividades', 'registradores', 'stats'));
     }
 
     public function aprendices(int $fichaId): JsonResponse
