@@ -133,7 +133,7 @@ class PqrController extends Controller
         $respuestas = $pqr->respuestas->map(function ($r) {
             return /* Devuelve el resultado de este m�todo. */ [
                 'id'        => $r->id_pqrs_respuesta,
-                'fecha'     => $r->fecha ? $r->fecha->format('d/m/Y H:i') : '',
+                'fecha'     => $r->fecha?->copy()->timezone('America/Bogota')->format('d/m/Y g:i A') ?? '',
                 'autor'     => $r->usuario ? $r->usuario->nickname : 'Sistema',
                 'respuesta' => $r->respuesta,
             ];
@@ -142,7 +142,7 @@ class PqrController extends Controller
         $historial = $pqr->historial->map(function ($h) {
             return /* Devuelve el resultado de este m�todo. */ [
                 'id'              => $h->id_pqrs_historial,
-                'fecha'           => $h->fecha ? $h->fecha->format('d/m/Y H:i') : '',
+                'fecha'           => $h->fecha?->copy()->timezone('America/Bogota')->format('d/m/Y g:i A') ?? '',
                 'autor'           => $h->usuario ? $h->usuario->nickname : 'Sistema',
                 'estado_anterior' => $h->estado_anterior,
                 'estado_nuevo'    => $h->estado_nuevo,
@@ -282,7 +282,7 @@ class PqrController extends Controller
             'titulo'      => 'Radicación inicial de la solicitud',
             'badge'       => 'Radicada',
             'badge_class' => 'bg-secondary text-white',
-            'fecha'       => $pqr->fecha_radicacion ? $pqr->fecha_radicacion->format('d/m/Y H:i') : '',
+            'fecha'       => $pqr->fecha_radicacion?->copy()->timezone('America/Bogota')->format('d/m/Y g:i A') ?? '',
             'timestamp'   => $pqr->fecha_radicacion ? $pqr->fecha_radicacion->timestamp : 0,
             'autor'       => $nombreSolicitante,
             'descripcion' => "Solicitud radicada bajo el tipo {$pqr->tipo_nombre} con asunto: \"{$pqr->asunto}\".",
@@ -304,7 +304,7 @@ class PqrController extends Controller
                 'titulo'      => "Cambio de estado: " . ($h->estado_anterior ? "{$h->estado_anterior} → " : "") . "{$h->estado_nuevo}",
                 'badge'       => $h->estado_nuevo,
                 'badge_class' => $badgeClass,
-                'fecha'       => $h->fecha ? $h->fecha->format('d/m/Y H:i') : '',
+                'fecha'       => $h->fecha?->copy()->timezone('America/Bogota')->format('d/m/Y g:i A') ?? '',
                 'timestamp'   => $h->fecha ? $h->fecha->timestamp : 0,
                 'autor'       => $h->usuario ? ($h->usuario->nickname ?? $h->usuario->name) : 'Sistema',
                 'descripcion' => $h->observacion ?: 'Cambio de estado registrado en el sistema.',
@@ -324,7 +324,7 @@ class PqrController extends Controller
                 'titulo'      => "Respuesta oficial emitida por {$rolLabel}",
                 'badge'       => "Respuesta ({$rolLabel})",
                 'badge_class' => 'bg-success text-white',
-                'fecha'       => $r->fecha ? $r->fecha->format('d/m/Y H:i') : '',
+                'fecha'       => $r->fecha?->copy()->timezone('America/Bogota')->format('d/m/Y g:i A') ?? '',
                 'timestamp'   => $r->fecha ? $r->fecha->timestamp : 0,
                 'autor'       => ($r->usuario ? ($r->usuario->nickname ?? $r->usuario->name) : 'Sistema') . " ({$rolLabel})",
                 'descripcion' => $r->respuesta,
@@ -342,7 +342,7 @@ class PqrController extends Controller
             'estado'           => $pqr->estado,
             'estado_badge'     => $pqr->estado_badge,
             'tipo_nombre'      => $pqr->tipo_nombre,
-            'fecha_radicacion' => $pqr->fecha_radicacion ? $pqr->fecha_radicacion->format('d/m/Y H:i') : '',
+            'fecha_radicacion' => $pqr->fecha_radicacion?->copy()->timezone('America/Bogota')->format('d/m/Y g:i A') ?? '',
             'aprendiz'         => $nombreSolicitante,
             'eventos'          => $eventosOrdenados,
         ]);

@@ -66,7 +66,7 @@
                         @foreach($momento->certificaciones as $certificacion)
                             <tr>
                                 <td>{{ \Carbon\Carbon::parse($certificacion->fecha_certificacion, 'UTC')->timezone('America/Bogota')->format('d/m/Y g:i A') }}</td>
-                                <td>{{ $certificacion->nickname }}</td>
+                                <td>{{ $certificacion->nombre_responsable ?: 'Responsable no disponible' }}</td>
                                 <td>{{ $certificacion->responsable_tipo === 'instructor' ? 'Instructor' : 'Administrador' }}</td>
                             </tr>
                         @endforeach

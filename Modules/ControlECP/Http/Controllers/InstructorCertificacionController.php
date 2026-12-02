@@ -66,33 +66,21 @@ class InstructorCertificacionController extends Controller
             ->distinct()
             ->get()
             ->groupBy(fn ($activity) => $activity->id_ficha . '-' . $activity->id_momentos);
-        $responsablesInstructor = DB::table('role_user as ru')
-            ->join('roles as r', 'r.id', '=', 'ru.role_id')
-            ->where('r.slug', 'controlecp.instructor')
-            ->whereNotExists(function ($query) {
-                $query->selectRaw('1')
-                    ->from('role_user as admin_ru')
-                    ->join('roles as admin_role', 'admin_role.id', '=', 'admin_ru.role_id')
-                    ->whereColumn('admin_ru.user_id', 'ru.user_id')
-                    ->where('admin_role.slug', 'controlecp.admin');
-            })
-            ->pluck('ru.user_id')
-            ->all();
-        $certifications = DB::table('certificaciones as c')
+        $certificationsForOwnedCourses = DB::table('certificaciones as c')
             ->whereIn('c.id_courses', $ownedCourseIds)
             ->whereIn('c.id_momentos', $moments->pluck('id_momentos'))
-            ->where('c.responsable_tipo', 'instructor')
-            ->whereIn('c.id_users_responsable', $responsablesInstructor)
-            ->get()
-            ->keyBy(fn ($certification) => $certification->id_courses . '-' . $certification->id_momentos);
-        $certificationsVisibleToInstructor = DB::table('certificaciones as c')
-            ->join('users as u', 'u.id', '=', 'c.id_users_responsable')
-            ->whereIn('c.id_courses', $ownedCourseIds)
-            ->whereIn('c.id_momentos', $moments->pluck('id_momentos'))
-            ->where('c.responsable_tipo', 'instructor')
-            ->whereIn('c.id_users_responsable', $responsablesInstructor)
+            ->where('c.estado', 'Certificada')
             ->orderBy('c.fecha_certificacion')
-            ->get(['c.*', 'u.nickname'])
+            ->get(['c.*']);
+        $usersById = User::with('person')
+            ->whereIn('id', $certificationsForOwnedCourses->pluck('id_users_responsable')->unique())
+            ->get()
+            ->keyBy('id');
+        $certificationsForOwnedCourses->each(function ($certification) use ($usersById) {
+            $certification->responsable_nombre = $usersById
+                ->get($certification->id_users_responsable)?->registered_name;
+        });
+        $certificationsForOwnedCourses = $certificationsForOwnedCourses
             ->groupBy(fn ($certification) => $certification->id_courses . '-' . $certification->id_momentos);
 
         $rows = collect();
@@ -103,19 +91,7 @@ class InstructorCertificacionController extends Controller
                 $momentActivities = $activities->get($moment->id_momentos, collect())->values();
                 $completed = $finished->get($key, collect())->keyBy('id_actividades');
                 $pending = $momentActivities->reject(fn ($activity) => $completed->has($activity->id_actividades))->values();
-                $momentCertifications = $certificationsVisibleToInstructor->get($key, collect());
-                $currentActivityIds = $momentActivities->pluck('id_actividades')->map(fn ($id) => (int) $id)->sort()->values()->all();
-                $momentCertifications = $momentCertifications->filter(function ($certification) use ($currentActivityIds) {
-                    if (is_null($certification->actividades_ids)) {
-                        return true;
-                    }
-                    $certifiedActivityIds = json_decode((string) $certification->actividades_ids, true);
-                    if (!is_array($certifiedActivityIds)) {
-                        return false;
-                    }
-                    $certifiedActivityIds = collect($certifiedActivityIds)->map(fn ($id) => (int) $id)->sort()->values()->all();
-                    return $certifiedActivityIds === $currentActivityIds;
-                });
+                $momentCertifications = $certificationsForOwnedCourses->get($key, collect());
                 $certification = $momentCertifications->first();
                 $momentCertified = $momentCertifications->isNotEmpty();
                 $activitiesReady = $momentActivities->isNotEmpty() && $pending->isEmpty();
@@ -177,7 +153,7 @@ class InstructorCertificacionController extends Controller
 
         $stats = [
             'para_certificar' => $rows->filter(fn ($row) => $row['momentos']->contains('estado', 'Pendiente de certificar'))->count(),
-            'certificadas' => $rows->filter(fn ($row) => $row['momentos']->contains('estado', 'Certificada'))->count(),
+            'certificadas' => $rows->sum(fn ($row) => $row['momentos']->where('estado', 'Certificada')->count()),
             'pendientes' => $rows->filter(fn ($row) => $row['momentos']->contains('estado', 'En progreso'))->count(),
         ];
         $perPage = 10;
@@ -189,7 +165,7 @@ class InstructorCertificacionController extends Controller
             $page,
             ['path' => $request->url(), 'query' => $request->query()]
         );
-        return view('controlecp::instructor.certificados', compact('rows', 'stats', 'moments', 'activityOptions', 'responsablesInstructor'));
+        return view('controlecp::instructor.certificados', compact('rows', 'stats', 'moments', 'activityOptions'));
     }
 
     public function certificar(int $fichaId, int $momentoId)

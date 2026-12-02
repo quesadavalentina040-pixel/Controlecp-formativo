@@ -107,6 +107,7 @@
 
     .poe-search-toolbar .input-group-text,
     .poe-search-toolbar .form-control,
+    .poe-search-toolbar .form-select,
     .poe-search-toolbar .btn {
         min-height: 46px;
         border-radius: 10px !important;
@@ -464,28 +465,32 @@
 
     <div class="poe-card poe-search-toolbar mb-4">
 
-        <form method="GET" action="{{ route('controlecp.administrador.repositorio.poe.index') }}" class="row g-2 align-items-center" id="formBuscarPoe">
-            <div class="col-12 col-md-8 col-lg-8">
-                <div class="input-group">
-                    <span class="input-group-text bg-white border-end-0 text-muted">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                    </span>
-                    <input type="text"
-                           name="buscar"
-                           id="inputBuscarPoe"
-                           value="{{ $buscar ?? '' }}"
-                           class="form-control border-start-0 ps-0"
-                           placeholder="Buscar por código (ej: ASIG-SGC-M-001) o por nombre del POE..."
-                           autocomplete="off">
-
-                </div>
+        <form method="GET" action="{{ route('controlecp.administrador.repositorio.poe.index') }}" class="row g-2 align-items-end" id="formBuscarPoe">
+            <div class="col-12 col-md-5">
+                <label for="inputBuscarPoe" class="form-label text-white small fw-bold mb-1">Buscar POE</label>
+                <input type="text"
+                       name="buscar"
+                       id="inputBuscarPoe"
+                       value="{{ $buscar ?? '' }}"
+                       class="form-control"
+                       placeholder="Código o nombre del POE..."
+                       autocomplete="off">
             </div>
-            <div class="col-6 col-md-2 col-lg-2 d-grid">
+            <div class="col-12 col-md-3">
+                <label for="filtroProgramacionPoe" class="form-label text-white small fw-bold mb-1">Programación</label>
+                <select name="programacion" id="filtroProgramacionPoe" class="form-select">
+                    <option value="">Todas</option>
+                    <option value="Pendiente" @selected(($filtroProgramacion ?? '') === 'Pendiente')>Pendiente</option>
+                    <option value="Atrasada" @selected(($filtroProgramacion ?? '') === 'Atrasada')>Atrasada</option>
+                    <option value="sin_programacion" @selected(($filtroProgramacion ?? '') === 'sin_programacion')>Al día</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2 d-grid">
                 <button type="submit" class="btn btn-ecp-navy py-2">
-                    <i class="fas fa-search me-1"></i> Buscar
+                    <i class="fas fa-filter me-1"></i> Filtrar
                 </button>
             </div>
-            <div class="col-6 col-md-2 col-lg-2 d-grid">
+            <div class="col-6 col-md-2 d-grid">
                 <a href="{{ route('controlecp.administrador.repositorio.poe.index') }}" class="btn btn-outline-secondary py-2" id="btnLimpiarBuscar">
                     <i class="fa-solid fa-rotate-left me-1"></i> Limpiar
                 </a>
@@ -608,27 +613,16 @@
                             <td class="text-center">
                                 <div class="poe-row-actions">
 
+                                    <button type="button"
+                                            class="btn-action-icon btn-action-view"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalDetallePoe{{ $poe->id_poe }}"
+                                            title="Ver detalle del registro"
+                                            aria-label="Ver detalle del registro {{ $poe->codigo }}">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+
                                     @if($vActual)
-                                        @if($vActual->formato === 'PDF')
-                                            <button type="button"
-                                                    class="btn-action-icon btn-action-view"
-                                                    onclick="abrirPreviewPdf('{{ route('controlecp.administrador.repositorio.poe.ver', $vActual->id_poe_version) }}', '{{ $poe->codigo }} - v{{ $vActual->numero_version }}')"
-
-                                                    data-bs-toggle="tooltip"
-                                                    title="Previsualizar PDF en el navegador">
-                                                <i class="fa-solid fa-eye"></i>
-                                            </button>
-                                        @else
-                                            <button type="button"
-                                                    class="btn-action-icon btn-action-view"
-                                                    onclick="avisoWordDescarga('{{ route('controlecp.administrador.repositorio.poe.descargar', $vActual->id_poe_version) }}')"
-
-                                                    data-bs-toggle="tooltip"
-                                                    title="Archivo Word (solo descarga)">
-                                                <i class="fa-solid fa-eye-slash"></i>
-                                            </button>
-                                        @endif
-
                                         <a href="{{ route('controlecp.administrador.repositorio.poe.descargar', $vActual->id_poe_version) }}"
                                            class="btn-action-icon btn-action-download"
                                            data-bs-toggle="tooltip"
@@ -686,6 +680,98 @@
     </div>
 
 </div>
+
+@foreach($poes as $poe)
+    @php
+        $versionDetalle = $poe->versionActual;
+        $liderDetalle = $poe->liderActual;
+        $nombreLiderDetalle = $liderDetalle?->person
+            ? $liderDetalle->person->first_name . ' ' . $liderDetalle->person->first_last_name
+            : ($liderDetalle?->nickname ?: 'Sin asignar');
+        $usuarioVersionDetalle = $versionDetalle?->usuario;
+        $nombreUsuarioVersionDetalle = $usuarioVersionDetalle?->person
+            ? $usuarioVersionDetalle->person->first_name . ' ' . $usuarioVersionDetalle->person->first_last_name
+            : ($usuarioVersionDetalle?->nickname ?: 'Sistema');
+        $programacionDetalle = $poe->programacionVigente;
+        $nuevoLiderDetalle = $programacionDetalle?->nuevoLider;
+        $nombreNuevoLiderDetalle = $nuevoLiderDetalle?->person
+            ? $nuevoLiderDetalle->person->first_name . ' ' . $nuevoLiderDetalle->person->first_last_name
+            : ($nuevoLiderDetalle?->nickname ?: 'No asignado');
+    @endphp
+    <div class="modal fade" id="modalDetallePoe{{ $poe->id_poe }}" tabindex="-1" aria-labelledby="modalDetallePoeLabel{{ $poe->id_poe }}" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2" id="modalDetallePoeLabel{{ $poe->id_poe }}">
+                            <i class="fa-solid fa-eye text-primary"></i>
+                            <span>Detalle del registro POE</span>
+                        </h5>
+                        <div class="text-muted small">{{ $poe->codigo }}</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="small text-muted">Nombre del POE</div>
+                            <div class="fw-semibold">{{ $poe->nombre }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="small text-muted">Líder actual</div>
+                            <div class="fw-semibold">{{ $nombreLiderDetalle }}</div>
+                            <div class="small text-muted">{{ $liderDetalle?->email ?: 'Sin correo registrado' }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="small text-muted">Versión actual</div>
+                            <div class="fw-semibold">
+                                @if($versionDetalle)
+                                    v{{ $versionDetalle->numero_version }} · {{ $versionDetalle->formato }}
+                                @else
+                                    Sin versión cargada
+                                @endif
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="small text-muted">Última actualización</div>
+                            <div class="fw-semibold">
+                                {{ $versionDetalle?->fecha ? $versionDetalle->fecha->format('d/m/Y H:i') : 'Sin fecha registrada' }}
+                            </div>
+                            @if($versionDetalle)
+                                <div class="small text-muted">Subida por {{ $nombreUsuarioVersionDetalle }}</div>
+                            @endif
+                        </div>
+                        <div class="col-md-6">
+                            <div class="small text-muted">Estado de programación</div>
+                            <div class="fw-semibold">{{ $programacionDetalle?->estado ?: 'Al día, sin programación vigente' }}</div>
+                        </div>
+                        @if($programacionDetalle)
+                            <div class="col-md-6">
+                                <div class="small text-muted">Fecha límite</div>
+                                <div class="fw-semibold">{{ $programacionDetalle->fecha_limite?->format('d/m/Y') ?: 'No definida' }}</div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="small text-muted">Líder asignado para la entrega</div>
+                                <div class="fw-semibold">{{ $nombreNuevoLiderDetalle }}</div>
+                            </div>
+                        @endif
+                    </div>
+                    @if($versionDetalle)
+                        <div class="mt-4">
+                            <div class="small text-muted mb-1">Detalle de cambios de la versión actual</div>
+                            <div class="bg-light border rounded-3 p-3 text-break">
+                                {{ $versionDetalle->cambio ?: 'Sin detalle de cambios registrado.' }}
+                            </div>
+                        </div>
+                    @endif
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+@endforeach
 
 <div class="modal fade" id="modalSubirPoe" tabindex="-1" aria-labelledby="modalSubirPoeLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -1197,32 +1283,6 @@
     </div>
 </div>
 
-<div class="modal fade" id="modalPreviewPdf" tabindex="-1" aria-labelledby="modalPreviewPdfLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered" style="height: 90vh;">
-        <div class="modal-content h-100">
-            <div class="modal-header py-2">
-                <div class="d-flex align-items-center gap-2">
-                    <i class="fa-solid fa-file-pdf text-danger fs-5"></i>
-                    <h5 class="modal-title fw-bold text-dark mb-0" id="modalPreviewPdfLabel">Previsualización de Documento</h5>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <a href="#" id="btnDescargarDesdePreview" class="btn btn-sm btn-ecp-primary" download>
-                        <i class="fa-solid fa-download me-1"></i> Descargar
-                    </a>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                </div>
-            </div>
-            <div class="modal-body p-0 h-100 position-relative">
-                <div id="pdfLoading" class="position-absolute top-50 start-50 translate-middle text-center">
-                    <div class="spinner-border text-success" role="status"></div>
-                    <p class="text-muted small mt-2">Cargando documento PDF...</p>
-                </div>
-                <iframe id="iframePreviewPdf" src="" class="w-100 h-100 border-0" onload="document.getElementById('pdfLoading').classList.add('d-none')"></iframe>
-            </div>
-        </div>
-    </div>
-</div>
-
 <form id="formCancelarProgramacion" method="POST" action="" class="d-none">
     @csrf
     @method('PUT')
@@ -1279,48 +1339,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     @endif
 
-    // Búsqueda en vivo (filtra la tabla del DOM si hay contenido)
-    const inputBuscar = document.getElementById('inputBuscarPoe');
-    if (inputBuscar) {
-        inputBuscar.addEventListener('keyup', function () {
-            const query = this.value.toLowerCase().trim();
-            const filas = document.querySelectorAll('#tbodyPoes tr[id^="fila-poe-"]');
-            filas.forEach(fila => {
-                const texto = fila.textContent.toLowerCase();
-                fila.style.display = texto.includes(query) ? '' : 'none';
-            });
-        });
-    }
 });
-
-// Función para abrir previsualización de PDF en Modal
-function abrirPreviewPdf(url, titulo) {
-    document.getElementById('modalPreviewPdfLabel').textContent = titulo;
-    document.getElementById('pdfLoading').classList.remove('d-none');
-    document.getElementById('iframePreviewPdf').src = url;
-    document.getElementById('btnDescargarDesdePreview').href = url.replace('/ver', '/descargar');
-
-    const modal = new bootstrap.Modal(document.getElementById('modalPreviewPdf'));
-    modal.show();
-}
-
-// Alerta para archivos Word que no admiten previsualización
-function avisoWordDescarga(urlDescarga) {
-    Swal.fire({
-        icon: 'info',
-        title: 'Documento Word (.docx)',
-        text: 'Los documentos en formato Word no se pueden previsualizar directamente en el navegador. ¿Deseas descargar el archivo?',
-        showCancelButton: true,
-        confirmButtonColor: '#39A900',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: '<i class="fa-solid fa-download me-1"></i> Descargar Ahora',
-        cancelButtonText: 'Cerrar'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            window.location.href = urlDescarga;
-        }
-    });
-}
 
 // Abrir modal de Nueva Versión
 function abrirModalNuevaVersion(idPoe, codigo, nombre, tieneProgramacion) {

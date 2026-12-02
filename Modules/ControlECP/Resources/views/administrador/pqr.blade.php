@@ -44,123 +44,32 @@
         border-color:#4F46E5;
     }
     .btn-tbl-action-history {
-        color:#7C3AED;
-        background:#F5F3FF;
-        border-color:#DDD6FE;
-    }
-    .btn-tbl-action-history:hover,
-    .btn-tbl-action-history:focus-visible {
-        color:#fff;
-        background:#7C3AED;
-        border-color:#7C3AED;
-    }
-    .btn-tbl-action-trace {
         color:#0891B2;
         background:#ECFEFF;
         border-color:#A5F3FC;
     }
-    .btn-tbl-action-trace:hover,
-    .btn-tbl-action-trace:focus-visible {
+    .btn-tbl-action-history:hover,
+    .btn-tbl-action-history:focus-visible {
         color:#fff;
         background:#0891B2;
         border-color:#0891B2;
     }
     .btn-tbl-action-response {
-        color:#16A34A;
-        background:#F0FDF4;
-        border-color:#BBF7D0;
+        color:#DB2777;
+        background:#FDF2F8;
+        border-color:#FBCFE8;
     }
     .btn-tbl-action-response:hover,
     .btn-tbl-action-response:focus-visible {
         color:#fff;
-        background:#16A34A;
-        border-color:#16A34A;
-    }
-    .btn-tbl-action-trace {
-        color:#0891B2;
-        background:#ECFEFF;
-        border-color:#A5F3FC;
-    }
-    .btn-tbl-action-trace:hover,
-    .btn-tbl-action-trace:focus-visible {
-        color:#fff;
-        background:#0891B2;
-        border-color:#0891B2;
-    }
-    .pqr-trace-modal .modal-content { overflow:hidden; border-radius:22px; }
-    .pqr-trace-modal .modal-dialog { width:calc(100% - 2rem); max-width:860px; }
-    .pqr-trace-modal .modal-header {
-        padding:1.35rem 1.5rem;
-        color:#fff;
-        background:linear-gradient(135deg,#001A29 0%,#12394d 100%);
-        border:0;
-    }
-    .pqr-trace-modal-icon {
-        display:flex;
-        width:46px;
-        height:46px;
-        flex:0 0 46px;
-        align-items:center;
-        justify-content:center;
-        border:1px solid rgba(103,232,249,.45);
-        border-radius:15px;
-        background:rgba(8,145,178,.18);
-        color:#67e8f9;
-        font-size:1.15rem;
-    }
-    .pqr-trace-modal .modal-body { padding:1.5rem; overflow-x:hidden; }
-    .pqr-trace-modal .modal-footer {
-        padding:1rem 1.5rem;
-        border-top:1px solid #edf1f5;
-        background:#fbfcfd;
-    }
-    .pqr-trace-timeline { position:relative; padding-left:1.7rem; }
-    .pqr-trace-timeline::before {
-        position:absolute;
-        top:.35rem;
-        bottom:.35rem;
-        left:.42rem;
-        width:2px;
-        background:#cffafe;
-        content:"";
-    }
-    .pqr-trace-event { position:relative; padding:0 0 1.4rem; }
-    .pqr-trace-event:last-child { padding-bottom:0; }
-    .pqr-trace-event::before {
-        position:absolute;
-        top:.25rem;
-        left:-1.64rem;
-        width:13px;
-        height:13px;
-        border:3px solid #fff;
-        border-radius:50%;
-        background:#06b6d4;
-        box-shadow:0 0 0 2px #a5f3fc;
-        content:"";
-    }
-    .pqr-trace-event-heading {
-        display:flex;
-        flex-wrap:wrap;
-        align-items:baseline;
-        gap:.25rem .5rem;
-        margin-bottom:.2rem;
-    }
-    .pqr-trace-event-title { color:#1e293b; font-weight:700; overflow-wrap:anywhere; }
-    .pqr-trace-event-date { color:#64748b; font-size:.88rem; }
-    .pqr-trace-event-detail { color:#475569; white-space:pre-wrap; overflow-wrap:anywhere; }
-    .pqr-trace-empty {
-        padding:1rem;
-        border:1px dashed #a5f3fc;
-        border-radius:14px;
-        background:#f0fdff;
-        color:#64748b;
-        text-align:center;
+        background:#DB2777;
+        border-color:#DB2777;
     }
     .pqr-response-modal .modal-content { overflow:hidden; border-radius:22px; }
     .pqr-response-modal .modal-header {
         padding:1.35rem 1.5rem;
         color:#fff;
-        background:linear-gradient(135deg,#001A29 0%,#12394d 100%);
+        background:linear-gradient(135deg,#831843 0%,#db2777 100%);
         border:0;
     }
     .pqr-response-modal-icon {
@@ -170,12 +79,13 @@
         flex:0 0 46px;
         align-items:center;
         justify-content:center;
-        border:1px solid rgba(134,239,172,.45);
+        border:1px solid rgba(251,207,232,.55);
         border-radius:15px;
-        background:rgba(22,163,74,.18);
-        color:#86efac;
+        background:rgba(219,39,119,.2);
+        color:#fbcfe8;
         font-size:1.15rem;
     }
+    .pqr-response-radicado { color:#fbcfe8; }
     .pqr-response-modal .modal-body { padding:1.5rem; }
     .pqr-response-modal .modal-footer {
         padding:1rem 1.5rem;
@@ -190,10 +100,10 @@
     .pqr-response-empty-icon { color:#64748b; font-size:2rem; }
     .pqr-response-item {
         padding:1rem;
-        border:1px solid #dcfce7;
-        border-left:4px solid #16a34a;
+        border:1px solid #fbcfe8;
+        border-left:4px solid #db2777;
         border-radius:14px;
-        background:#f7fdf5;
+        background:#fff7fb;
     }
     .pqr-response-text { color:#334155; white-space:pre-wrap; overflow-wrap:anywhere; }
     .pqr-instructor-detail-modal .modal-content { overflow:hidden; border-radius:22px; }
@@ -273,9 +183,12 @@
         transform:translateY(-2px);
         box-shadow:0 5px 14px rgba(37,99,235,.28);
     }
-    .pqr-manage-icon-history { color:#7c3aed; background:#f5f3ff; border-color:#ddd6fe; }
+    .pqr-manage-icon-history { color:#0891b2; background:#ecfeff; border-color:#a5f3fc; }
     .pqr-manage-icon-history:hover,
-    .pqr-manage-icon-history:focus-visible { border-color:#7c3aed; background:#7c3aed; color:#fff; }
+    .pqr-manage-icon-history:focus-visible { border-color:#0891b2; background:#0891b2; color:#fff; }
+    .pqr-manage-icon-responses { color:#db2777; background:#fdf2f8; border-color:#fbcfe8; }
+    .pqr-manage-icon-responses:hover,
+    .pqr-manage-icon-responses:focus-visible { border-color:#db2777; background:#db2777; color:#fff; }
     .pqr-manage-icon-status { color:#d97706; background:#fffbeb; border-color:#fde68a; }
     .pqr-manage-icon-status:hover,
     .pqr-manage-icon-status:focus-visible { border-color:#d97706; background:#d97706; color:#fff; }
@@ -681,7 +594,7 @@
         <div class="col-6 col-md-3">
             <div class="pqr-stat-card accent-green h-100" style="border-color:rgba(22,163,74,.35);">
                 <div class="d-flex justify-content-between align-items-center">
-                    <span class="pqr-stat-label">Resueltos</span>
+                    <span class="pqr-stat-label">Resueltas</span>
                     <div class="pqr-stat-icon" style="background:#DCFCE7; color:#16A34A;">
                         <i class="fas fa-circle-check"></i>
                     </div>
@@ -722,7 +635,7 @@
                         <option value="">Todos los estados</option>
                         <option value="Pendiente"  {{ request('estado')=='Pendiente'  ?'selected':'' }}> Pendiente</option>
                         <option value="En trámite" {{ request('estado')=='En trámite' ?'selected':'' }}> En trámite</option>
-                        <option value="Resuelto"   {{ request('estado')=='Resuelto'   ?'selected':'' }}> Resuelto</option>
+                        <option value="Resuelto"   {{ request('estado')=='Resuelto'   ?'selected':'' }}> Resuelta</option>
                     </select>
                 </div>
                 <div class="pqr-filter-field">
@@ -779,7 +692,6 @@
                   style="width:10px;height:10px;background:#39A900;flex-shrink:0;"></span>
             <h6 class="fw-bold mb-0" style="color:#001A29;">
                 PQRS de Administración
-                <span class="text-muted fw-normal ms-1" style="font-size:.8rem;">— Puedes ver, responder y cambiar estado</span>
             </h6>
         </div>
         <div class="card border-0 shadow-sm" style="border-radius:16px; overflow:hidden;">
@@ -798,7 +710,11 @@
                         </thead>
                         <tbody>
                             @forelse($pqrsAdmin as $pqr)
-                            @php $ei = $pqr->estado_badge; $ti = $pqr->tipo_badge; @endphp
+                            @php
+                                $ei = $pqr->estado_badge;
+                                $ti = $pqr->tipo_badge;
+                                $estadoFinalizado = in_array($pqr->estado, ['Resuelto', 'Resuelta', 'Cerrado', 'Cerrada'], true);
+                            @endphp
                             <tr class="tbl-body-row">
                                 <td>
                                     <div class="fw-bold font-monospace" style="font-size:.9rem; color:#001A29;">
@@ -856,11 +772,18 @@
                                                 onclick="abrirModalHistorial({{ $pqr->id_pqrs_control }}, '{{ $pqr->radicado }}')">
                                             <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
                                         </button>
-                                        <button type="button" class="btn pqr-manage-icon pqr-manage-icon-status" title="Cambiar estado"
-                                                aria-label="Cambiar estado de {{ $pqr->radicado }}"
-                                                data-bs-toggle="modal" data-bs-target="#estadoAdminPqr{{ $pqr->id_pqrs_control }}">
-                                            <i class="fas fa-arrows-rotate" aria-hidden="true"></i>
+                                        <button type="button" class="btn pqr-manage-icon pqr-manage-icon-responses" title="Ver respuestas"
+                                                aria-label="Ver respuestas enviadas al aprendiz para {{ $pqr->radicado }}"
+                                                onclick="abrirModalRespuestasPqrs({{ $pqr->id_pqrs_control }}, '{{ $pqr->radicado }}', 'administrador')">
+                                            <i class="fas fa-comment-dots" aria-hidden="true"></i>
                                         </button>
+                                        @unless($estadoFinalizado)
+                                            <button type="button" class="btn pqr-manage-icon pqr-manage-icon-status" title="Cambiar estado"
+                                                    aria-label="Cambiar estado de {{ $pqr->radicado }}"
+                                                    data-bs-toggle="modal" data-bs-target="#estadoAdminPqr{{ $pqr->id_pqrs_control }}">
+                                                <i class="fas fa-arrows-rotate" aria-hidden="true"></i>
+                                            </button>
+                                        @endunless
                                         <button type="button" class="btn pqr-manage-icon pqr-manage-icon-reply" title="Enviar respuesta"
                                                 aria-label="Enviar respuesta para {{ $pqr->radicado }}"
                                                 data-bs-toggle="modal" data-bs-target="#responderAdminPqr{{ $pqr->id_pqrs_control }}">
@@ -977,9 +900,13 @@
                                         <div class="mb-3">
                                             <label class="form-label fw-semibold" for="estadoAdminSelect{{ $pqr->id_pqrs_control }}">Nuevo estado</label>
                                             <select class="form-select" id="estadoAdminSelect{{ $pqr->id_pqrs_control }}" name="estado" required>
-                                                @foreach(['Pendiente', 'En trámite', 'Resuelto', 'Resuelta', 'Cerrado', 'Cerrada'] as $estado)
-                                                    <option value="{{ $estado }}" @selected(($modalErroresAdminEstado ? old('estado', $pqr->estado) : $pqr->estado) === $estado)>{{ $estado }}</option>
-                                                @endforeach
+                                                @php
+                                                    $estadoSeleccionado = $modalErroresAdminEstado ? old('estado', $pqr->estado) : $pqr->estado;
+                                                @endphp
+                                                <option value="Pendiente" @selected($estadoSeleccionado === 'Pendiente')>Pendiente</option>
+                                                <option value="En trámite" @selected(in_array($estadoSeleccionado, ['En trámite', 'En tramite'], true))>En trámite</option>
+                                                <option value="Resuelto" @selected(in_array($estadoSeleccionado, ['Resuelto', 'Resuelta'], true))>Resuelta</option>
+                                                <option value="Cerrado" @selected(in_array($estadoSeleccionado, ['Cerrado', 'Cerrada'], true))>Cerrado</option>
                                             </select>
                                         </div>
                                         <div>
@@ -1087,7 +1014,6 @@
                   style="width:10px;height:10px;background:#4F46E5;flex-shrink:0;"></span>
             <h6 class="fw-bold mb-0" style="color:#001A29;">
                 PQRS de Instructores
-                <span class="text-muted fw-normal ms-1" style="font-size:.8rem;">— Solo lectura para el administrador</span>
             </h6>
         </div>
 
@@ -1102,7 +1028,7 @@
                             <th>Asunto</th>
                             <th>Instructor asignado</th>
                             <th class="text-center">Estado</th>
-                            <th class="text-end">Ver</th>
+                            <th class="text-end">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1153,16 +1079,6 @@
                                         {{ $pqr->instructorDestino?->nickname ?? '—' }}
                                     </span>
                                 </div>
-                                @if($pqr->respuestas->isNotEmpty())
-                                <small class="text-success d-block mt-1" style="font-size:.76rem;">
-                                    <i class="fas fa-check-circle me-1"></i>
-                                    {{ $pqr->respuestas->count() }} respuesta(s) del instructor
-                                </small>
-                                @else
-                                <small class="text-muted d-block mt-1" style="font-size:.76rem;">
-                                    Sin respuesta aún
-                                </small>
-                                @endif
                             </td>
                             <td class="text-center">
                                 <span class="badge rounded-pill px-2 py-1 border"
@@ -1185,16 +1101,10 @@
                                             onclick="abrirModalHistorial({{ $pqr->id_pqrs_control }}, '{{ $pqr->radicado }}')">
                                         <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
                                     </button>
-                                    <button type="button" class="btn-tbl-action btn-tbl-action-trace"
-                                            title="Ver trazabilidad"
-                                            aria-label="Ver trazabilidad de {{ $pqr->radicado }}"
-                                            onclick="abrirTrazabilidadPqrs({{ $pqr->id_pqrs_control }}, '{{ $pqr->radicado }}')">
-                                        <i class="fas fa-route" aria-hidden="true"></i>
-                                    </button>
                                     <button type="button" class="btn-tbl-action btn-tbl-action-response"
                                             title="Ver respuesta del instructor"
                                             aria-label="Ver respuesta del instructor para {{ $pqr->radicado }}"
-                                            onclick="abrirRespuestasInstructorPqrs({{ $pqr->id_pqrs_control }}, '{{ $pqr->radicado }}')">
+                                            onclick="abrirModalRespuestasPqrs({{ $pqr->id_pqrs_control }}, '{{ $pqr->radicado }}', 'instructor')">
                                         <i class="fas fa-comment-dots" aria-hidden="true"></i>
                                     </button>
                                 </div>
@@ -1371,7 +1281,7 @@
                                 </button>
                                 <button type="button" id="detBtnHistorial"
                                         class="btn btn-sm btn-outline-secondary rounded-pill px-3 flex-grow-1"
-                                        style="color:#7C3AED; border-color:#7C3AED;">
+                                        style="color:#0891B2; border-color:#0891B2;">
                                     <i class="fas fa-clock-rotate-left me-1"></i>Historial
                                 </button>
                             </div>
@@ -1385,7 +1295,7 @@
                                 </div>
                                 <button type="button" id="detBtnHistorialRO"
                                         class="btn btn-sm btn-outline-secondary rounded-pill px-3 w-100 mt-2"
-                                        style="color:#7C3AED; border-color:#7C3AED;">
+                                        style="color:#0891B2; border-color:#0891B2;">
                                     <i class="fas fa-clock-rotate-left me-1"></i>Ver historial completo
                                 </button>
                             </div>
@@ -1398,7 +1308,7 @@
                                     <li class="nav-item">
                                         <button class="nav-link active fw-semibold" data-bs-toggle="tab"
                                                 data-bs-target="#pane-timeline-det">
-                                            <i class="fas fa-clock-rotate-left me-1 text-primary"></i>Trazabilidad
+                                            <i class="fas fa-clock-rotate-left me-1" style="color:#0891B2;"></i>Historial
                                         </button>
                                     </li>
                                     <li class="nav-item">
@@ -1501,7 +1411,7 @@
                         <select name="estado" id="nuevoEstadoSelect" class="form-select rounded-3" required>
                             <option value="Pendiente">🟡 Pendiente</option>
                             <option value="En trámite">🔵 En trámite</option>
-                            <option value="Resuelto">🟢 Resuelto</option>
+                            <option value="Resuelto">🟢 Resuelta</option>
                             <option value="Cerrado">🔒 Cerrado</option>
                         </select>
                     </div>
@@ -1553,50 +1463,24 @@
     </div>
 </div>
 
-<div class="modal fade pqr-trace-modal" id="modalTrazabilidadPqrs" tabindex="-1"
-     aria-labelledby="trazabilidadModalTitulo" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header">
-                <div class="d-flex align-items-center gap-3">
-                    <span class="pqr-trace-modal-icon"><i class="fas fa-route" aria-hidden="true"></i></span>
-                    <div>
-                        <div class="small fw-semibold mb-1" style="color:#67e8f9">
-                            <span id="trazabilidadModalRadicado">PQRS</span>
-                        </div>
-                        <h2 class="modal-title h5 fw-bold mb-0" id="trazabilidadModalTitulo">Trazabilidad</h2>
-                    </div>
-                </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-            </div>
-            <div class="modal-body">
-                <div id="trazabilidadTimelineContainer" aria-live="polite"></div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cerrar</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade pqr-response-modal" id="modalRespuestasInstructorPqrs" tabindex="-1"
-     aria-labelledby="respuestasInstructorTitulo" aria-hidden="true">
+<div class="modal fade pqr-response-modal" id="modalRespuestasPqrs" tabindex="-1"
+     aria-labelledby="respuestasPqrsTitulo" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content border-0 shadow-lg">
             <div class="modal-header">
                 <div class="d-flex align-items-center gap-3">
                     <span class="pqr-response-modal-icon"><i class="fas fa-comment-dots" aria-hidden="true"></i></span>
                     <div>
-                        <div class="small fw-semibold mb-1" style="color:#86efac">
-                            <span id="respuestasInstructorRadicado">PQRS</span>
+                        <div class="small fw-semibold mb-1 pqr-response-radicado">
+                            <span id="respuestasPqrsRadicado">PQRS</span>
                         </div>
-                        <h2 class="modal-title h5 fw-bold mb-0" id="respuestasInstructorTitulo">Respuestas</h2>
+                        <h2 class="modal-title h5 fw-bold mb-0" id="respuestasPqrsTitulo">Respuestas</h2>
                     </div>
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
-                <div id="respuestasInstructorContainer" aria-live="polite"></div>
+                <div id="respuestasPqrsContainer" aria-live="polite"></div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cerrar</button>
@@ -1668,7 +1552,7 @@
                     </div>
                     <div class="col-3">
                         <div class="p-2 border rounded-3" style="background:#DEF7EC;">
-                            <small class="text-success d-block">Resueltos</small>
+                            <small class="text-success d-block">Resueltas</small>
                             <strong class="fs-5 text-success">{{ $resueltas }}</strong>
                         </div>
                     </div>
@@ -1739,6 +1623,10 @@ function abrirDetallePqrsModal(id, soloLectura = false, pestañaInicial = null) 
             eb.textContent           = d.estado;
 
             if (!soloLectura) {
+                document.getElementById('detBtnCambiarEstado').classList.toggle(
+                    'd-none',
+                    ['Resuelto', 'Resuelta', 'Cerrado', 'Cerrada'].includes(d.estado)
+                );
                 document.getElementById('detBtnResponder').onclick = () => {
                     bootstrap.Modal.getInstance(document.getElementById('modalDetallePqrs')).hide();
                     abrirModalResponder(d.id_pqrs_control, d.radicado, d.asunto);
@@ -1916,77 +1804,16 @@ function abrirModalHistorial(id, radicado) {
         });
 }
 
-function abrirTrazabilidadPqrs(id, radicado) {
-    const contenedor = document.getElementById('trazabilidadTimelineContainer');
-    document.getElementById('trazabilidadModalRadicado').textContent = radicado;
-    contenedor.innerHTML =
-        '<div class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin me-2" aria-hidden="true"></i>Cargando trazabilidad…</div>';
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalTrazabilidadPqrs')).show();
-
-    fetch(`/control-ecp/administrador/pqr/${id}/historial-json`)
-        .then(response => {
-            if (!response.ok) throw new Error('No se pudo cargar la trazabilidad.');
-            return response.json();
-        })
-        .then(data => {
-            contenedor.replaceChildren();
-            if (!data.eventos || data.eventos.length === 0) {
-                const empty = document.createElement('div');
-                empty.className = 'pqr-trace-empty';
-                empty.textContent = 'No hay eventos de trazabilidad registrados.';
-                contenedor.appendChild(empty);
-                return;
-            }
-
-            const timeline = document.createElement('div');
-            timeline.className = 'pqr-trace-timeline';
-            data.eventos.forEach(evento => {
-                const item = document.createElement('article');
-                item.className = 'pqr-trace-event';
-
-                const heading = document.createElement('div');
-                heading.className = 'pqr-trace-event-heading';
-
-                const title = document.createElement('span');
-                title.className = 'pqr-trace-event-title';
-                title.textContent = evento.titulo || 'Evento de PQRS';
-
-                const date = document.createElement('time');
-                date.className = 'pqr-trace-event-date';
-                date.textContent = evento.fecha || '—';
-                heading.append(title, date);
-
-                const detail = document.createElement('div');
-                detail.className = 'pqr-trace-event-detail';
-                detail.textContent = evento.descripcion || 'Sin detalle adicional.';
-
-                const author = document.createElement('div');
-                author.className = 'small text-muted mt-1';
-                const authorIcon = document.createElement('i');
-                authorIcon.className = 'fas fa-user me-1';
-                authorIcon.setAttribute('aria-hidden', 'true');
-                author.append(authorIcon, document.createTextNode(`Por: ${evento.autor || 'Sistema'}`));
-
-                item.append(heading, detail, author);
-                timeline.appendChild(item);
-            });
-            contenedor.appendChild(timeline);
-        })
-        .catch(() => {
-            contenedor.replaceChildren();
-            const error = document.createElement('div');
-            error.className = 'alert alert-danger rounded-3 mb-0';
-            error.textContent = 'No se pudo cargar la trazabilidad. Intenta nuevamente.';
-            contenedor.appendChild(error);
-        });
-}
-
-function abrirRespuestasInstructorPqrs(id, radicado) {
-    const contenedor = document.getElementById('respuestasInstructorContainer');
-    document.getElementById('respuestasInstructorRadicado').textContent = radicado;
+function abrirModalRespuestasPqrs(id, radicado, responsable) {
+    const contenedor = document.getElementById('respuestasPqrsContainer');
+    document.getElementById('respuestasPqrsRadicado').textContent = radicado;
+    document.getElementById('respuestasPqrsTitulo').textContent = responsable === 'administrador'
+        ? 'Respuestas de administración'
+        : 'Respuestas del instructor';
     contenedor.innerHTML =
         '<div class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin me-2" aria-hidden="true"></i>Cargando respuestas…</div>';
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRespuestasInstructorPqrs')).show();
+    const modal = document.getElementById('modalRespuestasPqrs');
+    bootstrap.Modal.getOrCreateInstance(modal).show();
 
     fetch(`/control-ecp/administrador/pqr/${id}/detalle-json`)
         .then(response => {
@@ -2005,7 +1832,9 @@ function abrirRespuestasInstructorPqrs(id, radicado) {
                 message.textContent = 'Esta solicitud aún no tiene respuestas.';
                 const note = document.createElement('div');
                 note.className = 'small mt-2';
-                note.textContent = 'El instructor aún no ha respondido esta solicitud.';
+                note.textContent = responsable === 'administrador'
+                    ? 'La administración aún no ha respondido esta solicitud.'
+                    : 'El instructor aún no ha respondido esta solicitud.';
                 empty.append(icon, message, note);
                 contenedor.appendChild(empty);
                 return;
@@ -2021,7 +1850,7 @@ function abrirRespuestasInstructorPqrs(id, radicado) {
                 heading.className = 'd-flex justify-content-between flex-wrap gap-2 mb-2';
                 const author = document.createElement('strong');
                 author.className = 'text-dark';
-                author.textContent = respuesta.autor || 'Instructor';
+                author.textContent = respuesta.autor || (responsable === 'administrador' ? 'Administrador' : 'Instructor');
                 const date = document.createElement('time');
                 date.className = 'small text-muted';
                 date.textContent = respuesta.fecha || '—';

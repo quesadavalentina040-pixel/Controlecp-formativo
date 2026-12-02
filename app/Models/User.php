@@ -139,6 +139,24 @@ class User extends Authenticatable
         return $this->email ?? 'Usuario';
     }
 
+    public function getRegisteredNameAttribute(): string
+    {
+        if ($this->person) {
+            $names = array_filter([
+                $this->person->first_name,
+                $this->person->first_last_name,
+                $this->person->second_last_name,
+            ]);
+            if (!empty($names)) {
+                return implode(' ', $names);
+            }
+        }
+
+        $name = trim((string) $this->name);
+
+        return $name !== '' ? $name : 'Nombre no disponible';
+    }
+
     /**
      * Obtiene el nombre del rol principal del usuario
      */

@@ -45,8 +45,13 @@ class PoeController extends Controller // Controlador de consulta y gestión del
             return /* Devuelve el resultado de este m�todo. */ $res;
         }
 
-        $buscar = $request->input('buscar'); // input() lee el término opcional de búsqueda enviado por el formulario.
-        $poes = $this->poeService->listarPoes($buscar); // El servicio consulta los POE que coinciden con la búsqueda y sus datos.
+        $filtros = $request->validate([
+            'buscar' => ['nullable', 'string', 'max:255'],
+            'programacion' => ['nullable', 'in:Pendiente,Atrasada,sin_programacion'],
+        ]);
+        $buscar = $filtros['buscar'] ?? null;
+        $filtroProgramacion = $filtros['programacion'] ?? null;
+        $poes = $this->poeService->listarPoes($buscar, $filtroProgramacion);
         $lideres = $this->poeService->obtenerLideres(); // Obtiene el catálogo de líderes disponibles para la interfaz.
 
         $totalPoes = Poe::count(); // Contadores para badges e indicadores | count() ejecuta un conteo SQL de todos los POE.
@@ -65,6 +70,7 @@ class PoeController extends Controller // Controlador de consulta y gestión del
             'poes',
             'lideres',
             'buscar',
+            'filtroProgramacion',
             'totalPoes',
             'programacionesVigentes',
             'programacionesAtrasadas',

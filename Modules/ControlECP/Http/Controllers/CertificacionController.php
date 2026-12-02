@@ -38,8 +38,9 @@ class CertificacionController extends Controller
             ->get(['id_momentos', 'nombre', 'orden']);
         $responsables = User::query()
             ->whereIn('id', DB::table('certificaciones')->select('id_users_responsable')->distinct())
+            ->with('person')
             ->orderBy('nickname')
-            ->get(['id', 'nickname']);
+            ->get();
 
         $cursos = Course::with('program')
             ->whereIn('id', $courseIdsForListing)
@@ -68,11 +69,20 @@ class CertificacionController extends Controller
             ->groupBy(fn ($actividad) => $actividad->id_ficha . '-' . $actividad->id_momentos);
 
         $certificaciones = DB::table('certificaciones as c')
-            ->join('users as u', 'u.id', '=', 'c.id_users_responsable')
             ->whereIn('c.id_courses', $courseIds)
             ->whereIn('c.id_momentos', $momentIds)
-            ->select('c.*', 'u.nickname')
+            ->where('c.estado', 'Certificada')
+            ->select('c.*')
+            ->get();
+        $usuariosResponsables = User::with('person')
+            ->whereIn('id', $certificaciones->pluck('id_users_responsable')->unique())
             ->get()
+            ->keyBy('id');
+        $certificaciones->each(function ($certificacion) use ($usuariosResponsables) {
+            $certificacion->responsable_nombre = $usuariosResponsables
+                ->get($certificacion->id_users_responsable)?->registered_name;
+        });
+        $certificaciones = $certificaciones
             ->groupBy(fn ($certificacion) => $certificacion->id_courses . '-' . $certificacion->id_momentos);
 
         $filas = collect();
@@ -106,7 +116,7 @@ class CertificacionController extends Controller
                     : ($certificacionAdmin
                         ? 'Certificada'
                         : ($certificacionInstructor ? 'Certificada por instructor' : 'Pendiente de certificar'));
-                $responsableNombre = $certificacion?->nickname;
+                $responsableNombre = $certificacion?->responsable_nombre;
 
                 $filas->push([
                     'course_id' => $curso->id,
@@ -172,7 +182,7 @@ class CertificacionController extends Controller
 
                 $responsables = $certificados
                     ->flatMap(fn ($fila) => $fila['certificaciones']->map(
-                        fn ($certificacion) => $certificacion->nickname . ' (' . ($certificacion->responsable_tipo === 'instructor' ? 'Instructor' : 'Administrador') . ')'
+                        fn ($certificacion) => ($certificacion->responsable_nombre ?: 'Nombre no disponible') . ' (' . ($certificacion->responsable_tipo === 'instructor' ? 'Instructor' : 'Administrador') . ')'
                     ))
                     ->filter()
                     ->unique()
@@ -203,7 +213,7 @@ class CertificacionController extends Controller
         $stats = [
             'fichas' => $filas->count(),
             'para_certificar' => $filas->where('estado', 'Pendiente de certificar')->count(),
-            'certificadas' => $filas->where('estado', 'Certificada')->count(),
+            'certificadas' => $filas->sum(fn ($fila) => $fila['momentos']->where('estado_admin', 'Certificada')->count()),
             'pendientes' => $filas->where('estado', 'En progreso')->count(),
             'uno' => $filas->where('certificaciones_ficha', 1)->count(),
             'dos' => $filas->where('certificaciones_ficha', 2)->count(),
@@ -262,7 +272,7 @@ class CertificacionController extends Controller
             ]);
         }
 
-        $certificacion = DB::transaction(function () use ($curso, $momento) {
+        $certificacion = DB::transaction(function () use ($curso, $momento, $actividades) {
             Course::whereKey($curso->id)->lockForUpdate()->firstOrFail();
             app(CertificacionFichaService::class)
                 ->validarMomentoNoCertificado((int) $curso->id, (int) $momento->id_momentos);

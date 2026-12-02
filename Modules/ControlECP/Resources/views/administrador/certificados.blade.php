@@ -111,6 +111,100 @@
         height: 100%;
         background: var(--sena-green);
     }
+    .certificados-info-modal .modal-content {
+        overflow: hidden;
+        border: 0;
+        border-radius: 20px;
+        box-shadow: 0 22px 55px rgba(0, 26, 41, .2);
+    }
+    .certificados-info-modal .modal-header {
+        padding: 1.1rem 1.35rem;
+        border-bottom: 3px solid #39a900;
+        background: linear-gradient(120deg, #001a29, #00324d);
+        color: #fff;
+    }
+    .certificados-info-modal .modal-title { color: #fff; font-size: 1.05rem; font-weight: 800; }
+    .certificados-info-modal .modal-header .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+    .certificados-info-modal .modal-body { padding: 1.35rem; background: #f5f9fb; }
+    .certificados-info-modal .modal-footer { padding: .9rem 1.35rem 1.1rem; border-top: 1px solid #e8eef2; background: #fff; }
+    .certificados-info-modal .activities-group {
+        height: 100%;
+        padding: 1rem;
+        border: 1px solid #e2eaf0;
+        border-radius: 14px;
+        background: #fff;
+    }
+    .certificados-info-modal .activities-group--done { border-top: 3px solid #39a900; }
+    .certificados-info-modal .activities-group--pending { border-top: 3px solid #94a3b8; }
+    .certificados-info-modal .activities-group-title {
+        display: flex;
+        align-items: center;
+        gap: .55rem;
+        margin: 0 0 .85rem;
+        color: #123047;
+        font-size: .92rem;
+        font-weight: 800;
+    }
+    .certificados-info-modal .activities-count {
+        display: inline-flex;
+        min-width: 25px;
+        height: 25px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: #e8f7df;
+        color: #278344;
+        font-size: .75rem;
+    }
+    .certificados-info-modal .activities-group--pending .activities-count { background: #eef2f6; color: #596879; }
+    .certificados-info-modal .activities-list { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+    .certificados-info-modal .activities-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: .55rem;
+        padding: .65rem .7rem;
+        border: 1px solid #edf1f4;
+        border-radius: 10px;
+        background: #fbfdfe;
+        color: #334155;
+        font-size: .86rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+    .certificados-info-modal .activities-group--done .activities-list li > i { margin-top: .15rem; color: #39a900; }
+    .certificados-info-modal .activities-group--pending .activities-list li > i { margin-top: .15rem; color: #94a3b8; }
+    .certificados-info-modal .empty-activities {
+        margin: 0;
+        padding: .8rem;
+        border-radius: 10px;
+        background: #f8fafc;
+        color: #64748b;
+        font-size: .84rem;
+    }
+    .certificados-info-modal .btn-close-modal {
+        min-width: 100px;
+        border: 1px solid #39a900;
+        border-radius: 9px;
+        background: #39a900;
+        color: #fff;
+        font-weight: 700;
+    }
+    .certificados-info-modal .btn-close-modal:hover { border-color: #2e8b00; background: #2e8b00; color: #fff; }
+    .certificacion-programa-info {
+        display: grid;
+        gap: .2rem;
+        padding: .8rem 1rem;
+        border: 1px solid #e2eaf0;
+        border-radius: 12px;
+        background: #fff;
+    }
+    .certificacion-programa-info span { color: #64748b; font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    .certificacion-programa-info strong { color: #123047; font-size: .9rem; }
+    @media (max-width: 575.98px) {
+        .certificados-info-modal .modal-header,
+        .certificados-info-modal .modal-body { padding: 1rem; }
+        .certificados-info-modal .modal-footer { padding: .8rem 1rem 1rem; }
+    }
     .certificacion-estado {
         display: inline-flex;
         align-items: center;
@@ -135,6 +229,18 @@
         background: #dbeafe;
         border-color: #bfdbfe;
         color: #1d4ed8;
+    }
+    .certificacion-personas {
+        display: inline-flex;
+        align-items: center;
+        padding: .35rem .75rem;
+        border: 1px solid #f9a8d4;
+        border-radius: 999px;
+        background: #fce7f3;
+        color: #be185d;
+        font-size: .8rem;
+        font-weight: 700;
+        white-space: nowrap;
     }
     .certificacion-row-actions {
         display: flex;
@@ -251,11 +357,11 @@
         <div class="col-12 col-md-4">
             <div class="certificacion-kpi p-3 h-100" style="border-color:rgba(22,163,74,.35);">
                 <div class="d-flex align-items-center justify-content-between">
-                    <span class="certificacion-kpi-label">Fichas certificadas</span>
+                    <span class="certificacion-kpi-label">Momentos certificados</span>
                     <div class="rounded-circle d-flex align-items-center justify-content-center" style="width:38px;height:38px;background:#dcfce7;color:#16a34a;"><i class="fas fa-certificate"></i></div>
                 </div>
                 <div class="certificacion-kpi-value" style="color:#16a34a;">{{ number_format($stats['certificadas']) }}</div>
-                <div class="certificacion-kpi-subtitle">Con momentos certificados</div>
+                <div class="certificacion-kpi-subtitle">Con certificado registrado</div>
             </div>
         </div>
         <div class="col-12 col-md-4">
@@ -274,7 +380,7 @@
             <form method="GET" action="{{ route('controlecp.administrador.certificados') }}" class="certificacion-filtros">
                 <div class="certificacion-filtro-campo"><label for="filtroFicha">Ficha</label><input id="filtroFicha" name="ficha" value="{{ request('ficha') }}" list="fichasCertificacion" placeholder="Número de ficha"><datalist id="fichasCertificacion">@foreach($fichas as $ficha)<option value="{{ $ficha->code }}">@endforeach</datalist></div>
                 <div class="certificacion-filtro-campo"><label for="filtroMomento">Momento</label><select id="filtroMomento" name="id_momentos"><option value="">Todos</option>@foreach($momentos as $momento)<option value="{{ $momento->id_momentos }}" @selected(request('id_momentos') == $momento->id_momentos)>{{ $momento->nombre }}</option>@endforeach</select></div>
-                <div class="certificacion-filtro-campo"><label for="filtroResponsable">Responsable</label><select id="filtroResponsable" name="id_users_responsable"><option value="">Todos</option>@foreach($responsables as $responsable)<option value="{{ $responsable->id }}" @selected(request('id_users_responsable') == $responsable->id)>{{ $responsable->nickname ?: $responsable->name }}</option>@endforeach</select></div>
+                <div class="certificacion-filtro-campo"><label for="filtroResponsable">Responsable</label><select id="filtroResponsable" name="id_users_responsable"><option value="">Todos</option>@foreach($responsables as $responsable)<option value="{{ $responsable->id }}" @selected(request('id_users_responsable') == $responsable->id)>{{ $responsable->registered_name }}</option>@endforeach</select></div>
                 <div class="certificacion-filtro-campo"><label for="filtroEstado">Estado</label><select id="filtroEstado" name="estado"><option value="">Todos</option>@foreach(['Pendiente de certificar','Certificada','En progreso'] as $estado)<option value="{{ $estado }}" @selected(request('estado') === $estado)>{{ $estado }}</option>@endforeach</select></div>
                 <div class="certificacion-filtro-campo"><label for="fechaDesde">Desde</label><input id="fechaDesde" type="date" name="fecha_desde" value="{{ request('fecha_desde') }}"></div>
                 <div class="certificacion-filtro-campo"><label for="fechaHasta">Hasta</label><input id="fechaHasta" type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}"></div>
@@ -330,9 +436,10 @@
                             @forelse($registros as $fila)
                                 @php
                                     $momentoFila = $fila['momentos']->firstWhere('id_momentos', $momentoTabla->id_momentos);
-                                    $responsablesMomento = $momentoFila['certificaciones']->map(
-                                        fn ($certificacion) => $certificacion->nickname . ' (' . ($certificacion->responsable_tipo === 'instructor' ? 'Instructor' : 'Administrador') . ')'
-                                    )->unique()->implode(', ');
+                                    $cantidadCertificadores = $momentoFila['certificaciones']
+                                        ->pluck('id_users_responsable')
+                                        ->unique()
+                                        ->count();
                                     $estadoClase = in_array($momentoFila['estado'], ['Certificada', 'Certificada por instructor'], true)
                                         ? 'certificada'
                                         : ($momentoFila['estado'] === 'Pendiente de certificar' ? 'pendiente' : 'progreso');
@@ -344,7 +451,13 @@
                                         <div class="d-flex justify-content-between small"><span>{{ $momentoFila['completadas'] }}/{{ $momentoFila['total'] }} actividades</span><span>{{ $momentoFila['porcentaje'] }}%</span></div>
                                         <div class="certificacion-progreso mt-1"><span style="width:{{ $momentoFila['porcentaje'] }}%"></span></div>
                                     </td>
-                                    <td>{{ $responsablesMomento ?: '—' }}</td>
+                                    <td>
+                                        @if($cantidadCertificadores > 0)
+                                            <span class="certificacion-personas">{{ $cantidadCertificadores }} {{ $cantidadCertificadores === 1 ? 'persona' : 'personas' }}</span>
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
                                     <td>
                                         <span class="certificacion-estado certificacion-estado--{{ $estadoClase }}">{{ $momentoFila['estado'] }}</span>
                                     </td>
@@ -376,20 +489,84 @@
 
     @foreach($registros as $fila)
         @foreach($fila['momentos'] as $momentoFila)
-            <div class="modal fade no-imprimir" id="detalleFicha{{ $fila['course_id'] }}-{{ $momentoFila['id_momentos'] }}" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
-                    <div class="modal-header"><h5 class="modal-title">Progreso · Ficha {{ $fila['ficha'] }} · Momento {{ $momentoFila['momento'] }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                    <div class="modal-body">
-                        <p><strong>Programa:</strong> {{ $fila['programa'] }}</p>
-                        <h6 class="fw-bold">{{ $momentoFila['estado'] }}</h6>
-                        <p class="small text-muted">{{ $momentoFila['completadas'] }}/{{ $momentoFila['total'] }} actividades ({{ $momentoFila['porcentaje'] }}%)</p>
-                        <div class="certificacion-progreso mb-3"><span style="width:{{ $momentoFila['porcentaje'] }}%"></span></div>
-                        <h6 class="text-success">Actividades finalizadas</h6>
-                        <ul>@forelse($momentoFila['finalizadas'] as $actividad)<li>{{ $actividad->numero }} - {{ $actividad->nombre }}</li>@empty<li>No hay actividades finalizadas.</li>@endforelse</ul>
-                        <h6 class="text-warning">Actividades pendientes</h6>
-                        <ul>@forelse($momentoFila['pendientes'] as $actividad)<li>{{ $actividad->numero }} - {{ $actividad->nombre }}</li>@empty<li>No hay actividades pendientes.</li>@endforelse</ul>
+            <div class="modal fade no-imprimir certificados-info-modal" id="detalleFicha{{ $fila['course_id'] }}-{{ $momentoFila['id_momentos'] }}" tabindex="-1" aria-labelledby="detalleFicha{{ $fila['course_id'] }}-{{ $momentoFila['id_momentos'] }}-label" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <div>
+                                <span class="small text-white-50 fw-semibold">PROGRESO DE CERTIFICACIÓN</span>
+                                <h2 class="modal-title fs-5 fw-bold mt-1 mb-0" id="detalleFicha{{ $fila['course_id'] }}-{{ $momentoFila['id_momentos'] }}-label">
+                                    Ficha {{ $fila['ficha'] }} · Momento {{ $momentoFila['momento'] }}
+                                </h2>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="certificacion-programa-info mb-3">
+                                <span>Programa</span>
+                                <strong>{{ $fila['programa'] }}</strong>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center gap-2 small">
+                                    <span>Progreso de este momento</span>
+                                    <span>{{ $momentoFila['completadas'] }}/{{ $momentoFila['total'] }} actividades ({{ $momentoFila['porcentaje'] }}%)</span>
+                                </div>
+                                <div class="progress mt-1" style="height:7px">
+                                    <div class="progress-bar bg-success" style="width:{{ $momentoFila['porcentaje'] }}%"></div>
+                                </div>
+                                <div class="mt-2">
+                                    <span class="certificacion-estado {{ $momentoFila['estado'] === 'Certificada' ? 'certificacion-estado--certificada' : ($momentoFila['estado'] === 'Pendiente de certificar' ? 'certificacion-estado--pendiente' : 'certificacion-estado--progreso') }}">
+                                        {{ $momentoFila['estado'] }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <h3 class="activities-group-title">Quiénes certificaron</h3>
+                                @forelse($momentoFila['certificaciones'] as $certificacion)
+                                    <div class="d-flex align-items-center justify-content-between gap-2 rounded-3 border p-2 mb-2 bg-white">
+                                        <span>{{ $certificacion->responsable_nombre ?: 'Nombre no disponible' }}</span>
+                                        <span class="badge rounded-pill bg-light text-dark border">{{ $certificacion->responsable_tipo === 'instructor' ? 'Instructor' : 'Administrador' }}</span>
+                                    </div>
+                                @empty
+                                    <p class="small text-muted mb-0">Este momento aún no tiene personas certificadoras.</p>
+                                @endforelse
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="activities-group activities-group--done">
+                                        <h3 class="activities-group-title"><i class="fas fa-circle-check text-success" aria-hidden="true"></i>Actividades completadas <span class="activities-count">{{ $momentoFila['finalizadas']->count() }}</span></h3>
+                                        @if($momentoFila['finalizadas']->isEmpty())
+                                            <p class="empty-activities">Aún no hay actividades completadas.</p>
+                                        @else
+                                            <ul class="activities-list">
+                                                @foreach($momentoFila['finalizadas'] as $actividad)
+                                                    <li><i class="fas fa-check" aria-hidden="true"></i><span>{{ $actividad->numero }}. {{ $actividad->nombre }}</span></li>
+                                                @endforeach
+                                            </ul>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="activities-group activities-group--pending">
+                                        <h3 class="activities-group-title"><i class="fas fa-list-check text-secondary" aria-hidden="true"></i>Actividades pendientes <span class="activities-count">{{ $momentoFila['pendientes']->count() }}</span></h3>
+                                        @if($momentoFila['pendientes']->isEmpty())
+                                            <p class="empty-activities">No hay actividades pendientes.</p>
+                                        @else
+                                            <ul class="activities-list">
+                                                @foreach($momentoFila['pendientes'] as $actividad)
+                                                    <li><i class="far fa-circle" aria-hidden="true"></i><span>{{ $actividad->numero }}. {{ $actividad->nombre }}</span></li>
+                                                @endforeach
+                                            </ul>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-close-modal px-3" data-bs-dismiss="modal">Cerrar</button>
+                        </div>
                     </div>
-                </div></div>
+                </div>
             </div>
         @endforeach
             <div class="modal fade no-imprimir" id="historialFicha{{ $fila['course_id'] }}" tabindex="-1" aria-hidden="true">
@@ -399,7 +576,7 @@
                         @php $momentosCertificados = $fila['momentos']->filter(fn ($momentoFila) => $momentoFila['certificaciones']->isNotEmpty()); @endphp
                         @forelse($momentosCertificados as $momentoFila)
                             @foreach($momentoFila['certificaciones'] as $certificacion)
-                                <p><strong>{{ $momentoFila['momento'] }} · {{ $certificacion->responsable_tipo === 'instructor' ? 'Instructor' : 'Administrador' }}:</strong> {{ $certificacion->nickname }} certificó el {{ \Carbon\Carbon::parse($certificacion->fecha_certificacion)->format('d/m/Y H:i') }}.</p>
+                                <p><strong>{{ $momentoFila['momento'] }} · {{ $certificacion->responsable_tipo === 'instructor' ? 'Instructor' : 'Administrador' }}:</strong> {{ $certificacion->responsable_nombre ?: 'Nombre no disponible' }} certificó el {{ \Carbon\Carbon::parse($certificacion->fecha_certificacion)->format('d/m/Y H:i') }}.</p>
                             @endforeach
                         @empty
                             <p class="text-muted mb-0">Esta ficha aún no tiene momentos certificados.</p>

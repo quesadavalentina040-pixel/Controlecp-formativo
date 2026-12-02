@@ -3,6 +3,7 @@
 namespace Modules\ControlECP\Services;
 
 use Barryvdh\DomPDF\Facade\Pdf;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\SICA\Entities\Course;
@@ -65,17 +66,17 @@ class CertificacionFichaService
             ->orderBy('id_momentos')
             ->get(['id_momentos', 'nombre', 'orden']);
         $certificaciones = DB::table('certificaciones as c')
-            ->join('users as u', 'u.id', '=', 'c.id_users_responsable')
             ->where('c.id_courses', $curso->id)
             ->whereIn('c.id_momentos', $momentos->pluck('id_momentos'))
             ->orderBy('c.fecha_certificacion')
             ->get([
+                'c.id_users_responsable',
                 'c.id_momentos',
                 'c.responsable_tipo',
                 'c.fecha_certificacion',
                 'c.actividades_ids',
-                'u.nickname',
             ])
+            ->pipe(fn ($certificaciones) => $this->agregarNombresResponsables($certificaciones))
             ->groupBy('id_momentos');
 
         $momentoInvalido = $momentos->contains(function ($momento) use ($curso, $certificaciones) {
@@ -143,50 +144,15 @@ class CertificacionFichaService
         abort_unless($momento, 404);
 
         $certificaciones = DB::table('certificaciones as c')
-            ->leftJoin('users as u', 'u.id', '=', 'c.id_users_responsable')
             ->where('c.id_courses', $curso->id)
             ->where('c.id_momentos', $momentoId)
             ->where('c.estado', 'Certificada')
             ->orderBy('c.fecha_certificacion')
-            ->get(['c.responsable_tipo', 'c.fecha_certificacion', 'u.nickname']);
+            ->get(['c.id_users_responsable', 'c.responsable_tipo', 'c.fecha_certificacion']);
+        $certificaciones = $this->agregarNombresResponsables($certificaciones);
         if ($certificaciones->isEmpty()) {
             throw ValidationException::withMessages([
                 'certificacion' => 'El comprobante estará disponible cuando el momento esté certificado.',
-            ]);
-        }
-
-        $actividadesIds = DB::table('actividades')
-            ->where('id_momentos', $momentoId)
-            ->where('estado', '!=', 'Inactivo')
-            ->orderBy('id_actividades')
-            ->pluck('id_actividades')
-            ->map(fn ($id) => (int) $id)
-            ->sort()
-            ->values()
-            ->all();
-        $snapshotsCoinciden = $certificaciones->contains(function ($certificacion) use ($actividadesIds) {
-            $snapshot = is_null($certificacion->actividades_ids ?? null)
-                ? null
-                : collect(json_decode((string) $certificacion->actividades_ids, true) ?: [])
-                    ->map(fn ($id) => (int) $id)
-                    ->sort()
-                    ->values()
-                    ->all();
-            return $snapshot !== null && $snapshot === $actividadesIds;
-        });
-        $finalizadasIds = DB::table('cronograma')
-            ->where('id_ficha', $curso->id)
-            ->where('estado', 'Finalizada')
-            ->whereIn('id_actividades', $actividadesIds)
-            ->distinct()
-            ->pluck('id_actividades')
-            ->map(fn ($id) => (int) $id)
-            ->sort()
-            ->values()
-            ->all();
-        if (!$snapshotsCoinciden || $actividadesIds !== $finalizadasIds) {
-            throw ValidationException::withMessages([
-                'certificacion' => 'El comprobante no estará disponible hasta que el momento vuelva a quedar completo y sea certificado.',
             ]);
         }
 
@@ -204,5 +170,18 @@ class CertificacionFichaService
         ))
             ->setPaper('a4', 'portrait')
             ->download('constancia-ficha-' . $curso->code . '-momento-' . $momento->orden . '.pdf');
+    }
+
+    private function agregarNombresResponsables($certificaciones)
+    {
+        $usuarios = User::with('person')
+            ->whereIn('id', $certificaciones->pluck('id_users_responsable')->unique())
+            ->get()
+            ->keyBy('id');
+
+        return $certificaciones->each(function ($certificacion) use ($usuarios) {
+            $certificacion->nombre_responsable = $usuarios
+                ->get($certificacion->id_users_responsable)?->registered_name;
+        });
     }
 }

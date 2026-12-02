@@ -73,8 +73,11 @@
     .pqr-manage-icon-reply { color:#16a34a; background:#f0fdf4; border-color:#bbf7d0; }
     .pqr-manage-icon-reply:hover,
     .pqr-manage-icon-reply:focus-visible { border-color:#16a34a; background:#16a34a; color:#fff; }
-    .pqr-manage-icon:not(.pqr-manage-icon-history):not(.pqr-manage-icon-status):not(.pqr-manage-icon-reply):hover,
-    .pqr-manage-icon:not(.pqr-manage-icon-history):not(.pqr-manage-icon-status):not(.pqr-manage-icon-reply):focus-visible {
+    .pqr-manage-icon-view-response { color:#db2777; background:#fdf2f8; border-color:#fbcfe8; }
+    .pqr-manage-icon-view-response:hover,
+    .pqr-manage-icon-view-response:focus-visible { border-color:#db2777; background:#db2777; color:#fff; }
+    .pqr-manage-icon:not(.pqr-manage-icon-history):not(.pqr-manage-icon-status):not(.pqr-manage-icon-reply):not(.pqr-manage-icon-view-response):hover,
+    .pqr-manage-icon:not(.pqr-manage-icon-history):not(.pqr-manage-icon-status):not(.pqr-manage-icon-reply):not(.pqr-manage-icon-view-response):focus-visible {
         border-color:#2563eb;
         background:#2563eb;
         color:#fff;
@@ -248,6 +251,48 @@
         padding:1rem 1.5rem;
         border-top:1px solid #edf1f5;
         background:#fbfcfd;
+    }
+    .pqr-response-view-modal .modal-content { overflow:hidden; border-radius:22px; }
+    .pqr-response-view-modal .modal-header {
+        padding:1.35rem 1.5rem;
+        color:#fff;
+        background:linear-gradient(135deg,#831843 0%,#db2777 100%);
+        border:0;
+    }
+    .pqr-response-view-modal-icon {
+        display:flex;
+        width:46px;
+        height:46px;
+        flex:0 0 46px;
+        align-items:center;
+        justify-content:center;
+        border:1px solid rgba(251,207,232,.55);
+        border-radius:15px;
+        background:rgba(219,39,119,.2);
+        color:#fbcfe8;
+        font-size:1.15rem;
+    }
+    .pqr-response-view-modal .modal-body { padding:1.5rem; }
+    .pqr-response-view-item {
+        padding:1rem;
+        border:1px solid #fbcfe8;
+        border-left:4px solid #db2777;
+        border-radius:14px;
+        background:#fff7fb;
+    }
+    .pqr-response-view-text { color:#334155; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .pqr-response-view-empty {
+        padding:2rem 1rem;
+        border:1px dashed #f9a8d4;
+        border-radius:14px;
+        background:#fdf2f8;
+        color:#831843;
+        text-align:center;
+    }
+    .pqr-response-view-modal .modal-footer {
+        padding:1rem 1.5rem;
+        border-top:1px solid #fce7f3;
+        background:#fff7fb;
     }
     .pqr-detail-modal .modal-content { overflow:hidden; border-radius:22px; }
     .pqr-detail-modal .modal-header {
@@ -616,7 +661,10 @@
                                 </span>
                             </td>
                             <td class="text-end">
-                                @php $cerrada = in_array($pqr->estado, ['Resuelto', 'Resuelta', 'Cerrado', 'Cerrada'], true); @endphp
+                                @php
+                                    $cerrada = in_array($pqr->estado, ['Resuelto', 'Resuelta', 'Cerrado', 'Cerrada'], true);
+                                    $respuestaBloqueada = in_array($pqr->estado, ['Cerrado', 'Cerrada'], true);
+                                @endphp
                                 <div class="d-inline-flex gap-2">
                                     <button class="btn pqr-manage-icon" title="Ver detalle"
                                             aria-label="Ver detalle de {{ $pqr->radicado }}"
@@ -629,16 +677,22 @@
                                             type="button" data-bs-toggle="modal" data-bs-target="#historialPqr{{ $pqr->id }}">
                                         <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
                                     </button>
-                                    <button class="btn pqr-manage-icon pqr-manage-icon-status" title="{{ $cerrada ? 'PQRS cerrada' : 'Cambiar estado' }}"
-                                            aria-label="Cambiar estado de {{ $pqr->radicado }}"
-                                            type="button" data-bs-toggle="modal" data-bs-target="#cambiarEstadoPqr{{ $pqr->id }}"
-                                            @disabled($cerrada)>
-                                        <i class="fas fa-arrows-rotate" aria-hidden="true"></i>
+                                    <button class="btn pqr-manage-icon pqr-manage-icon-view-response" title="Ver respuestas"
+                                            aria-label="Ver respuestas enviadas para {{ $pqr->radicado }}"
+                                            type="button" data-bs-toggle="modal" data-bs-target="#verRespuestasPqr{{ $pqr->id }}">
+                                        <i class="fas fa-comment-dots" aria-hidden="true"></i>
                                     </button>
-                                    <button class="btn pqr-manage-icon pqr-manage-icon-reply" title="{{ $cerrada ? 'PQRS cerrada' : 'Enviar respuesta' }}"
+                                    @unless($cerrada)
+                                        <button class="btn pqr-manage-icon pqr-manage-icon-status" title="Cambiar estado"
+                                                aria-label="Cambiar estado de {{ $pqr->radicado }}"
+                                                type="button" data-bs-toggle="modal" data-bs-target="#cambiarEstadoPqr{{ $pqr->id }}">
+                                            <i class="fas fa-arrows-rotate" aria-hidden="true"></i>
+                                        </button>
+                                    @endunless
+                                    <button class="btn pqr-manage-icon pqr-manage-icon-reply" title="{{ $respuestaBloqueada ? 'PQRS cerrada' : 'Enviar respuesta' }}"
                                             aria-label="Enviar respuesta para {{ $pqr->radicado }}"
                                             type="button" data-bs-toggle="modal" data-bs-target="#responderPqr{{ $pqr->id }}"
-                                            @disabled($cerrada)>
+                                            @disabled($respuestaBloqueada)>
                                         <i class="fas fa-paper-plane" aria-hidden="true"></i>
                                     </button>
                                 </div>
@@ -736,7 +790,7 @@
                                                     {{ $evento->estado_anterior ? $evento->estado_anterior . ' → ' : '' }}{{ $evento->estado_nuevo }}
                                                 </span>
                                                 <time class="pqr-history-event-date">
-                                                    {{ $evento->fecha?->copy()->timezone('America/Bogota')->format('d/m/Y H:i') ?? '—' }}
+                                                    {{ $evento->fecha?->copy()->timezone('America/Bogota')->format('d/m/Y g:i A') ?? '—' }}
                                                 </time>
                                             </div>
                                             @if($evento->observacion)
@@ -749,6 +803,46 @@
                                 <div class="pqr-history-empty">
                                     <i class="fas fa-clock-rotate-left mb-2 d-block" aria-hidden="true"></i>
                                     Aún no hay cambios registrados.
+                                </div>
+                            @endif
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cerrar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal fade pqr-response-view-modal" id="verRespuestasPqr{{ $pqr->id }}" tabindex="-1"
+                 aria-labelledby="verRespuestasPqrTitulo{{ $pqr->id }}" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+                    <div class="modal-content border-0 shadow-lg">
+                        <div class="modal-header">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="pqr-response-view-modal-icon"><i class="fas fa-comment-dots" aria-hidden="true"></i></span>
+                                <div>
+                                    <div class="small fw-semibold mb-1" style="color:#fbcfe8">{{ $pqr->radicado }}</div>
+                                    <h2 class="modal-title h5 fw-bold mb-0" id="verRespuestasPqrTitulo{{ $pqr->id }}">Respuestas enviadas</h2>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                        </div>
+                        <div class="modal-body">
+                            @if($pqr->respuestas->isNotEmpty())
+                                <div class="d-grid gap-3">
+                                    @foreach($pqr->respuestas->sortBy('fecha') as $respuesta)
+                                        <article class="pqr-response-view-item">
+                                            <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+                                                <strong class="text-dark">{{ $respuesta->usuario?->full_name ?? 'Instructor' }}</strong>
+                                                <time class="small text-muted">{{ $respuesta->fecha?->copy()->timezone('America/Bogota')->format('d/m/Y g:i A') ?? '—' }}</time>
+                                            </div>
+                                            <div class="pqr-response-view-text">{{ $respuesta->respuesta }}</div>
+                                        </article>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="pqr-response-view-empty">
+                                    <i class="fas fa-comment-slash fa-2x mb-2 d-block" aria-hidden="true"></i>
+                                    Esta solicitud aún no tiene respuestas.
                                 </div>
                             @endif
                         </div>

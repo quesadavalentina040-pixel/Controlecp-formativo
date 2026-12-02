@@ -32,6 +32,7 @@ class AprendizCertificadoController extends Controller
         $certifications = DB::table('certificaciones')
             ->whereIn('id_courses', $courses->modelKeys())
             ->whereIn('id_momentos', $moments->pluck('id_momentos'))
+            ->where('estado', 'Certificada')
             ->get(['id_courses', 'id_momentos', 'fecha_certificacion'])
             ->groupBy(fn ($certification) => $certification->id_courses . '-' . $certification->id_momentos);
         $activities = DB::table('actividades')

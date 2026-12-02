@@ -98,8 +98,8 @@ class PoeService
     /**
      * Obtiene la lista completa de POE con sus relaciones optimizadas (sin N+1).
      */
-    // Lista POE y permite una búsqueda opcional por nombre o código.
-    public function listarPoes(?string $buscar = null)
+    // Lista POE con búsquedas opcionales por nombre/código y estado de programación.
+    public function listarPoes(?string $buscar = null, ?string $filtroProgramacion = null)
     {
         // 1. Recalcula programaciones atrasadas al entrar al módulo
         // Actualiza el estado de programaciones vencidas y genera los avisos que correspondan.
@@ -128,6 +128,12 @@ class PoeService
                   // O dentro de su código.
                   ->orWhere('codigo', 'like', "%{$termino}%");
             });
+        }
+
+        if ($filtroProgramacion === 'sin_programacion') {
+            $query->whereDoesntHave('programacionVigente');
+        } elseif (in_array($filtroProgramacion, ['Pendiente', 'Atrasada'], true)) {
+            $query->whereHas('programacionVigente', fn($q) => $q->where('estado', $filtroProgramacion));
         }
 
         // Ordena POE del id más alto al más bajo, ejecuta la consulta y devuelve sus resultados.

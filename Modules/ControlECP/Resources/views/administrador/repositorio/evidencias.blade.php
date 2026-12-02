@@ -732,7 +732,7 @@
                 <span class="summary-icon"><i class="fas fa-folder-open"></i></span>
                 <span class="summary-copy">
                     <span class="summary-label">Evidencias de asesorías</span>
-                    <span class="summary-description">Imágenes y documentos de asesorías realizadas.</span>
+                    <span class="summary-description">Imágenes de asesorías realizadas.</span>
                 </span>
                 <span class="summary-count" aria-label="{{ $cantidadAsesorias }} registros">{{ $cantidadAsesorias }}</span>
             </a>
@@ -798,7 +798,7 @@
                             <span class="welcome-guide-icon"><i class="fas fa-folder-open"></i></span>
                             <strong>Asesorías</strong>
                         </div>
-                        <p>Consulta las imágenes y documentos PDF adjuntos a las asesorías realizadas.</p>
+                        <p>Consulta las imágenes adjuntas a las asesorías realizadas.</p>
                     </article>
                 </div>
                 <div class="col-12 col-sm-6 col-xl-3">

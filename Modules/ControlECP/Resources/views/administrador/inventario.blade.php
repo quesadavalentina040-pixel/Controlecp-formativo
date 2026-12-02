@@ -567,9 +567,6 @@
                                             <span class="badge bg-danger rounded-pill small" style="font-size: 0.65rem;">De Baja</span>
                                         @endif
                                     </div>
-                                    <div class="text-muted small text-truncate" style="max-width: 240px; font-size: 0.75rem;">
-                                        {{ $recurso->observaciones ?: 'Sin observaciones adicionales' }}
-                                    </div>
                                 </td>
 
                                 <!-- 3. Categoría -->
@@ -805,9 +802,7 @@
                     <div class="text-muted" style="font-size: 0.72rem;">Formatos: JPG o PNG (máx. 5MB)</div>
                     <input type="file" name="fotos[]" id="fotosDrawerInput" class="d-none" multiple accept="image/jpeg,image/png" onchange="previewDrawerFotos(this.files)">
                 </div>
-                <div id="previewDrawerContainer" class="row g-2 mt-2">
-                    <div class="col-12 text-center small text-muted"><span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white me-1" style="width:18px;height:18px;font-size:10px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>Sin imagen; se mostrará una paloma.</div>
-                </div>
+                <div class="mt-2" id="previewDrawerFotosContainer"></div>
             </div>
             <div class="d-flex justify-content-end gap-2 pt-3 border-top">
                 <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="offcanvas">Cancelar</button>
@@ -1703,7 +1698,7 @@ function previewDrawerFotos(files) {
     const cont = document.getElementById('previewDrawerContainer');
     cont.innerHTML = '';
     if (!files || files.length === 0) {
-        cont.innerHTML = '<div class="col-12 text-center small text-muted"><span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white me-1" style="width:18px;height:18px;font-size:10px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span>Sin imagen; se mostrará una paloma.</div>';
+        cont.innerHTML = '<div class="col-12 text-center small text-muted"><span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white me-1" style="width:18px;height:18px;font-size:10px;" role="img" aria-label="Sin fotografía"><i class="fas fa-dove" aria-hidden="true"></i></span></div>';
         return;
     }
     Array.from(files).forEach((file, idx) => {

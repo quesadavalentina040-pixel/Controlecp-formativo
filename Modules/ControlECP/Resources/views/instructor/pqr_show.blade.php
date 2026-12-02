@@ -70,7 +70,7 @@
                 </div>
             </section>
 
-            @if(!in_array($pqr->estado, ['Resuelto', 'Resuelta', 'Cerrado', 'Cerrada'], true))
+            @if(!in_array($pqr->estado, ['Cerrado', 'Cerrada'], true))
                 <section class="card instructor-pqr-card">
                     <div class="card-body p-4">
                         <h2 class="h5 fw-bold mb-3" style="color:#001A29"><i class="fas fa-reply me-2" style="color:#39A900"></i>Responder</h2>
@@ -126,13 +126,13 @@
                     <div class="instructor-pqr-timeline">
                         <div class="instructor-pqr-event">
                             <div class="fw-semibold">Solicitud radicada · {{ $pqr->estado_badge['label'] }}</div>
-                            <small class="text-muted">{{ $pqr->fecha_radicacion?->format('d/m/Y H:i') ?? '—' }}</small>
+                            <small class="text-muted">{{ $pqr->fecha_radicacion?->copy()->timezone('America/Bogota')->format('d/m/Y g:i A') ?? '—' }}</small>
                             <div class="small text-muted">Por {{ $pqr->aprendiz?->full_name ?? 'Aprendiz' }}</div>
                         </div>
                         @foreach($pqr->historial as $evento)
                             <div class="instructor-pqr-event">
                                 <div class="fw-semibold">{{ $evento->estado_anterior ? $evento->estado_anterior . ' → ' : '' }}{{ $evento->estado_nuevo }}</div>
-                                <small class="text-muted">{{ $evento->fecha?->format('d/m/Y H:i') ?? '—' }}</small>
+                                <small class="text-muted">{{ $evento->fecha?->copy()->timezone('America/Bogota')->format('d/m/Y g:i A') ?? '—' }}</small>
                                 <div class="small">{{ $evento->observacion }}</div>
                                 <div class="small text-muted">Por {{ $evento->usuario?->full_name ?? 'Sistema' }}</div>
                             </div>

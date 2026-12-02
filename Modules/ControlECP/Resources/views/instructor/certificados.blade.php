@@ -341,11 +341,11 @@
             <div class="card certificados-kpi" style="border-color:rgba(34,197,94,.4);">
                 <div class="card-body">
                     <div class="d-flex align-items-center justify-content-between">
-                        <div class="certificados-kpi-label">Fichas certificadas</div>
+                        <div class="certificados-kpi-label">Momentos certificados</div>
                         <span class="certificados-kpi-icon" style="background:#dcfce7;color:#16a34a;"><i class="fas fa-certificate"></i></span>
                     </div>
                     <div class="certificados-kpi-value" style="color:#16a34a;">{{ $stats['certificadas'] }}</div>
-                    <div class="certificados-kpi-description">Con momentos certificados</div>
+                    <div class="certificados-kpi-description">En las fichas asignadas</div>
                 </div>
             </div>
         </div>
@@ -549,6 +549,17 @@
                                             <div class="progress-bar bg-success" style="width:{{ $momento['porcentaje'] }}%"></div>
                                         </div>
                                     </div>
+                                    <div class="mb-3">
+                                        <h3 class="activities-group-title">Quiénes certificaron</h3>
+                                        @forelse($momento['certificaciones'] as $certificacion)
+                                            <div class="d-flex align-items-center justify-content-between gap-2 rounded-3 border p-2 mb-2">
+                                                <span>{{ $certificacion->responsable_nombre ?: 'Nombre no disponible' }}</span>
+                                                <span class="badge rounded-pill bg-light text-dark border">{{ $certificacion->responsable_tipo === 'instructor' ? 'Instructor' : 'Administrador' }}</span>
+                                            </div>
+                                        @empty
+                                            <p class="small text-muted mb-0">Este momento aún no tiene personas certificadoras.</p>
+                                        @endforelse
+                                    </div>
                                     <div class="row g-3">
                                         <div class="col-md-6">
                                             <div class="activities-group activities-group--done">
@@ -606,12 +617,14 @@
                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                                 </div>
                                 <div class="modal-body">
-                                    @if($momento['certificacion'])
+                                    @if($momento['certificaciones']->isNotEmpty())
                                         <div class="history-summary">
                                             <span class="history-summary-icon"><i class="fas fa-certificate" aria-hidden="true"></i></span>
                                             <div>
                                                 <strong>Momento certificado</strong>
-                                                <span>{{ $momento['certificacion']->responsable_tipo === 'instructor' ? 'Un instructor' : 'Un administrador' }} certificó este momento el {{ \Carbon\Carbon::parse($momento['certificacion']->fecha_certificacion, 'UTC')->timezone('America/Bogota')->format('d/m/Y g:i A') }}.</span>
+                                                @foreach($momento['certificaciones'] as $certificacion)
+                                                    <span>{{ $certificacion->responsable_nombre ?: 'Nombre no disponible' }} ({{ $certificacion->responsable_tipo === 'instructor' ? 'Instructor' : 'Administrador' }}) certificó este momento el {{ \Carbon\Carbon::parse($certificacion->fecha_certificacion, 'UTC')->timezone('America/Bogota')->format('d/m/Y g:i A') }}.</span>
+                                                @endforeach
                                             </div>
                                         </div>
                                     @else
