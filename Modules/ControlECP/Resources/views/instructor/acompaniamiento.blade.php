@@ -63,6 +63,20 @@
     .acom-add-sessions-modal .acom-add-sessions-submit{padding:.6rem 1rem;border:1px solid #0878c9;border-radius:10px;background:#0878c9;color:#fff;font-weight:700}
     .acom-add-sessions-modal .acom-add-sessions-submit:hover,.acom-add-sessions-modal .acom-add-sessions-submit:focus{border-color:#0566ad;background:#0566ad;color:#fff}
     @media(max-width:575.98px){.acom-add-sessions-modal .modal-body{padding:1rem}.acom-add-sessions-modal .modal-footer{padding:.85rem 1rem 1rem}.acom-add-sessions-modal .acom-add-sessions-submit{width:100%}}
+    .acom-resource-modal{overflow:hidden;border:0;border-radius:20px;box-shadow:0 20px 60px rgba(0,26,41,.24)}
+    .acom-resource-modal .modal-header{padding:1rem 1.35rem;border-bottom:1px solid #e8eef2;background:#fff}
+    .acom-resource-modal .modal-title{display:flex;align-items:center;gap:.7rem;color:#00324d}
+    .acom-resource-modal .acom-resource-icon{display:inline-flex;width:38px;height:38px;align-items:center;justify-content:center;border-radius:12px;background:#f5f0ff;color:#7c3aed}
+    .acom-resource-modal .modal-body{padding:1.25rem 1.35rem;background:#fbfcfd}
+    .acom-resource-modal .form-label{margin-bottom:.45rem;color:#36566a;font-size:.88rem;font-weight:700}
+    .acom-resource-modal .form-control{border-color:#dce5eb;border-radius:10px;padding:.65rem .8rem;color:#183b4e}
+    .acom-resource-modal .form-control:focus{border-color:#9bd0ff;box-shadow:0 0 0 .2rem rgba(8,120,201,.12)}
+    .acom-resource-suggestions{z-index:1060;max-height:220px;overflow-y:auto}
+    .acom-resource-suggestions .list-group-item{text-align:left}
+    .acom-resource-modal .modal-footer{padding:.9rem 1.35rem 1.15rem;border-top:1px solid #edf1f4;background:#fff}
+    .acom-resource-modal .acom-resource-submit{padding:.6rem 1rem;border:1px solid #198754;border-radius:10px;background:#198754;color:#fff;font-weight:700}
+    .acom-resource-modal .acom-resource-submit:hover,.acom-resource-modal .acom-resource-submit:focus{border-color:#146c43;background:#146c43;color:#fff}
+    @media(max-width:575.98px){.acom-resource-modal .modal-body{padding:1rem}.acom-resource-modal .modal-footer{padding:.85rem 1rem 1rem}.acom-resource-modal .acom-resource-submit{width:100%}}
     .acom-close-modal{overflow:hidden;border:0;border-radius:20px;box-shadow:0 20px 60px rgba(0,26,41,.24)}
     .acom-close-modal .modal-header{padding:1rem 1.35rem;border-bottom:1px solid #e8eef2;background:#fff}
     .acom-close-modal .modal-title{display:flex;align-items:center;gap:.7rem;color:#00324d}
@@ -171,6 +185,124 @@
 </style>
 @endpush
 
+@push('scripts')
+<script>
+document.querySelectorAll('.acom-resource-modal [data-resource-picker]').forEach(picker => {
+    const input = picker.querySelector('[data-resource-query]');
+    const value = picker.querySelector('[data-resource-value]');
+    const suggestions = picker.querySelector('[data-resource-suggestions]');
+    const options = Array.from(picker.querySelectorAll('[data-resource-option]'));
+    const modal = picker.closest('.modal');
+    let activeIndex = -1;
+
+    const normalize = text => text.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const visibleOptions = () => options.filter(option => !option.hidden);
+    const closeSuggestions = () => {
+        suggestions.classList.add('d-none');
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+        activeIndex = -1;
+        options.forEach(option => {
+            option.classList.remove('active');
+            option.setAttribute('aria-selected', 'false');
+        });
+    };
+    const selectOption = option => {
+        value.value = option.dataset.value;
+        input.value = option.dataset.label;
+        input.setCustomValidity('');
+        closeSuggestions();
+    };
+    const updateSuggestions = () => {
+        const query = normalize(input.value.trim());
+        if (!query || value.value) {
+            closeSuggestions();
+            return;
+        }
+
+        options.forEach(option => {
+            option.hidden = !normalize(option.dataset.search).includes(query);
+        });
+
+        if (visibleOptions().length) {
+            suggestions.classList.remove('d-none');
+            input.setAttribute('aria-expanded', 'true');
+        } else {
+            closeSuggestions();
+        }
+    };
+    const setActiveOption = index => {
+        const matches = visibleOptions();
+        if (!matches.length) return;
+
+        activeIndex = (index + matches.length) % matches.length;
+        options.forEach(option => {
+            option.classList.remove('active');
+            option.setAttribute('aria-selected', 'false');
+        });
+        const activeOption = matches[activeIndex];
+        activeOption.classList.add('active');
+        activeOption.setAttribute('aria-selected', 'true');
+        input.setAttribute('aria-activedescendant', activeOption.id);
+        activeOption.scrollIntoView({ block: 'nearest' });
+    };
+
+    input.addEventListener('input', () => {
+        value.value = '';
+        input.setCustomValidity('Selecciona un recurso de las sugerencias.');
+        closeSuggestions();
+        updateSuggestions();
+    });
+    input.addEventListener('keydown', event => {
+        const matches = visibleOptions();
+        if (event.key === 'ArrowDown' && matches.length) {
+            event.preventDefault();
+            setActiveOption(activeIndex + 1);
+        } else if (event.key === 'ArrowUp' && matches.length) {
+            event.preventDefault();
+            setActiveOption(activeIndex < 0 ? matches.length - 1 : activeIndex - 1);
+        } else if (event.key === 'Enter' && !suggestions.classList.contains('d-none')) {
+            event.preventDefault();
+            if (activeIndex >= 0) selectOption(matches[activeIndex]);
+            else if (matches.length === 1) selectOption(matches[0]);
+        } else if (event.key === 'Escape') {
+            closeSuggestions();
+        }
+    });
+    options.forEach(option => {
+        option.addEventListener('mousedown', event => event.preventDefault());
+        option.addEventListener('click', () => selectOption(option));
+    });
+    document.addEventListener('click', event => {
+        if (!picker.contains(event.target)) closeSuggestions();
+    });
+    if (modal) {
+        modal.addEventListener('show.bs.modal', () => {
+            input.value = '';
+            value.value = '';
+            input.setCustomValidity('');
+            options.forEach(option => { option.hidden = false; });
+            closeSuggestions();
+        });
+    }
+});
+
+@if(session('active_tab') === 'mis-acompanamientos')
+document.addEventListener('DOMContentLoaded', () => {
+    const tab = document.getElementById('tab-mis-acompanamientos');
+    if (tab) bootstrap.Tab.getOrCreateInstance(tab).show();
+});
+@endif
+
+@if(session('abrir_modal_recurso'))
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('asociarRecurso{{ (int) session('abrir_modal_recurso') }}');
+    if (modal) bootstrap.Modal.getOrCreateInstance(modal).show();
+});
+@endif
+</script>
+@endpush
+
 @section('dashboard-content')
 @php
     $formatSessionTime = static function ($time) {
@@ -244,17 +376,20 @@
         </div>
     </form>
 
+    @php
+        $acompanamientosTabActive = session('active_tab') === 'mis-acompanamientos';
+    @endphp
     <ul class="nav acom-tabs mb-3" role="tablist" aria-label="Secciones de acompañamiento">
         <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="tab-calendario" data-bs-toggle="tab" data-bs-target="#panel-calendario" type="button" role="tab" aria-controls="panel-calendario" aria-selected="true">Calendario de sesiones</button>
+            <button class="nav-link {{ $acompanamientosTabActive ? '' : 'active' }}" id="tab-calendario" data-bs-toggle="tab" data-bs-target="#panel-calendario" type="button" role="tab" aria-controls="panel-calendario" aria-selected="{{ $acompanamientosTabActive ? 'false' : 'true' }}">Calendario de sesiones</button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link" id="tab-mis-acompanamientos" data-bs-toggle="tab" data-bs-target="#panel-mis-acompanamientos" type="button" role="tab" aria-controls="panel-mis-acompanamientos" aria-selected="false">Mis acompañamientos</button>
+            <button class="nav-link {{ $acompanamientosTabActive ? 'active' : '' }}" id="tab-mis-acompanamientos" data-bs-toggle="tab" data-bs-target="#panel-mis-acompanamientos" type="button" role="tab" aria-controls="panel-mis-acompanamientos" aria-selected="{{ $acompanamientosTabActive ? 'true' : 'false' }}">Mis acompañamientos</button>
         </li>
     </ul>
 
     <div class="tab-content">
-        <div class="tab-pane active show" id="panel-calendario" role="tabpanel" aria-labelledby="tab-calendario" tabindex="0">
+        <div class="tab-pane {{ $acompanamientosTabActive ? '' : 'active show' }}" id="panel-calendario" role="tabpanel" aria-labelledby="tab-calendario" tabindex="0">
     <section class="card acom-card mb-4" id="calendario">
         <div class="card-header bg-white border-0 p-3 px-4 d-flex justify-content-between align-items-center gap-2">
             <div class="d-flex align-items-center gap-3">
@@ -353,7 +488,7 @@
     </section>
         </div>
 
-        <div class="tab-pane" id="panel-mis-acompanamientos" role="tabpanel" aria-labelledby="tab-mis-acompanamientos" tabindex="0">
+        <div class="tab-pane {{ $acompanamientosTabActive ? 'active show' : '' }}" id="panel-mis-acompanamientos" role="tabpanel" aria-labelledby="tab-mis-acompanamientos" tabindex="0">
     <section class="card acom-card">
         <div class="card-body">
             <div class="table-responsive">
@@ -385,6 +520,9 @@
                             <button class="btn acom-action-button" type="button" title="Ver acompañamiento" aria-label="Ver acompañamiento" data-bs-toggle="modal" data-bs-target="#verAcompanamiento{{ $acompanamiento->id }}"><i class="fas fa-eye" aria-hidden="true"></i></button>
                             <button class="btn acom-action-button acom-action-button--sessions" type="button" title="Sesiones" aria-label="Sesiones" data-bs-toggle="modal" data-bs-target="#sesionesAcompanamiento{{ $acompanamiento->id }}"><i class="fas fa-users" aria-hidden="true"></i></button>
                             <button class="btn acom-action-button acom-action-button--pink" type="button" title="Detalle de sesiones registradas" aria-label="Detalle de sesiones registradas" data-bs-toggle="modal" data-bs-target="#detalleSesionesRegistradas{{ $acompanamiento->id }}"><i class="fas fa-clipboard-check" aria-hidden="true"></i></button>
+                            @if($acompanamiento->estado === 'Activo')
+                                <button class="btn acom-action-button acom-action-button--purple" type="button" title="Asociar recurso" aria-label="Asociar recurso" data-bs-toggle="modal" data-bs-target="#asociarRecurso{{ $acompanamiento->id }}"><i class="fas fa-box" aria-hidden="true"></i></button>
+                            @endif
                         </div>
                     </td>
                 </tr>
@@ -450,12 +588,72 @@
                                 <div class="col-sm-6"><div class="acom-detail-item"><span class="acom-detail-label">Progreso</span><div class="acom-detail-value">{{ min(100,$progress) }}% <span class="small text-muted">({{ $doneCount }}/{{ $acompanamiento->sesiones_planeadas }} sesiones)</span></div><div class="progress acom-detail-progress"><div class="progress-bar bg-success" style="width:{{ min(100,$progress) }}%"></div></div></div></div>
                             </div>
                             <div class="acom-detail-motive"><span class="acom-detail-label">Motivo del acompañamiento</span><p class="acom-detail-motive-text">{{ $acompanamiento->motivo }}</p></div>
+                            <div class="acom-detail-motive mt-3">
+                                <span class="acom-detail-label">Recursos asociados</span>
+                                @forelse($acompanamiento->recursos as $recursoAsociado)
+                                    <div class="d-flex align-items-center justify-content-between gap-3 {{ !$loop->last ? 'mb-2' : '' }}">
+                                        <span class="acom-detail-value">{{ $recursoAsociado->inventario?->nombre ?? 'Recurso #'.$recursoAsociado->id_inventario }}</span>
+                                        <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle">Cantidad: {{ $recursoAsociado->cantidad }}</span>
+                                    </div>
+                                @empty
+                                    <p class="mb-0 small text-muted">No hay recursos asociados todavía.</p>
+                                @endforelse
+                            </div>
                             @if($acompanamiento->resumen_final)
                                 <div class="acom-detail-motive mt-3"><span class="acom-detail-label">Resumen final</span><p class="acom-detail-motive-text">{{ $acompanamiento->resumen_final }}</p><div class="small mt-2"><strong>Objetivo:</strong> {{ $acompanamiento->objetivo_cumplido ? 'Cumplido' : 'No cumplido' }}</div></div>
                             @endif
                         </div>
                     </div></div>
                 </div>
+                @if($acompanamiento->estado === 'Activo')
+                    <div class="modal fade" id="asociarRecurso{{ $acompanamiento->id }}" tabindex="-1" aria-labelledby="asociarRecursoTitulo{{ $acompanamiento->id }}" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content acom-resource-modal">
+                                <form method="POST" action="{{ route('controlecp.instructor.acompaniamiento.recursos', $acompanamiento->id) }}">
+                                    @csrf
+                                    <div class="modal-header">
+                                        <div>
+                                            <h2 class="modal-title h5 fw-bold mb-1" id="asociarRecursoTitulo{{ $acompanamiento->id }}"><span class="acom-resource-icon"><i class="fas fa-box" aria-hidden="true"></i></span>Asociar recurso</h2>
+                                            <p class="mb-0 text-muted small">Asigna un recurso de inventario a este acompañamiento.</p>
+                                        </div>
+                                        <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        @if(session('abrir_modal_recurso') == $acompanamiento->id && $errors->has('cantidad'))
+                                            <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first('cantidad') }}</div>
+                                        @endif
+                                        @if($recursosDisponibles->isEmpty())
+                                            <div class="alert alert-info py-2 small" role="status">No hay recursos disponibles en el inventario.</div>
+                                        @endif
+                                        <div class="mb-3">
+                                            <label class="form-label" for="recursoAcompanamientoBusqueda{{ $acompanamiento->id }}">Recurso disponible *</label>
+                                            <div class="position-relative" data-resource-picker>
+                                                <input type="hidden" name="id_inventario" data-resource-value>
+                                                <input class="form-control" type="search" id="recursoAcompanamientoBusqueda{{ $acompanamiento->id }}" data-resource-query placeholder="Escribe para buscar un recurso..." autocomplete="off" aria-label="Buscar recurso disponible" aria-autocomplete="list" aria-expanded="false" aria-controls="recursoAcompanamientoSugerencias{{ $acompanamiento->id }}" required {{ $recursosDisponibles->isEmpty() ? 'disabled' : '' }}>
+                                                <div class="list-group position-absolute top-100 start-0 w-100 shadow d-none acom-resource-suggestions" id="recursoAcompanamientoSugerencias{{ $acompanamiento->id }}" data-resource-suggestions role="listbox">
+                                                    @foreach($recursosDisponibles as $inventarioRecurso)
+                                                        <button type="button" class="list-group-item list-group-item-action" id="recursoAcompanamientoOpcion{{ $acompanamiento->id }}_{{ $inventarioRecurso->id_inventario }}" role="option" aria-selected="false" data-resource-option data-value="{{ $inventarioRecurso->id_inventario }}" data-label="{{ $inventarioRecurso->nombre }} (Disponibles: {{ $inventarioRecurso->cantidad_disponible }})" data-search="{{ $inventarioRecurso->nombre }} {{ $inventarioRecurso->cantidad_disponible }}">
+                                                            <span class="fw-semibold">{{ $inventarioRecurso->nombre }}</span>
+                                                            <small class="d-block text-muted">Disponibles: {{ $inventarioRecurso->cantidad_disponible }}</small>
+                                                        </button>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="form-label" for="recursoAcompanamientoCantidad{{ $acompanamiento->id }}">Cantidad *</label>
+                                            <input class="form-control" id="recursoAcompanamientoCantidad{{ $acompanamiento->id }}" type="number" name="cantidad" min="1" max="1000" value="{{ session('abrir_modal_recurso') == $acompanamiento->id ? old('cantidad', 1) : 1 }}" required {{ $recursosDisponibles->isEmpty() ? 'disabled' : '' }}>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancelar</button>
+                                        <button class="btn acom-resource-submit" type="submit" {{ $recursosDisponibles->isEmpty() ? 'disabled' : '' }}><i class="fas fa-box me-1" aria-hidden="true"></i>Asociar recurso</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                @endif
                 <div class="modal fade" id="detalleSesionesRegistradas{{ $acompanamiento->id }}" tabindex="-1" aria-hidden="true">
                     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable acom-registered-sessions-dialog"><div class="modal-content acom-session-detail">
                         <div class="modal-header">

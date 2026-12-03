@@ -889,7 +889,8 @@ class ControlECPController extends Controller
             ->orderByDesc('fecha')
             ->orderBy('hora_inicio')
             ->paginate(10)
-            ->withQueryString();
+            ->withQueryString()
+            ->appends(['vista' => 'lista']);
         $fichas = Course::whereIn('id', $this->cronogramasDelInstructor()->select('id_ficha'))
             ->orderBy('code')->get();
         $momentos = Momento::whereIn(

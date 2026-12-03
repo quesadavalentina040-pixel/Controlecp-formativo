@@ -528,6 +528,9 @@
                         </tbody>
                     </table>
                 </div>
+                <nav class="py-3" id="paginacionActividadesCronograma" aria-label="Paginación de actividades" hidden>
+                    <ul class="pagination justify-content-center mb-0"></ul>
+                </nav>
             </div>
         </section>
     </div>
@@ -589,6 +592,10 @@
     const filterForm = document.getElementById('filtrosCronograma');
     const activityRows = [...document.querySelectorAll('#tablaActividadesCronograma tr[data-filtro]')];
     const noResults = document.getElementById('sinResultadosCronograma');
+    const activityPagination = document.getElementById('paginacionActividadesCronograma');
+    const activityPaginationList = activityPagination.querySelector('.pagination');
+    const activitiesPerPage = 10;
+    let currentActivityPage = 1;
     let activeFilters = {date: '', text: '', state: ''};
 
     const normalize = value => String(value || '')
@@ -609,20 +616,80 @@
             && (!activeFilters.state || normalize(activity.estado) === normalize(activeFilters.state));
     };
 
+    const renderActivityPagination = totalPages => {
+        activityPaginationList.replaceChildren();
+        activityPagination.hidden = totalPages <= 1;
+        if (totalPages <= 1) return;
+
+        const appendPage = (label, page, {disabled = false, current = false, ellipsis = false, ariaLabel = ''} = {}) => {
+            const item = document.createElement('li');
+            item.className = `page-item${disabled ? ' disabled' : ''}${current ? ' active' : ''}${ellipsis ? ' disabled' : ''}`;
+            if (ellipsis) {
+                const span = document.createElement('span');
+                span.className = 'page-link';
+                span.textContent = '…';
+                item.appendChild(span);
+            } else {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'page-link';
+                button.textContent = label;
+                button.disabled = disabled;
+                if (ariaLabel) button.setAttribute('aria-label', ariaLabel);
+                if (current) button.setAttribute('aria-current', 'page');
+                button.addEventListener('click', () => {
+                    currentActivityPage = page;
+                    renderActivityTable();
+                });
+                item.appendChild(button);
+            }
+            activityPaginationList.appendChild(item);
+        };
+
+        appendPage('‹', currentActivityPage - 1, {
+            disabled: currentActivityPage === 1,
+            ariaLabel: 'Página anterior',
+        });
+        const pagesToShow = new Set([1, totalPages]);
+        for (let page = Math.max(1, currentActivityPage - 1); page <= Math.min(totalPages, currentActivityPage + 1); page++) {
+            pagesToShow.add(page);
+        }
+        let lastPageShown = 0;
+        [...pagesToShow].sort((first, second) => first - second).forEach(page => {
+            if (lastPageShown && page > lastPageShown + 1) appendPage('…', 0, {ellipsis: true});
+            appendPage(String(page), page, {current: page === currentActivityPage});
+            lastPageShown = page;
+        });
+        appendPage('›', currentActivityPage + 1, {
+            disabled: currentActivityPage === totalPages,
+            ariaLabel: 'Página siguiente',
+        });
+    };
+
+    const renderActivityTable = () => {
+        const matchingRows = activityRows.filter(row => {
+            const textMatches = !activeFilters.text || normalize(row.dataset.filtro).includes(activeFilters.text);
+            return (!activeFilters.date || row.dataset.fecha === activeFilters.date)
+                && textMatches
+                && (!activeFilters.state || normalize(row.dataset.estado) === normalize(activeFilters.state));
+        });
+        const totalPages = Math.ceil(matchingRows.length / activitiesPerPage);
+        currentActivityPage = Math.min(currentActivityPage, Math.max(totalPages, 1));
+        const firstVisibleRow = (currentActivityPage - 1) * activitiesPerPage;
+        const visibleRows = new Set(matchingRows.slice(firstVisibleRow, firstVisibleRow + activitiesPerPage));
+        activityRows.forEach(row => { row.hidden = !visibleRows.has(row); });
+        if (noResults) noResults.hidden = matchingRows.length > 0;
+        renderActivityPagination(totalPages);
+    };
+
     const applyFilters = () => {
         activeFilters = {
             date: document.getElementById('filtroFecha').value,
             text: normalize(document.getElementById('filtroActividad').value.trim()),
             state: document.getElementById('filtroEstado').value,
         };
-        activityRows.forEach(row => {
-            const textMatches = !activeFilters.text || normalize(row.dataset.filtro).includes(activeFilters.text);
-            const matches = (!activeFilters.date || row.dataset.fecha === activeFilters.date)
-                && textMatches
-                && (!activeFilters.state || normalize(row.dataset.estado) === normalize(activeFilters.state));
-            row.hidden = !matches;
-        });
-        if (noResults) noResults.hidden = activityRows.some(row => !row.hidden);
+        currentActivityPage = 1;
+        renderActivityTable();
         if (activeFilters.date) {
             const [year, month] = activeFilters.date.split('-').map(Number);
             displayedMonth = new Date(year, month - 1, 1);
@@ -831,8 +898,8 @@
         window.setTimeout(() => {
             activeFilters = {date: '', text: '', state: ''};
             displayedMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-            activityRows.forEach(row => { row.hidden = false; });
-            if (noResults) noResults.hidden = true;
+            currentActivityPage = 1;
+            renderActivityTable();
             renderCalendar();
         });
     });
@@ -842,6 +909,7 @@
     document.querySelectorAll('.ver-historial').forEach(button => {
         button.addEventListener('click', () => openDetails(activityById.get(button.dataset.actividadId), true));
     });
+    renderActivityTable();
     renderCalendar();
 })();
 </script>

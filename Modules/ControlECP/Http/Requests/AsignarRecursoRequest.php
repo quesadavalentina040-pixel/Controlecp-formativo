@@ -15,7 +15,7 @@ class AsignarRecursoRequest extends FormRequest // Define la validación para as
     public function rules(): array // rules() entrega a Laravel las reglas de validación para asignar un recurso del inventario.
     {
         return [ // Devuelve el arreglo de validaciones por campo.
-            'id_inventario' => ['required', 'exists:inventories,id'], // Exige seleccionar un inventario existente.
+            'id_inventario' => ['required', 'exists:inventario,id_inventario'], // Exige seleccionar un recurso del inventario de Control ECP.
             'cantidad'      => ['required', 'integer', 'min:1'], // Exige una cantidad entera de al menos una unidad.
         ];
     }

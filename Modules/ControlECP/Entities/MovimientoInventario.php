@@ -18,6 +18,7 @@ class MovimientoInventario extends Model
         'id_movimiento_inventario_origen',
         'id_cronograma',
         'id_asesoria',
+        'id_acompanamientos',
         'tipo',
         'cantidad',
         'estado_anterior',
@@ -46,6 +47,11 @@ class MovimientoInventario extends Model
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_usuario', 'id');
+    }
+
+    public function acompanamiento(): BelongsTo
+    {
+        return $this->belongsTo(AcompanamientoPedagogico::class, 'id_acompanamientos', 'id_acompanamientos');
     }
 
     /**

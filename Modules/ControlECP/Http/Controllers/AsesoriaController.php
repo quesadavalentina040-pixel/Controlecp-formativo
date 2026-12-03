@@ -17,6 +17,8 @@ use Modules\ControlECP\Entities\AsesoriaSeguimiento;
 use Modules\ControlECP\Entities\CategoriaAsesoria;
 use Modules\ControlECP\Entities\DisponibilidadInstructor;
 use Modules\ControlECP\Entities\InstructorCategoria;
+use Modules\ControlECP\Entities\Inventario;
+use Modules\ControlECP\Entities\MovimientoInventario;
 use Modules\ControlECP\Http\Requests\AsignarRecursoRequest;
 use Modules\ControlECP\Http\Requests\CancelarAsesoriaRequest;
 use Modules\ControlECP\Http\Requests\CorregirSeguimientoRequest;
@@ -30,7 +32,6 @@ use Modules\ControlECP\Services\AsesoriaHistorialExcelExport;
 use Modules\ControlECP\Services\AsesoriaHistorialService;
 use Modules\SICA\Entities\Apprentice;
 use Modules\SICA\Entities\Course;
-use Modules\SICA\Entities\Inventory;
 
 class AsesoriaController extends Controller // Controlador administrativo para solicitudes, programaciÃ³n y seguimiento de asesorÃ­as.
 {
@@ -68,7 +69,7 @@ class AsesoriaController extends Controller // Controlador administrativo para s
             'calificacion.aprendiz',
             'historial',
             'seguimientos',
-            'recursos.inventario.element',
+            'recursos.inventario',
         ]);
 
         if ($request->filled('categoria_id')) { // Filtro por categorÃ­a | filled solo activa el filtro si categorÃ­a_id existe y tiene un valor no vacÃ­o.
@@ -146,7 +147,11 @@ class AsesoriaController extends Controller // Controlador administrativo para s
             $q->where('slug', 'controlecp.apprentice');
         })->with('person')->get();
 
-        $inventarios = Inventory::with('element')->orderBy('id')->get(); // Carga el elemento relacionado, ordena por id y get obtiene los registros para el selector.
+        $inventarios = Inventario::query()
+            ->where('estado', 'Disponible')
+            ->where('cantidad_disponible', '>', 0)
+            ->orderBy('nombre')
+            ->get();
         $fichas = \Modules\SICA\Entities\Course::orderBy('code')->get(['id', 'code']);
 
         return /* Muestra la pantalla solicitada con los datos preparados. */ view('controlecp::administrador.asesoria', compact( // EnvÃ­a el conjunto de datos ya preparado a la vista administrativa.
@@ -240,7 +245,7 @@ class AsesoriaController extends Controller // Controlador administrativo para s
             'historialEstados.usuario.person',
             'seguimientos.usuario.person',
             'seguimientos.seguimientoOriginal',
-            'recursos.inventario.element',
+            'recursos.inventario',
         ])->findOrFail($id);
 
         return /* Devuelve los datos en formato JSON para la interfaz. */ response()->json([ // json serializa el arreglo como respuesta HTTP para que la interfaz lo consuma.
@@ -306,10 +311,10 @@ class AsesoriaController extends Controller // Controlador administrativo para s
                         'fecha'             => $s->fecha ? str_replace(['am', 'pm'], ['a. m.', 'p. m.'], $s->fecha->format('d/m/Y g:i a')) : null,
                     ];
                 }),
-                'recursos'           => $asesoria->recursos->map(function ($r) { // Recorre recursos y usa la relaciÃ³n inventario.element para mostrar el nombre disponible.
+                'recursos'           => $asesoria->recursos->map(function ($r) {
                     return /* Devuelve el resultado de este mï¿½todo. */ [
                         'id_recurso' => $r->id_asesoria_recurso,
-                        'nombre'     => $r->inventario && $r->inventario->element ? $r->inventario->element->name : 'Recurso #'.$r->id_inventario,
+                        'nombre'     => $r->inventario?->nombre ?? 'Recurso #'.$r->id_inventario,
                         'cantidad'   => $r->cantidad,
                     ];
                 }),
@@ -827,40 +832,65 @@ class AsesoriaController extends Controller // Controlador administrativo para s
     {
         if ($res = $this->verificarAccesoAdmin()) return /* Devuelve el resultado de este método. */ $res; // El request valida cantidad y recurso; aquÃ­ se verifica permiso administrativo.
 
-        $asesoria = Asesoria::findOrFail($id); // Recupera ambos modelos y devuelve 404 si la asesorÃ­a o el inventario no existen.
-        $inventario = Inventory::findOrFail($request->id_inventario);
+        $asesoria = Asesoria::findOrFail($id);
+        $data = $request->validated();
 
-        if ($inventario->stock < $request->cantidad) { // Compara disponibilidad antes de iniciar el descuento para evitar asignar mÃ¡s de lo existente.
-            session()->flash('modal_abrir', 'modalRecursos'); // Preserva el modal y los valores del formulario para que el usuario corrija la cantidad.
-            session()->flash('modal_id', $id);
-            return /* Regresa a la pantalla anterior para continuar el proceso. */ back()->withInput()->withErrors([
-                'cantidad' => "Stock insuficiente en inventario. Stock disponible: {$inventario->stock}"
-            ])->with('error', 'Stock insuficiente para este recurso.');
-        }
+        $asignado = DB::transaction(function () use ($asesoria, $data) {
+            $inventario = Inventario::whereKey($data['id_inventario'])
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        DB::transaction(function () use ($asesoria, $inventario, $request, $id) { // Agrupa descuento y vÃ­nculo del recurso: ambos cambios se confirman juntos o ninguno queda aplicado.
-            $inventario->stock -= $request->cantidad; // Descontar del inventario | Ajusta la existencia disponible y evita que amount resulte negativo.
-            $inventario->amount = max(0, $inventario->amount - $request->cantidad);
-            $inventario->save(); // Persiste los nuevos valores del inventario.
+            if ($inventario->estado !== 'Disponible' || $inventario->cantidad_disponible < $data['cantidad']) {
+                return false;
+            }
 
-            $recurso = AsesoriaRecurso::where('id_asesoria', $id) // Vincular recurso en asesoria_recursos | where limita por asesorÃ­a e inventario; first obtiene la primera relaciÃ³n o null.
-                ->where('id_inventario', $inventario->id)
+            $estadoAnterior = $inventario->estado;
+            $inventario->cantidad_disponible -= $data['cantidad'];
+            if ($inventario->cantidad_disponible === 0) {
+                $inventario->estado = 'Agotado';
+            }
+            $inventario->save();
+
+            MovimientoInventario::create([
+                'id_inventario' => $inventario->id_inventario,
+                'id_usuario' => Auth::id(),
+                'id_asesoria' => $asesoria->id_asesoria,
+                'tipo' => 'Salida',
+                'cantidad' => $data['cantidad'],
+                'estado_anterior' => $estadoAnterior,
+                'estado_nuevo' => $inventario->estado,
+                'observacion' => 'Recurso asignado a asesoría.',
+                'fecha' => now(),
+            ]);
+
+            $recurso = AsesoriaRecurso::where('id_asesoria', $asesoria->id_asesoria)
+                ->where('id_inventario', $inventario->id_inventario)
                 ->first();
 
-            if ($recurso) { // Si el vÃ­nculo ya existe, suma la cantidad; si no, crea y guarda uno nuevo.
-                $recurso->cantidad += $request->cantidad;
-                $recurso->save(); // Guarda el total acumulado de este recurso para la asesorÃ­a.
+            if ($recurso) {
+                $recurso->increment('cantidad', $data['cantidad']);
             } else {
-                $recurso = new AsesoriaRecurso(); // Prepara un vÃ­nculo nuevo entre la asesorÃ­a y el artÃ­culo de inventario.
-                $recurso->id_asesoria   = $id;
-                $recurso->id_inventario = $inventario->id;
-                $recurso->cantidad      = $request->cantidad;
-                $recurso->save(); // Inserta la relaciÃ³n con la cantidad solicitada.
+                AsesoriaRecurso::create([
+                    'id_asesoria' => $asesoria->id_asesoria,
+                    'id_inventario' => $inventario->id_inventario,
+                    'cantidad' => $data['cantidad'],
+                ]);
             }
+
+            return true;
         });
 
+        if (!$asignado) {
+            session()->flash('modal_abrir', 'modalRecursos');
+            session()->flash('modal_id', $id);
+
+            return back()->withInput()->withErrors([
+                'cantidad' => 'No hay suficientes unidades disponibles de ese recurso.',
+            ])->with('error', 'No hay suficientes unidades disponibles de ese recurso.');
+        }
+
         return /* Envï¿½a al usuario a la ruta indicada despuï¿½s de terminar la acciï¿½n. */ redirect()->route('controlecp.administrador.asesorias.index') // Regresa al panel y confirma la cantidad descontada.
-            ->with('success', "Recurso vinculado exitosamente. Stock descontado: {$request->cantidad}.");
+            ->with('success', "Recurso vinculado exitosamente. Stock descontado: {$data['cantidad']}.");
     }
 
     public function consultarDisponibilidad($usuario) // consultarDisponibilidad(): Consulta los horarios disponibles de un instructor; se usa al mostrar opciones de agenda.

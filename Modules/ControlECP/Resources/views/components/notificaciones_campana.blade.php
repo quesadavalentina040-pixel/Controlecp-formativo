@@ -13,6 +13,22 @@
 
 {{-- Estilos para la campana interactiva y el desplegable --}}
 <style>
+    .ecp-sidebar-notif-badge {
+        margin-left: auto;
+        background: #ef4444;
+        color: #fff;
+        font-size: .68rem;
+        font-weight: 700;
+        min-width: 19px;
+        height: 19px;
+        padding: 0 5px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 5px rgba(239, 68, 68, .4);
+    }
+
     .ecp-notif-bell-btn {
         position: relative;
         width: 42px;

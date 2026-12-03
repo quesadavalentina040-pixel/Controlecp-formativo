@@ -52,6 +52,11 @@ class AcompanamientoPedagogico extends Model
         return $this->hasMany(AcompanamientoSesion::class, 'id_acompanamientos', 'id_acompanamientos')->orderBy('numero');
     }
 
+    public function recursos(): HasMany
+    {
+        return $this->hasMany(AcompanamientoRecurso::class, 'id_acompanamientos', 'id_acompanamientos');
+    }
+
     public function historial(): HasMany
     {
         return $this->hasMany(AcompanamientoHistorial::class, 'id_acompanamientos', 'id_acompanamientos')->latest();

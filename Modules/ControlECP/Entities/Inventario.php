@@ -253,4 +253,9 @@ class Inventario extends Model
     {
         return $this->hasMany(CronogramaRecurso::class, 'id_inventario', 'id_inventario');
     }
+
+    public function acompanamientoRecursos(): HasMany
+    {
+        return $this->hasMany(AcompanamientoRecurso::class, 'id_inventario', 'id_inventario');
+    }
 }

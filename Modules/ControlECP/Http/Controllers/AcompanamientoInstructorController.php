@@ -15,8 +15,11 @@ use Modules\ControlECP\Entities\AcompanamientoCategoria;
 use Modules\ControlECP\Entities\AcompanamientoEvidencia;
 use Modules\ControlECP\Entities\AcompanamientoHistorial;
 use Modules\ControlECP\Entities\AcompanamientoPedagogico;
+use Modules\ControlECP\Entities\AcompanamientoRecurso;
 use Modules\ControlECP\Entities\AcompanamientoSesion;
 use Modules\ControlECP\Entities\Asesoria;
+use Modules\ControlECP\Entities\Inventario;
+use Modules\ControlECP\Entities\MovimientoInventario;
 use Modules\ControlECP\Entities\Notificacion;
 use Modules\ControlECP\Rules\NotWeekendOrColombianHoliday;
 use Modules\SICA\Entities\Apprentice;
@@ -55,6 +58,7 @@ class AcompanamientoInstructorController extends Controller
             'sesiones',
             'sesiones.evidencias',
             'historial.usuario',
+            'recursos.inventario',
         ])->when($request->filled('aprendiz'), function ($query) use ($request) {
             $term = '%' . trim($request->input('aprendiz')) . '%';
             $query->whereHas('aprendiz', function ($learner) use ($term) {
@@ -126,6 +130,11 @@ class AcompanamientoInstructorController extends Controller
             'pendientes' => $this->ownedSessions()->where('estado', 'Programada')->count(),
             'no_asistio' => $this->ownedSessions()->where('estado', 'No asistio')->count(),
         ];
+        $recursosDisponibles = Inventario::query()
+            ->where('estado', 'Disponible')
+            ->where('cantidad_disponible', '>', 0)
+            ->orderBy('nombre')
+            ->get(['id_inventario', 'nombre', 'cantidad_disponible']);
 
         return view('controlecp::instructor.acompaniamiento', compact(
             'acompanamientos',
@@ -134,8 +143,77 @@ class AcompanamientoInstructorController extends Controller
             'aprendicesPorPersona',
             'days',
             'month',
+            'recursosDisponibles',
             'stats'
         ));
+    }
+
+    public function agregarRecurso(Request $request, int $accompanimentId)
+    {
+        $this->authorizeInstructor();
+        $data = $request->validate([
+            'id_inventario' => ['required', 'integer', 'exists:inventario,id_inventario'],
+            'cantidad' => ['required', 'integer', 'min:1', 'max:1000'],
+        ]);
+        $acompanamiento = $this->owned()->findOrFail($accompanimentId);
+        if ($acompanamiento->estado !== 'Activo') {
+            return back()
+                ->withErrors(['acompanamiento' => 'Solo puedes asignar recursos a acompañamientos activos.'])
+                ->with('active_tab', 'mis-acompanamientos');
+        }
+
+        $asignado = DB::transaction(function () use ($data, $acompanamiento) {
+            $inventario = Inventario::whereKey($data['id_inventario'])->lockForUpdate()->firstOrFail();
+            if ($inventario->estado !== 'Disponible' || $inventario->cantidad_disponible < $data['cantidad']) {
+                return false;
+            }
+
+            $estadoAnterior = $inventario->estado;
+            $inventario->cantidad_disponible -= $data['cantidad'];
+            if ($inventario->cantidad_disponible === 0) {
+                $inventario->estado = 'Agotado';
+            }
+            $inventario->save();
+
+            MovimientoInventario::create([
+                'id_inventario' => $inventario->id_inventario,
+                'id_usuario' => Auth::id(),
+                'id_acompanamientos' => $acompanamiento->id_acompanamientos,
+                'tipo' => 'Salida',
+                'cantidad' => $data['cantidad'],
+                'estado_anterior' => $estadoAnterior,
+                'estado_nuevo' => $inventario->estado,
+                'observacion' => 'Recurso asignado a acompañamiento pedagógico.',
+                'fecha' => now(),
+            ]);
+
+            $recurso = AcompanamientoRecurso::where('id_acompanamientos', $acompanamiento->id_acompanamientos)
+                ->where('id_inventario', $inventario->id_inventario)
+                ->first();
+            if ($recurso) {
+                $recurso->increment('cantidad', $data['cantidad']);
+            } else {
+                AcompanamientoRecurso::create([
+                    'id_acompanamientos' => $acompanamiento->id_acompanamientos,
+                    'id_inventario' => $inventario->id_inventario,
+                    'cantidad' => $data['cantidad'],
+                ]);
+            }
+
+            return true;
+        });
+
+        if (!$asignado) {
+            return back()
+                ->withInput()
+                ->withErrors(['cantidad' => 'No hay suficientes unidades disponibles de ese recurso.'])
+                ->with('active_tab', 'mis-acompanamientos')
+                ->with('abrir_modal_recurso', $acompanamiento->id);
+        }
+
+        return back()
+            ->with('success', 'Recurso asignado al acompañamiento y disponibilidad de inventario actualizada.')
+            ->with('active_tab', 'mis-acompanamientos');
     }
 
     public function crearCategoria(Request $request)

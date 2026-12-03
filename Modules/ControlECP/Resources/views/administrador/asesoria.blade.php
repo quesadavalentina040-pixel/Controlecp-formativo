@@ -2159,15 +2159,19 @@
                     @endif
 
                     <div class="mb-3">
-                        <label for="rec_inventario" class="form-label fw-semibold text-dark mb-1">Recurso disponible <span class="text-danger">*</span></label>
-                        <select name="id_inventario" id="rec_inventario" class="form-select" required>
-                            <option value="">Selecciona un recurso</option>
+                        <label for="rec_inventario_busqueda" class="form-label fw-semibold text-dark mb-1">Recurso disponible <span class="text-danger">*</span></label>
+                        <div class="position-relative" data-resource-picker>
+                            <input type="hidden" name="id_inventario" id="rec_inventario" data-resource-value>
+                            <input type="search" id="rec_inventario_busqueda" class="form-control" data-resource-query placeholder="Escribe para buscar un recurso..." autocomplete="off" aria-label="Buscar recurso disponible" aria-autocomplete="list" aria-expanded="false" aria-controls="rec_inventario_sugerencias" required>
+                            <div id="rec_inventario_sugerencias" class="list-group position-absolute top-100 start-0 w-100 shadow d-none" data-resource-suggestions role="listbox" style="z-index: 1060; max-height: 220px; overflow-y: auto;">
                             @foreach($inventarios as $inv)
-                                <option value="{{ $inv->id }}">
-                                    {{ $inv->element ? $inv->element->name : 'Elemento #'.$inv->id }} (Código: {{ $inv->inventory_code ?? 'S/C' }} | Stock: {{ $inv->stock }})
-                                </option>
+                                <button type="button" class="list-group-item list-group-item-action" id="rec_inventario_opcion_{{ $inv->id_inventario }}" role="option" aria-selected="false" data-resource-option data-value="{{ $inv->id_inventario }}" data-label="{{ $inv->nombre }} (Disponibles: {{ $inv->cantidad_disponible }})" data-search="{{ $inv->nombre }} {{ $inv->cantidad_disponible }}">
+                                    <span class="fw-semibold">{{ $inv->nombre }}</span>
+                                    <small class="d-block text-muted">Disponibles: {{ $inv->cantidad_disponible }}</small>
+                                </button>
                             @endforeach
-                        </select>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="mb-2">
@@ -2970,6 +2974,108 @@
     }
 
     // Modal de asignación de recursos desde inventario
+    document.querySelectorAll('[data-resource-picker]').forEach(picker => {
+        const input = picker.querySelector('[data-resource-query]');
+        const value = picker.querySelector('[data-resource-value]');
+        const suggestions = picker.querySelector('[data-resource-suggestions]');
+        const options = Array.from(picker.querySelectorAll('[data-resource-option]'));
+        const modal = picker.closest('.modal');
+        let activeIndex = -1;
+
+        const normalize = text => text.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const visibleOptions = () => options.filter(option => !option.hidden);
+        const closeSuggestions = () => {
+            suggestions.classList.add('d-none');
+            input.setAttribute('aria-expanded', 'false');
+            input.removeAttribute('aria-activedescendant');
+            activeIndex = -1;
+            options.forEach(option => {
+                option.classList.remove('active');
+                option.setAttribute('aria-selected', 'false');
+            });
+        };
+        const selectOption = option => {
+            value.value = option.dataset.value;
+            input.value = option.dataset.label;
+            input.setCustomValidity('');
+            closeSuggestions();
+        };
+        const updateSuggestions = () => {
+            const query = normalize(input.value.trim());
+            const hasSelection = value.value !== '';
+
+            if (!query || hasSelection) {
+                closeSuggestions();
+                return;
+            }
+
+            options.forEach(option => {
+                option.hidden = !normalize(option.dataset.search).includes(query);
+            });
+
+            if (visibleOptions().length) {
+                suggestions.classList.remove('d-none');
+                input.setAttribute('aria-expanded', 'true');
+            } else {
+                closeSuggestions();
+            }
+        };
+        const setActiveOption = index => {
+            const matches = visibleOptions();
+            if (!matches.length) return;
+
+            activeIndex = (index + matches.length) % matches.length;
+            options.forEach(option => {
+                option.classList.remove('active');
+                option.setAttribute('aria-selected', 'false');
+            });
+            const activeOption = matches[activeIndex];
+            activeOption.classList.add('active');
+            activeOption.setAttribute('aria-selected', 'true');
+            input.setAttribute('aria-activedescendant', activeOption.id);
+            activeOption.scrollIntoView({ block: 'nearest' });
+        };
+
+        input.addEventListener('input', () => {
+            value.value = '';
+            input.setCustomValidity('Selecciona un recurso de las sugerencias.');
+            closeSuggestions();
+            updateSuggestions();
+        });
+        input.addEventListener('keydown', event => {
+            const matches = visibleOptions();
+            if (event.key === 'ArrowDown' && matches.length) {
+                event.preventDefault();
+                setActiveOption(activeIndex + 1);
+            } else if (event.key === 'ArrowUp' && matches.length) {
+                event.preventDefault();
+                setActiveOption(activeIndex < 0 ? matches.length - 1 : activeIndex - 1);
+            } else if (event.key === 'Enter' && !suggestions.classList.contains('d-none')) {
+                event.preventDefault();
+                if (activeIndex >= 0) selectOption(matches[activeIndex]);
+                else if (matches.length === 1) selectOption(matches[0]);
+            } else if (event.key === 'Escape') {
+                closeSuggestions();
+            }
+        });
+        options.forEach(option => {
+            option.addEventListener('mousedown', event => event.preventDefault());
+            option.addEventListener('click', () => selectOption(option));
+        });
+        document.addEventListener('click', event => {
+            if (!picker.contains(event.target)) closeSuggestions();
+        });
+        if (modal) {
+            modal.addEventListener('show.bs.modal', () => {
+                input.value = '';
+                value.value = '';
+                input.setCustomValidity('');
+                options.forEach(option => { option.hidden = false; });
+                closeSuggestions();
+            });
+        }
+    });
+
     function abrirRecursos(id) {
         const form = document.getElementById('formRecursos');
         form.action = `{{ url('control-ecp/administrador/asesorias') }}/${id}/recursos`;

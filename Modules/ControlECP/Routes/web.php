@@ -449,6 +449,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('controlecp.instructor.acompaniamiento.categorias.store');
     Route::post('/control-ecp/instructor/acompaniamiento', [AcompanamientoInstructorController::class, 'store'])
         ->name('controlecp.instructor.acompaniamiento.store');
+    Route::post('/control-ecp/instructor/acompaniamiento/{accompanimentId}/recursos', [AcompanamientoInstructorController::class, 'agregarRecurso'])
+        ->name('controlecp.instructor.acompaniamiento.recursos');
     Route::put('/control-ecp/instructor/acompaniamiento/{accompanimentId}', [AcompanamientoInstructorController::class, 'actualizar'])
         ->name('controlecp.instructor.acompaniamiento.update');
     Route::post('/control-ecp/instructor/acompaniamiento/sesiones/{sessionId}/registrar', [AcompanamientoInstructorController::class, 'registrarSesion'])

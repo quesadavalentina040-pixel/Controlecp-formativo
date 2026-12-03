@@ -1235,13 +1235,19 @@
                             </div>
                             <div class="modal-body">
                                 <div class="mb-3">
-                                    <label class="form-label fw-semibold" for="recursoInventario{{ $asesoria->id_asesoria }}">Recurso disponible *</label>
-                                    <select class="form-select" id="recursoInventario{{ $asesoria->id_asesoria }}" name="id_inventario" required>
-                                        <option value="">Selecciona un recurso</option>
+                                    <label class="form-label fw-semibold" for="recursoBusqueda{{ $asesoria->id_asesoria }}">Recurso disponible *</label>
+                                    <div class="position-relative" data-resource-picker>
+                                        <input type="hidden" id="recursoInventario{{ $asesoria->id_asesoria }}" name="id_inventario" data-resource-value>
+                                        <input class="form-control" type="search" id="recursoBusqueda{{ $asesoria->id_asesoria }}" data-resource-query placeholder="Escribe para buscar un recurso..." autocomplete="off" aria-label="Buscar recurso disponible" aria-autocomplete="list" aria-expanded="false" aria-controls="recursoSugerencias{{ $asesoria->id_asesoria }}" required>
+                                        <div class="list-group position-absolute top-100 start-0 w-100 shadow d-none" id="recursoSugerencias{{ $asesoria->id_asesoria }}" data-resource-suggestions role="listbox" style="z-index: 1060; max-height: 220px; overflow-y: auto;">
                                         @foreach($recursos as $recurso)
-                                            <option value="{{ $recurso->id_inventario }}">{{ $recurso->nombre }} · disponibles: {{ $recurso->cantidad_disponible }}</option>
+                                            <button type="button" class="list-group-item list-group-item-action" id="recursoOpcion{{ $asesoria->id_asesoria }}_{{ $recurso->id_inventario }}" role="option" aria-selected="false" data-resource-option data-value="{{ $recurso->id_inventario }}" data-label="{{ $recurso->nombre }} (Disponibles: {{ $recurso->cantidad_disponible }})" data-search="{{ $recurso->nombre }} {{ $recurso->cantidad_disponible }}">
+                                                <span class="fw-semibold">{{ $recurso->nombre }}</span>
+                                                <small class="d-block text-muted">Disponibles: {{ $recurso->cantidad_disponible }}</small>
+                                            </button>
                                         @endforeach
-                                    </select>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div>
                                     <label class="form-label fw-semibold" for="recursoCantidad{{ $asesoria->id_asesoria }}">Cantidad *</label>
@@ -1538,6 +1544,112 @@ document.addEventListener('DOMContentLoaded', () => {
     bootstrap.Modal.getOrCreateInstance(availabilityModal).show();
 });
 @endif
+</script>
+@endpush
+
+@push('scripts')
+<script>
+document.querySelectorAll('[data-resource-picker]').forEach(picker => {
+    const input = picker.querySelector('[data-resource-query]');
+    const value = picker.querySelector('[data-resource-value]');
+    const suggestions = picker.querySelector('[data-resource-suggestions]');
+    const options = Array.from(picker.querySelectorAll('[data-resource-option]'));
+    const modal = picker.closest('.modal');
+    let activeIndex = -1;
+
+    const normalize = text => text.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const visibleOptions = () => options.filter(option => !option.hidden);
+    const closeSuggestions = () => {
+        suggestions.classList.add('d-none');
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+        activeIndex = -1;
+        options.forEach(option => {
+            option.classList.remove('active');
+            option.setAttribute('aria-selected', 'false');
+        });
+    };
+    const selectOption = option => {
+        value.value = option.dataset.value;
+        input.value = option.dataset.label;
+        input.setCustomValidity('');
+        closeSuggestions();
+    };
+    const updateSuggestions = () => {
+        const query = normalize(input.value.trim());
+        const hasSelection = value.value !== '';
+
+        if (!query || hasSelection) {
+            closeSuggestions();
+            return;
+        }
+
+        options.forEach(option => {
+            option.hidden = !normalize(option.dataset.search).includes(query);
+        });
+
+        if (visibleOptions().length) {
+            suggestions.classList.remove('d-none');
+            input.setAttribute('aria-expanded', 'true');
+        } else {
+            closeSuggestions();
+        }
+    };
+    const setActiveOption = index => {
+        const matches = visibleOptions();
+        if (!matches.length) return;
+
+        activeIndex = (index + matches.length) % matches.length;
+        options.forEach(option => {
+            option.classList.remove('active');
+            option.setAttribute('aria-selected', 'false');
+        });
+        const activeOption = matches[activeIndex];
+        activeOption.classList.add('active');
+        activeOption.setAttribute('aria-selected', 'true');
+        input.setAttribute('aria-activedescendant', activeOption.id);
+        activeOption.scrollIntoView({ block: 'nearest' });
+    };
+
+    input.addEventListener('input', () => {
+        value.value = '';
+        input.setCustomValidity('Selecciona un recurso de las sugerencias.');
+        closeSuggestions();
+        updateSuggestions();
+    });
+    input.addEventListener('keydown', event => {
+        const matches = visibleOptions();
+        if (event.key === 'ArrowDown' && matches.length) {
+            event.preventDefault();
+            setActiveOption(activeIndex + 1);
+        } else if (event.key === 'ArrowUp' && matches.length) {
+            event.preventDefault();
+            setActiveOption(activeIndex < 0 ? matches.length - 1 : activeIndex - 1);
+        } else if (event.key === 'Enter' && !suggestions.classList.contains('d-none')) {
+            event.preventDefault();
+            if (activeIndex >= 0) selectOption(matches[activeIndex]);
+            else if (matches.length === 1) selectOption(matches[0]);
+        } else if (event.key === 'Escape') {
+            closeSuggestions();
+        }
+    });
+    options.forEach(option => {
+        option.addEventListener('mousedown', event => event.preventDefault());
+        option.addEventListener('click', () => selectOption(option));
+    });
+    document.addEventListener('click', event => {
+        if (!picker.contains(event.target)) closeSuggestions();
+    });
+    if (modal) {
+        modal.addEventListener('show.bs.modal', () => {
+            input.value = '';
+            value.value = '';
+            input.setCustomValidity('');
+            options.forEach(option => { option.hidden = false; });
+            closeSuggestions();
+        });
+    }
+});
 </script>
 @endpush
 

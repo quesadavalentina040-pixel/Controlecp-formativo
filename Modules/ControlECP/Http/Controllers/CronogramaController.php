@@ -5,6 +5,7 @@ namespace Modules\ControlECP\Http\Controllers;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -118,6 +119,15 @@ class CronogramaController extends Controller
             });
         }
 
+        $paginaActual = LengthAwarePaginator::resolveCurrentPage();
+        $sesionesPaginadas = new LengthAwarePaginator(
+            $todasSesiones->forPage($paginaActual, 10)->values(),
+            $todasSesiones->count(),
+            10,
+            $paginaActual,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
         // ── 2. Estadísticas de Semáforo (Criterio 6) ───────────────
         $todasParaEstadisticas = Cronograma::all();
         $conteoRojo = 0;
@@ -187,6 +197,7 @@ class CronogramaController extends Controller
 
         return /* Muestra la pantalla solicitada con los datos preparados. */ view('controlecp::administrador.cronograma', compact(
             'todasSesiones',
+            'sesionesPaginadas',
             'stats',
             'fichas',
             'momentos',

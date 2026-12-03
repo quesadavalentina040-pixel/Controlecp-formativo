@@ -52,6 +52,17 @@
                    class="nav-link ecp-sidebar-link d-flex align-items-center gap-2 px-3 py-2 rounded-3 {{ $active ? 'ecp-active' : '' }}"
                    style="font-weight: {{ $active ? '700' : '500' }}; transition: all .2s ease;">
                     <i class="fas {{ $item['icon'] }}"></i> {{ $item['label'] }}
+                    @if($item['label'] === 'Notificaciones')
+                        @php
+                            $notificacionesNoLeidas = \Modules\ControlECP\Entities\Notification::query()
+                                ->where('id_usuario_receptor', auth()->id())
+                                ->where('leida', false)
+                                ->count();
+                        @endphp
+                        <span id="ecp-notif-sidebar-badge" class="ecp-sidebar-notif-badge {{ $notificacionesNoLeidas > 0 ? '' : 'd-none' }}">
+                            {{ $notificacionesNoLeidas > 99 ? '99+' : $notificacionesNoLeidas }}
+                        </span>
+                    @endif
                 </a>
             </li>
         @endforeach

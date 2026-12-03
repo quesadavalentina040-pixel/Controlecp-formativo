@@ -1041,7 +1041,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y">
-                                @forelse($todasSesiones as $sesion)
+                                @forelse($sesionesPaginadas as $sesion)
                                     @php
                                         $sem = $sesion->semaforo;
                                         $pInst = $sesion->instructor?->person;
@@ -1201,6 +1201,36 @@
                             </tbody>
                         </table>
                     </div>
+                    @if($sesionesPaginadas->hasPages())
+                        <div class="p-3">
+                            <nav aria-label="Paginación del cronograma">
+                                <ul class="pagination justify-content-center">
+                                    @if ($sesionesPaginadas->onFirstPage())
+                                        <li class="page-item disabled"><span class="page-link" aria-hidden="true">&lsaquo;</span></li>
+                                    @else
+                                        <li class="page-item"><a class="page-link" href="{{ $sesionesPaginadas->previousPageUrl() }}" aria-label="Página anterior">&lsaquo;</a></li>
+                                    @endif
+                                    @php $ultimaPaginaMostrada = 0; @endphp
+                                    @for ($pagina = 1; $pagina <= $sesionesPaginadas->lastPage(); $pagina++)
+                                        @if ($pagina === 1 || $pagina === $sesionesPaginadas->lastPage() || abs($pagina - $sesionesPaginadas->currentPage()) <= 1)
+                                            @if ($ultimaPaginaMostrada > 0 && $pagina > $ultimaPaginaMostrada + 1)
+                                                <li class="page-item disabled"><span class="page-link">…</span></li>
+                                            @endif
+                                            <li class="page-item {{ $pagina === $sesionesPaginadas->currentPage() ? 'active' : '' }}">
+                                                <a class="page-link" href="{{ $sesionesPaginadas->url($pagina) }}" @if($pagina === $sesionesPaginadas->currentPage()) aria-current="page" @endif>{{ $pagina }}</a>
+                                            </li>
+                                            @php $ultimaPaginaMostrada = $pagina; @endphp
+                                        @endif
+                                    @endfor
+                                    @if ($sesionesPaginadas->hasMorePages())
+                                        <li class="page-item"><a class="page-link" href="{{ $sesionesPaginadas->nextPageUrl() }}" aria-label="Página siguiente">&rsaquo;</a></li>
+                                    @else
+                                        <li class="page-item disabled"><span class="page-link" aria-hidden="true">&rsaquo;</span></li>
+                                    @endif
+                                </ul>
+                            </nav>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
